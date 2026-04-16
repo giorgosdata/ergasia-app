@@ -1,0 +1,378 @@
+{
+  "@@locale": "sq",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Kryefaqja",
+  "jobs": "Punët",
+  "chat": "Bisedë",
+  "profile": "Profili",
+  "settings": "Cilësimet",
+  "language": "Gjuha",
+  "dash": "—",
+  "open": "Hapur",
+  "newJobs": "Oferta të reja pune",
+  "seeAll": "Shiko të gjitha",
+  "newGeneric": "E re",
+  "newJobSnack": "Ofertë e re pune: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "Nuk kam qasje në ofertat e punës (rregullat): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Pa titull)",
+  "filterCountry": "Vendi i origjinës",
+  "filterJob": "Puna",
+  "allFem": "Të gjitha",
+  "allNeut": "Të gjitha",
+  "clearFilters": "Pastro",
+  "usersCount": "{count} përdorues",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Nuk u gjetën përdorues me këto filtra.",
+  "userGeneric": "Përdorues",
+  "jobTypeHiring": "📢 Rekrutim",
+  "jobTypeJobSeeking": "🔍 Kërkon punë",
+  "statusPrivate": "🔒 Privat",
+  "statusHiring": "📢 Rekrutim",
+  "statusOpenToWork": "🔍 Hapur për punë",
+  "statusOpenToOpportunities": "🚀 Hapur për mundësi",
+  "statusNewInMarket": "🧭 I ri në tregun e punës",
+  "ctaSendMessage": "Dërgo mesazh",
+  "ctaHiring": "Rekrutim",
+  "ctaLookingForJob": "Kërkon punë",
+  "ctaNewInMarket": "I ri në treg",
+  "ctaOpenToOpportunities": "Hapur për mundësi",
+  "timeJustNow": "tani",
+  "timeMinutesAgo": "{minutes} min më parë",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours} orë më parë",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days} ditë më parë",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "{weeks} javë më parë",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Nuk jeni identifikuar",
+  "profileCompletion": "{percent}% i plotësuar",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Email",
+  "nickname": "Nofka",
+  "age": "Mosha",
+  "country": "Vendi i origjinës",
+  "work": "Puna",
+  "changeAvatar": "Ndrysho avatarin",
+  "editProfile": "Redakto profilin",
+  "logout": "Dilni",
+  "privacyPolicy": "Politika e privatësisë",
+  "helpSupport": "Ndihmë / Mbështetje",
+  "deleteAccount": "Fshij llogarinë",
+  "deleteAccountSubtitle": "Ky veprim është i përhershëm.",
+  "deleteAccountConfirm": "Jeni i sigurt që doni të fshini llogarinë tuaj? Kjo nuk mund të zhbëhet.",
+  "cancel": "Anulo",
+  "delete": "Fshi",
+  "accountDeleted": "Llogaria u fshi.",
+  "deleteNeedsRecentLogin": "Për arsye sigurie, ju lutemi identifikohuni sërish dhe provoni përsëri.",
+  "error": "Gabim",
+  "supportTitle": "Mbështetje",
+  "supportBody": "Nëse keni nevojë për ndihmë, mund të na kontaktoni ose të lexoni udhëzimin këtu.",
+  "supportDeleteHintTitle": "Probleme me fshirjen e llogarisë suaj?",
+  "supportDeleteHintBody": "Nëse shihni një mesazh që kërkon hyrje të fundit, dilni, hyni sërish dhe pastaj provoni të fshini llogarinë.",
+  "supportPrivacyTitle": "Privatësia dhe të dhënat",
+  "supportPrivacyBody": "Të dhënat tuaja ruhen në mënyrë të sigurt. Mund të fshini llogarinë tuaj nga Cilësimet.",
+  "tapToCopy": "trokitni për të kopjuar",
+  "copiedToClipboard": "U kopjua në clipboard",
+  "mapTitle": "Harta",
+  "refresh": "Rifresko",
+  "distance": "Distanca",
+  "me": "Ju",
+  "mapHeaderSubtitle": "{count} përdorues afër • deri në {km}km",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Tregon përdoruesit deri në {km} km (maks {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Privat",
+  "statusOpenShort": "🌍 Hapur",
+  "statusAvailableShort": "🔍 I disponueshëm",
+  "statusNewShort": "🧭 I ri",
+  "statusHiringShort": "📢 Rekrutim",
+  "tapForProfileHint": "Trokitni për profilin • Gjilpëra ka dridhje privatësie ✅",
+  "languageLabel": "Gjuha: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "RUAJ",
+  "save": "Ruaj",
+  "ok": "OK",
+  "edit": "Redakto",
+  "maxShort": "MAKS",
+  "enterNickname": "Shkruani nofkën",
+  "nicknameTooShort": "Të paktën 2 karaktere",
+  "enterAge": "Shkruani moshën",
+  "ageMustBeNumber": "Mosha duhet të jetë numër",
+  "ageMustBe18": "Duhet të jeni 18 vjeç ose më shumë",
+  "ageInvalid": "Shkruani një moshë të vlefshme",
+  "errNicknameRequired": "Shkruani nofkën",
+  "errNicknameMin2": "Të paktën 2 karaktere",
+  "errAgeRequired": "Shkruani moshën",
+  "errAgeMustBeNumber": "Mosha duhet të jetë numër",
+  "errAge18plus": "Duhet të jeni 18 vjeç ose më shumë",
+  "errAgeInvalid": "Shkruani një moshë të vlefshme",
+  "selectJob": "Zgjidhni punën",
+  "selectCountry": "Zgjidhni shtetin",
+  "selectGender": "Zgjidhni gjininë",
+  "selectLanguages": "Zgjidhni gjuhët",
+  "errPickJob": "Zgjidhni punën",
+  "errPickCountry": "Zgjidhni shtetin",
+  "errPickResidence": "Zgjidhni shtetin e rezidencës",
+  "errPickGender": "Zgjidhni gjininë",
+  "errPickLanguages": "Zgjidhni të paktën një gjuhë",
+  "errPickWorkCountry": "Zgjidhni shtetin e punës",
+  "errWorkCityRequired": "Shkruani qytetin e punës",
+  "errCompanyRequired": "Shkruani emrin e kompanisë",
+  "editProfileTitle": "Redakto profilin",
+  "otherDots": "Tjetër…",
+  "customJob": "Punë e personalizuar",
+  "customJobHint": "Shkruani punën tuaj",
+  "customJobRequired": "Shkruani punën tuaj",
+  "customCountry": "Shtet i personalizuar",
+  "customCountryHint": "Shkruani shtetin tuaj",
+  "customCountryRequired": "Shkruani shtetin tuaj",
+  "statusPickOne": "Statusi (zgjidhni 1)",
+  "statusNone": "— Asnjë",
+  "statusPrivateSubtitle": "Statusi juaj është i fshehur nga të tjerët",
+  "searchNicknameOrEmail": "Kërko nofkë ose email…",
+  "gender": "Gjinia",
+  "genderMale": "Mashkull",
+  "genderFemale": "Femër",
+  "genderOther": "Tjetër",
+  "languages": "Gjuhët",
+  "spokenLanguages": "Gjuhët e folura",
+  "workSection": "Puna",
+  "worksNow": "Aktualisht duke punuar",
+  "companyHint": "p.sh. Google, IKEA…",
+  "workCountryOptional": "Shteti i punës",
+  "selectWorkCountry": "Zgjidhni shtetin e punës",
+  "workCityOptional": "Qyteti / zona e punës",
+  "pastJobsTitle": "Punët e kaluara (maks 3)",
+  "pastJobsEmpty": "Ende nuk ka punë të kaluara.",
+  "pastJobsAddCount": "Shto ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Shto punë të kaluar",
+  "pastJobEditTitle": "Redakto punën e kaluar",
+  "pastJobFieldTitle": "Titulli",
+  "pastJobHintTitle": "p.sh. Barista",
+  "pastJobFieldSector": "Sektori",
+  "pastJobHintSector": "p.sh. Mikpritja",
+  "pastJobFieldCountry": "Shteti",
+  "pastJobFieldCity": "Qyteti",
+  "pastJobHintCity": "p.sh. Athinë",
+  "company": "Kompania",
+  "languagesPickerTitle": "Gjuhët ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Nuk keni ende asnjë mesazh.",
+  "chatDeleteTitle": "Fshi bisedën",
+  "chatDeleteBody": "Doni ta fshini vetëm për ju apo për të gjithë?",
+  "chatDeleteOnlyMe": "Vetëm për mua",
+  "chatDeleteForAll": "Për të gjithë",
+  "confirmTitle": "Jeni i sigurt?",
+  "chatDeleteForAllConfirmBody": "Kjo do të fshijë bisedën për të gjithë (përgjithmonë).",
+  "jobMarketplace": "Tregu i punës",
+  "jobMarketplaceCount": "{count} postime • Tregu i punës",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Të gjitha",
+  "jobsFilterHiring": "📢 Rekrutim",
+  "jobsFilterJobSeek": "🔍 Kërkon punë",
+  "jobsCategoryAll": "Të gjitha",
+  "jobCategoryJobs": "💼 Punë",
+  "jobCategoryCollaboration": "🤝 Bashkëpunim",
+  "jobCategoryTasks": "✅ Detyra",
+  "jobCategoryMiniJobs": "⚡ Mini punë",
+  "jobsEmpty": "Ende nuk ka postime.",
+  "jobDeleteTitle": "Fshi postimin?",
+  "jobDeleteBody": "Jeni i sigurt që doni ta fshini?",
+  "jobsByAuthor": "Nga: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Tuaji",
+  "selectCountryOptional": "Zgjidhni shtetin (opsionale)",
+  "workCityAreaOptional": "Qyteti/zona e punës (opsionale)",
+  "notifyJobPosts": "Njoftimet e vendeve",
+  "howItWorksBtn": "Si funksionon",
+  "termsOfService": "Kushtet e shërbimit",
+  "completeProfileTitle": "Plotëso profilin tënd",
+  "completeProfileSubtitle": "Plotëso fushat e detyrueshme për t'u shfaqur në komunitet.",
+  "other": "Tjetër…",
+  "searchCountry": "Kërko vend…",
+  "pickCountry": "Zgjidhni një vend",
+  "searchJob": "Kërko punë…",
+  "pickJob": "Zgjidhni një punë",
+  "job": "Punë",
+  "loginTitle": "Hyrja",
+  "password": "Fjalëkalim",
+  "loginButton": "Hyni",
+  "googleSignIn": "Vazhdo me Google",
+  "captchaWrong": "Përgjigje e gabuar",
+  "captchaRefresh": "Pyetje e re",
+  "noAccount": "Nuk keni llogari?",
+  "registerBtn": "Regjistrohu",
+  "registerTitle": "Krijo llogari",
+  "infoDemo": "Info / Demo",
+  "welcomeTitle": "Mirë se erdhe!",
+  "demoChatTitle": "Shembull bisede",
+  "continueBtn": "Vazhdo",
+  "closeBtn": "Mbyll",
+  "jobsBannerTitle": "Po kërkon punë?",
+  "jobsBannerSubtitle": "Shiko njoftimet tani →",
+  "jobsBannerButton": "Njoftime",
+  "lastSeenOffline": "jashtë linje",
+  "lastSeenJustNow": "parë: tani",
+  "lastSeenMinutes": "parë: {minutes} min më parë",
+  "lastSeenHours": "parë: {hours} orë më parë",
+  "lastSeenDays": "parë: {days} ditë më parë",
+  "chatTyping": "po shkruan…",
+  "chatToday": "Sot",
+  "chatYesterday": "Dje",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "Vendi i qëndrimit",
+  "workModeLabel": "Mënyra e punës",
+  "workModeRemote": "Nga distanca",
+  "workModeHybrid": "Hibride",
+  "workModeOnsite": "Në vend",
+  "jobTimerRefresh": "Rinovohet në",
+  "msgActionsTitle": "Mesazh",
+  "msgActionsSubtitle": "Çfarë dëshiron të bësh?",
+  "msgDeleteForMe": "Fshij për mua",
+  "msgDeleteForAll": "Fshij për të gjithë",
+  "msgDeleteForAllTitle": "Fshi për të gjithë?",
+  "msgDeleteForAllBody": "Kjo do ta fshijë mesazhin përgjithmonë për të gjithë.",
+  "msgReportMessage": "Raportoni mesazhin",
+  "reportUserAction": "Raportoni përdoruesin",
+  "reportTitle": "Raportim",
+  "reportReasonLabel": "Arsyeja",
+  "reportDetailsLabel": "Detaje (opsionale)",
+  "reportSend": "Dërgo",
+  "reportSent": "Raporti u dërgua.",
+  "errAlreadyReported": "Keni dërguar tashmë një raport.",
+  "errReportLimit": "Keni arritur kufirin e raporteve për sot (3).",
+  "errPermissionDenied": "Ky veprim nuk është i lejuar.",
+  "errGeneric": "Diçka shkoi keq. Ju lutemi provoni përsëri.",
+  "chatMessageHint": "Shkruaj mesazh...",
+  "reportReasonSpam": "Spam/Mashtrim",
+  "reportReasonHarassment": "Ngacmim",
+  "reportReasonHate": "Gjuhë urrejtjeje/Racizëm",
+  "reportReasonSexual": "Përmbajtje seksuale",
+  "reportReasonThreat": "Kërcënime/Dhunë",
+  "reportReasonFake": "Profil i rremë",
+  "reportReasonOther": "Tjetër"
+}

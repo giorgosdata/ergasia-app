@@ -1,0 +1,130 @@
+{
+  "project_info": {
+    "project_number": "187953793079",
+    "project_id": "mixalisapp-bcd70",
+    "storage_bucket": "mixalisapp-bcd70.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:187953793079:android:d24189a14f6eae33d3d7b2",
+        "android_client_info": {
+          "package_name": "com.example.mixalis_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "187953793079-h6hi5nitb3871th65qnmv899mufdk730.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mixalis_app",
+            "certificate_hash": "0a6385401df08ed7d0e8d35b499fde72cf60b908"
+          }
+        },
+        {
+          "client_id": "187953793079-skvukipk1u4bbkehk5mv4vitgvrrpuro.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mixalis_app",
+            "certificate_hash": "deb1928575fbdde4fd8d0164517e1f30d9695150"
+          }
+        },
+        {
+          "client_id": "187953793079-50i7t29c4pdtg3iuif7vcb4ohbfab3d7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFa0OhskvYdu8oBMcicSv_oE-zqISMdaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "187953793079-50i7t29c4pdtg3iuif7vcb4ohbfab3d7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "187953793079-2kacmsepkaljupua1ku0r4gkuu0drvhs.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.mixalisApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:187953793079:android:99424067070a5035d3d7b2",
+        "android_client_info": {
+          "package_name": "com.repose.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "187953793079-22noa4q32vminrcq5dkmdp28o2p20mfg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.repose.app",
+            "certificate_hash": "bd47843145ec3572c9be857fc2669405a03c5566"
+          }
+        },
+        {
+          "client_id": "187953793079-8jakf0vv763agl3rkk5q9cdv2pj9h1mk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.repose.app",
+            "certificate_hash": "fc0321cf78a7407748bade99dc26c90780c6db28"
+          }
+        },
+        {
+          "client_id": "187953793079-d06s23q2b64630mj9f82s4o1s13l80ll.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.repose.app",
+            "certificate_hash": "006be6ebcd347c59e1b0c65b845c870362da9811"
+          }
+        },
+        {
+          "client_id": "187953793079-ktcfroeoe2g2afki5l7e861udcspk3i1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.repose.app",
+            "certificate_hash": "0a6385401df08ed7d0e8d35b499fde72cf60b908"
+          }
+        },
+        {
+          "client_id": "187953793079-50i7t29c4pdtg3iuif7vcb4ohbfab3d7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFa0OhskvYdu8oBMcicSv_oE-zqISMdaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "187953793079-50i7t29c4pdtg3iuif7vcb4ohbfab3d7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "187953793079-2kacmsepkaljupua1ku0r4gkuu0drvhs.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.mixalisApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

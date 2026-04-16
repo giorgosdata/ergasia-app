@@ -1,0 +1,378 @@
+{
+  "@@locale": "bg",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Начало",
+  "jobs": "Работа",
+  "chat": "Чат",
+  "profile": "Профил",
+  "settings": "Настройки",
+  "language": "Език",
+  "dash": "—",
+  "open": "Отворено",
+  "newJobs": "Нови обяви за работа",
+  "seeAll": "Виж всички",
+  "newGeneric": "Ново",
+  "newJobSnack": "Нова обява за работа: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "Нямам достъп до обявите за работа (правила): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Без заглавие)",
+  "filterCountry": "Страна на произход",
+  "filterJob": "Работа",
+  "allFem": "Всички",
+  "allNeut": "Всички",
+  "clearFilters": "Изчисти",
+  "usersCount": "{count} потребители",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Няма намерени потребители с тези филтри.",
+  "userGeneric": "Потребител",
+  "jobTypeHiring": "📢 Наемане",
+  "jobTypeJobSeeking": "🔍 Търсене на работа",
+  "statusPrivate": "🔒 Поверително",
+  "statusHiring": "📢 Наемане",
+  "statusOpenToWork": "🔍 Отворен за работа",
+  "statusOpenToOpportunities": "🚀 Отворен за възможности",
+  "statusNewInMarket": "🧭 Нов на пазара на труда",
+  "ctaSendMessage": "Изпрати съобщение",
+  "ctaHiring": "Наемане",
+  "ctaLookingForJob": "Търся работа",
+  "ctaNewInMarket": "Нов на пазара",
+  "ctaOpenToOpportunities": "Отворен за възможности",
+  "timeJustNow": "току-що",
+  "timeMinutesAgo": "преди {minutes} мин.",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "преди {hours} часа",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "преди {days} дни",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "преди {weeks} седмици",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Не е влязъл в профила",
+  "profileCompletion": "{percent}% завършен",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Имейл",
+  "nickname": "Прякор",
+  "age": "Възраст",
+  "country": "Страна на произход",
+  "work": "Работа",
+  "changeAvatar": "Смяна на аватар",
+  "editProfile": "Редактиране на профила",
+  "logout": "Изход",
+  "privacyPolicy": "Политика за поверителност",
+  "helpSupport": "Помощ / Поддръжка",
+  "deleteAccount": "Изтриване на акаунт",
+  "deleteAccountSubtitle": "Това действие е постоянно.",
+  "deleteAccountConfirm": "Сигурни ли сте, че искате да изтриете акаунта си? Това не може да бъде отменено.",
+  "cancel": "Отказ",
+  "delete": "Изтрий",
+  "accountDeleted": "Акаунтът е изтрит.",
+  "deleteNeedsRecentLogin": "По причини за сигурност, моля влезте отново и опитайте пак.",
+  "error": "Грешка",
+  "supportTitle": "Поддръжка",
+  "supportBody": "Ако имате нужда от помощ, можете да се свържете с нас или да прочетете ръководството тук.",
+  "supportDeleteHintTitle": "Проблеми с изтриването на акаунта?",
+  "supportDeleteHintBody": "Ако видите съобщение за необходимост от скорошно влизане, излезте, влезте отново и след това опитайте да изтриете акаунта.",
+  "supportPrivacyTitle": "Поверителност и данни",
+  "supportPrivacyBody": "Данните ви се съхраняват сигурно. Можете да изтриете акаунта си от Настройки.",
+  "tapToCopy": "докоснете за копиране",
+  "copiedToClipboard": "Копирано в клипборда",
+  "mapTitle": "Карта",
+  "refresh": "Опресни",
+  "distance": "Разстояние",
+  "me": "Вие",
+  "mapHeaderSubtitle": "{count} потребители наблизо • до {km}км",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Показва потребители до {km} км (макс {maxKm} км)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Поверително",
+  "statusOpenShort": "🌍 Отворено",
+  "statusAvailableShort": "🔍 Наличен",
+  "statusNewShort": "🧭 Нов",
+  "statusHiringShort": "📢 Наемане",
+  "tapForProfileHint": "Докоснете за профил • Щифтът има поверително отклонение ✅",
+  "languageLabel": "Език: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "ЗАПАЗИ",
+  "save": "Запази",
+  "ok": "OK",
+  "edit": "Редактирай",
+  "maxShort": "МАКС",
+  "enterNickname": "Въведете прякор",
+  "nicknameTooShort": "Поне 2 символа",
+  "enterAge": "Въведете възраст",
+  "ageMustBeNumber": "Възрастта трябва да е число",
+  "ageMustBe18": "Трябва да сте на 18 години или повече",
+  "ageInvalid": "Въведете валидна възраст",
+  "errNicknameRequired": "Въведете прякор",
+  "errNicknameMin2": "Поне 2 символа",
+  "errAgeRequired": "Въведете възраст",
+  "errAgeMustBeNumber": "Възрастта трябва да е число",
+  "errAge18plus": "Трябва да сте на 18 години или повече",
+  "errAgeInvalid": "Въведете валидна възраст",
+  "selectJob": "Изберете работа",
+  "selectCountry": "Изберете държава",
+  "selectGender": "Изберете пол",
+  "selectLanguages": "Изберете езици",
+  "errPickJob": "Изберете работа",
+  "errPickCountry": "Изберете държава",
+  "errPickResidence": "Изберете държава на пребиваване",
+  "errPickGender": "Изберете пол",
+  "errPickLanguages": "Изберете поне един език",
+  "errPickWorkCountry": "Изберете държава на работа",
+  "errWorkCityRequired": "Въведете град на работа",
+  "errCompanyRequired": "Въведете名е на компанията",
+  "editProfileTitle": "Редактиране на профила",
+  "otherDots": "Друго…",
+  "customJob": "Персонализирана работа",
+  "customJobHint": "Напишете вашата работа",
+  "customJobRequired": "Напишете вашата работа",
+  "customCountry": "Персонализирана държава",
+  "customCountryHint": "Напишете вашата държава",
+  "customCountryRequired": "Напишете вашата държава",
+  "statusPickOne": "Статус (изберете 1)",
+  "statusNone": "— Няма",
+  "statusPrivateSubtitle": "Статусът ви е скрит от другите",
+  "searchNicknameOrEmail": "Търсене по прякор или имейл…",
+  "gender": "Пол",
+  "genderMale": "Мъж",
+  "genderFemale": "Жена",
+  "genderOther": "Друго",
+  "languages": "Езици",
+  "spokenLanguages": "Говорими езици",
+  "workSection": "Работа",
+  "worksNow": "Работи в момента",
+  "companyHint": "напр. Google, IKEA…",
+  "workCountryOptional": "Държава на работа",
+  "selectWorkCountry": "Изберете държава на работа",
+  "workCityOptional": "Град / район на работа",
+  "pastJobsTitle": "Минали работи (макс 3)",
+  "pastJobsEmpty": "Все още няма минали работи.",
+  "pastJobsAddCount": "Добави ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Добави минала работа",
+  "pastJobEditTitle": "Редактирай миналата работа",
+  "pastJobFieldTitle": "Длъжност",
+  "pastJobHintTitle": "напр. Бариста",
+  "pastJobFieldSector": "Сектор",
+  "pastJobHintSector": "напр. Хотелиерство",
+  "pastJobFieldCountry": "Държава",
+  "pastJobFieldCity": "Град",
+  "pastJobHintCity": "напр. Атина",
+  "company": "Компания",
+  "languagesPickerTitle": "Езици ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Все още нямате съобщения.",
+  "chatDeleteTitle": "Изтриване на чат",
+  "chatDeleteBody": "Искате ли да го изтриете само за вас или за всички?",
+  "chatDeleteOnlyMe": "Само за мен",
+  "chatDeleteForAll": "За всички",
+  "confirmTitle": "Сигурни ли сте?",
+  "chatDeleteForAllConfirmBody": "Това ще изтрие чата за всички (постоянно).",
+  "jobMarketplace": "Пазар на труда",
+  "jobMarketplaceCount": "{count} публикации • Пазар на труда",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Всички",
+  "jobsFilterHiring": "📢 Наемане",
+  "jobsFilterJobSeek": "🔍 Търся работа",
+  "jobsCategoryAll": "Всички",
+  "jobCategoryJobs": "💼 Работа",
+  "jobCategoryCollaboration": "🤝 Сътрудничество",
+  "jobCategoryTasks": "✅ Задачи",
+  "jobCategoryMiniJobs": "⚡ Мини работи",
+  "jobsEmpty": "Все още няма публикации.",
+  "jobDeleteTitle": "Изтриване на публикацията?",
+  "jobDeleteBody": "Сигурни ли сте, че искате да я изтриете?",
+  "jobsByAuthor": "От: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Ваша",
+  "selectCountryOptional": "Изберете държава (по желание)",
+  "workCityAreaOptional": "Град/район на работа (по желание)",
+  "notifyJobPosts": "Известия за обяви",
+  "howItWorksBtn": "Как работи",
+  "termsOfService": "Условия за ползване",
+  "completeProfileTitle": "Попълнете профила си",
+  "completeProfileSubtitle": "Попълнете задължителните полета, за да се появите в общността.",
+  "other": "Друго…",
+  "searchCountry": "Търсене на страна…",
+  "pickCountry": "Изберете страна",
+  "searchJob": "Търсене на работа…",
+  "pickJob": "Изберете работа",
+  "job": "Работа",
+  "loginTitle": "Вход",
+  "password": "Парола",
+  "loginButton": "Вход",
+  "googleSignIn": "Продължи с Google",
+  "captchaWrong": "Грешен отговор",
+  "captchaRefresh": "Нов въпрос",
+  "noAccount": "Нямате акаунт?",
+  "registerBtn": "Регистрация",
+  "registerTitle": "Създаване на акаунт",
+  "infoDemo": "Информация / Демо",
+  "welcomeTitle": "Добре дошли!",
+  "demoChatTitle": "Примерен чат",
+  "continueBtn": "Продължи",
+  "closeBtn": "Затвори",
+  "jobsBannerTitle": "Търсиш работа?",
+  "jobsBannerSubtitle": "Виж обявите сега →",
+  "jobsBannerButton": "Обяви",
+  "lastSeenOffline": "офлайн",
+  "lastSeenJustNow": "последно: преди малко",
+  "lastSeenMinutes": "последно: преди {minutes} мин",
+  "lastSeenHours": "последно: преди {hours} ч",
+  "lastSeenDays": "последно: преди {days} дни",
+  "chatTyping": "пише…",
+  "chatToday": "Днес",
+  "chatYesterday": "Вчера",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "Страна на пребиваване",
+  "workModeLabel": "Режим на работа",
+  "workModeRemote": "Дистанционно",
+  "workModeHybrid": "Хибридно",
+  "workModeOnsite": "На място",
+  "jobTimerRefresh": "Подновява се след",
+  "msgActionsTitle": "Съобщение",
+  "msgActionsSubtitle": "Какво искаш да направиш?",
+  "msgDeleteForMe": "Изтрий само за мен",
+  "msgDeleteForAll": "Изтрий за всички",
+  "msgDeleteForAllTitle": "Изтриване за всички?",
+  "msgDeleteForAllBody": "Това ще изтрие съобщението за всички (завинаги).",
+  "msgReportMessage": "Докладвай съобщение",
+  "reportUserAction": "Докладвай потребител",
+  "reportTitle": "Докладване",
+  "reportReasonLabel": "Причина",
+  "reportDetailsLabel": "Подробности (незадължително)",
+  "reportSend": "Изпрати",
+  "reportSent": "Докладването е изпратено.",
+  "errAlreadyReported": "Вече сте подали доклад.",
+  "errReportLimit": "Достигнахте лимита за доклади за днес (3).",
+  "errPermissionDenied": "Това действие не е разрешено.",
+  "errGeneric": "Нещо се обърка. Моля, опитайте отново.",
+  "chatMessageHint": "Напишете съобщение...",
+  "reportReasonSpam": "Спам/Измама",
+  "reportReasonHarassment": "Тормоз",
+  "reportReasonHate": "Реч на омраза/Расизъм",
+  "reportReasonSexual": "Сексуално съдържание",
+  "reportReasonThreat": "Заплахи/Насилие",
+  "reportReasonFake": "Фалшив профил",
+  "reportReasonOther": "Друго"
+}

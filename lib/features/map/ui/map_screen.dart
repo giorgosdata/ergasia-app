@@ -1,0 +1,998 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
+import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:mixalis_app/app/theme.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  // ✅ Radius settings
+  static const String _prefsRadiusKey = 'mapRadiusKm';
+  static const double _minRadiusKm = 1.0;
+  static const double _maxRadiusKm = 50.0;
+  static const double _defaultRadiusKm = 8.0;
+
+  double _radiusKm = _defaultRadiusKm;
+
+  // ✅ UI settings
+  static const double _zoomRight = 12;
+  static const double _zoomExtraBottom = 14;
+
+  // ✅ Offline visibility rules
+  static const Duration _onlineWindow = Duration(minutes: 2);
+  static const Duration _recentWindow = Duration(hours: 24);
+  static const Duration _locationFreshWindow = Duration(days: 7);
+
+  GoogleMapController? _map;
+  LatLng? _myLatLng;
+
+  // ✅ refresh to force rebuild
+  int _refreshTick = 0;
+  bool _refreshing = false;
+
+  double _meters(double km) => km * 1000.0;
+  String _s(dynamic v) => (v ?? '').toString().trim();
+
+  Map<String, dynamic> _asMap(dynamic v) {
+    if (v is Map) return Map<String, dynamic>.from(v);
+    return <String, dynamic>{};
+  }
+
+  // ---------- LOCALE HELPERS ----------
+  bool _isGreek(BuildContext context) =>
+      Localizations.localeOf(context).languageCode.toLowerCase() == 'el';
+
+  String _t(BuildContext context, String el, String en) =>
+      _isGreek(context) ? el : en;
+
+  void _openUserProfile(String uid) {
+    if (uid.trim().isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => UserProfileScreen(userId: uid)),
+    );
+  }
+
+  // ✅ Privacy jitter (~200m)
+  LatLng _jitter(LatLng p, {double meters = 200}) {
+    final r = meters / 111320.0;
+    final dx = (math.Random(p.hashCode).nextDouble() * 2 - 1) * r;
+    final dy = (math.Random(p.hashCode + 999).nextDouble() * 2 - 1) * r;
+    return LatLng(p.latitude + dx, p.longitude + dy);
+  }
+
+  Future<void> _loadRadius() async {
+    final prefs = await SharedPreferences.getInstance();
+    final v = prefs.getDouble(_prefsRadiusKey);
+    if (!mounted) return;
+    setState(() {
+      _radiusKm = (v ?? _defaultRadiusKm).clamp(_minRadiusKm, _maxRadiusKm);
+    });
+  }
+
+  Future<void> _saveRadius(double km) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_prefsRadiusKey, km);
+  }
+
+  Future<void> _ensureMyLocation() async {
+    final enabled = await Geolocator.isLocationServiceEnabled();
+    if (!enabled) return;
+
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) {
+      perm = await Geolocator.requestPermission();
+    }
+    if (perm == LocationPermission.denied ||
+        perm == LocationPermission.deniedForever) {
+      return;
+    }
+
+    final pos = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
+
+    if (!mounted) return;
+    setState(() => _myLatLng = LatLng(pos.latitude, pos.longitude));
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+
+    await _ensureMyLocation();
+
+    if (!mounted) return;
+    setState(() {
+      _refreshTick++; // ✅ force rebuild
+      _refreshing = false;
+    });
+
+    if (_myLatLng != null && _map != null) {
+      _map!.animateCamera(CameraUpdate.newLatLng(_myLatLng!));
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRadius();
+    _ensureMyLocation();
+  }
+
+  // ---------- STATUS BADGE ----------
+  Widget _statusBadge(Map<String, dynamic> st, String label) {
+    if (label.isEmpty) return const SizedBox.shrink();
+    final hiring = st['hiring'] == true;
+    final openToWork = st['openToWork'] == true;
+    final newInCity = st['newInCityJobMarket'] == true;
+    final privacy = (st['privacy'] ?? 'open').toString();
+    final openToopportunities = st['openToOpportunities'] == true;
+
+    final Color bg;
+    final Color fg;
+    final IconData icon;
+
+    if (hiring) {
+      bg = AppColors.statusHiringBg;
+      fg = AppColors.statusHiringFg;
+      icon = Icons.campaign;
+    } else if (openToWork) {
+      bg = AppColors.statusOpenToWorkBg;
+      fg = AppColors.statusOpenToWorkFg;
+      icon = Icons.search;
+    } else if (openToopportunities) {
+      bg = AppColors.statusOpenToOppBg;
+      fg = AppColors.statusOpenToOppFg;
+      icon = Icons.lightbulb_outline;
+    } else if (newInCity) {
+      bg = AppColors.statusNewInCityBg;
+      fg = AppColors.statusNewInCityFg;
+      icon = Icons.location_city;
+    } else if (privacy == 'private') {
+      bg = AppColors.statusPrivateBg;
+      fg = AppColors.statusPrivateFg;
+      icon = Icons.lock_outline;
+    } else {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: fg.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: fg),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- TIME HELPERS ----------
+  DateTime? _tsToDate(dynamic ts) {
+    if (ts is Timestamp) return ts.toDate();
+    return null;
+  }
+
+  String _timeAgo(BuildContext context, DateTime dt) {
+    final d = DateTime.now().difference(dt);
+
+    if (d.inSeconds < 60) return _t(context, 'μόλις τώρα', 'just now');
+
+    if (d.inMinutes < 60) {
+      final m = d.inMinutes;
+      return _t(context, 'πριν από $mλ', '${m}m ago');
+    }
+
+    if (d.inHours < 48) {
+      final h = d.inHours;
+      return _t(context, 'πριν από $hω', '${h}h ago');
+    }
+
+    final days = d.inDays;
+    return _t(context, 'πριν από $daysμ', '${days}d ago');
+  }
+
+  // ✅ ONLINE window (online/idle + lastActiveAt within 2m)
+  bool _isOnlineNow(Map<String, dynamic> u) {
+    final presence = _asMap(u['presence']);
+    final state = _s(presence['state']); // online | idle | offline
+    if (state != 'online' && state != 'idle') return false;
+
+    final last = _tsToDate(presence['lastActiveAt']);
+    if (last == null) return false;
+
+    return DateTime.now().difference(last) <= _onlineWindow;
+  }
+
+  bool _isRecentlySeen(Map<String, dynamic> u) {
+    final presence = _asMap(u['presence']);
+    final last = _tsToDate(presence['lastActiveAt']);
+    if (last == null) return false;
+    return DateTime.now().difference(last) <= _recentWindow;
+  }
+
+  bool _isLocationFresh(Map<String, dynamic> u) {
+    final loc = _asMap(u['location']);
+    final updated = _tsToDate(loc['updatedAt']);
+    if (updated == null) return true; // backward compat
+    return DateTime.now().difference(updated) <= _locationFreshWindow;
+  }
+
+  // ---------- STATUS LINE ----------
+  String _statusLineFrom(Map<String, dynamic> st, AppLocalizations l10n) {
+    if (st.isEmpty) return '';
+
+    final privacy = (st['privacy'] ?? 'open').toString();
+    final openToWork = st['openToWork'] == true;
+    final newInCity = st['newInCityJobMarket'] == true;
+    final hiring = st['hiring'] == true;
+    final openToopportunities = st['openToOpportunities'] == true;
+
+    final parts = <String>[
+      privacy == 'private' ? l10n.statusPrivateShort : l10n.statusOpenShort,
+      if (openToWork) l10n.statusAvailableShort,
+      if (newInCity) l10n.statusNewShort,
+      if (hiring) l10n.statusHiringShort,
+      if (openToopportunities) l10n.statusOpenToOpportunities,
+    ];
+
+    return parts.join(' • ');
+  }
+
+  // ---------- MARKER ICONS (CACHE) ----------
+  final Map<String, BitmapDescriptor> _markerCache = {};
+
+  String _statusKey(Map<String, dynamic> st) {
+    final privacy = (st['privacy'] ?? 'open').toString();
+    final openToWork = st['openToWork'] == true ? '1' : '0';
+    final newInCity = st['newInCityJobMarket'] == true ? '1' : '0';
+    final hiring = st['hiring'] == true ? '1' : '0';
+    return '$privacy-$openToWork-$newInCity-$hiring';
+  }
+
+  String _markerLabel(Map<String, dynamic> st) {
+    final openToWork = st['openToWork'] == true;
+    final newInCity = st['newInCityJobMarket'] == true;
+    final hiring = st['hiring'] == true;
+    final openToopportunities = st['openToOpportunities'] == true;
+
+    final parts = <String>[];
+    if (openToWork) parts.add('🔍');
+    if (hiring) parts.add('📢');
+    if (newInCity) parts.add('🧭');
+    if (openToopportunities) parts.add('💡');
+
+    return parts.join();
+  }
+
+  Color _markerColor(Map<String, dynamic> st) {
+    final openToWork = st['openToWork'] == true;
+    final newInCity = st['newInCityJobMarket'] == true;
+    final hiring = st['hiring'] == true;
+    final openToopportunities = st['openToOpportunities'] == true;
+
+    if (hiring) return AppColors.statusHiringFg;
+    if (openToWork) return AppColors.statusOpenToWorkFg;
+    if (openToopportunities) return AppColors.statusOpenToOppFg;
+    if (newInCity) return AppColors.statusNewInCityFg;
+    return AppColors.deepTeal;
+  }
+
+  Future<BitmapDescriptor> _getMarkerIcon(
+    Map<String, dynamic> st, {
+    required bool online,
+  }) async {
+    final key = '${online ? "on" : "off"}-${_statusKey(st)}';
+    final cached = _markerCache[key];
+    if (cached != null) return cached;
+
+    final label = _markerLabel(st);
+    final color = online ? _markerColor(st) : const Color(0xFF9E9E9E);
+
+    final icon = await _buildPinWithEmojiLabel(label: label, color: color);
+    _markerCache[key] = icon;
+    return icon;
+  }
+
+  Future<BitmapDescriptor> _buildPinWithEmojiLabel({
+    required String label,
+    required Color color,
+  }) async {
+    const int size = 180;
+    const double cx = size / 2;
+    const double cy = size / 2 - 8;
+    const double outerR = 54.0;
+    const double innerR = 40.0;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final center = const ui.Offset(cx, cy);
+
+    // Drop shadow
+    final shadowPaint = ui.Paint()
+      ..color = const Color(0x55000000)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 10);
+    canvas.drawCircle(center.translate(0, 4), outerR, shadowPaint);
+
+    // White outline for contrast against any map background
+    final outlinePaint = ui.Paint()..color = const Color(0xFFFFFFFF);
+    canvas.drawCircle(center, outerR + 4, outlinePaint);
+
+    // Colored circle
+    final circlePaint = ui.Paint()..color = color;
+    canvas.drawCircle(center, outerR, circlePaint);
+
+    // Pointer
+    final pointerPath = ui.Path()
+      ..moveTo(cx, cy + outerR + 22)
+      ..lineTo(cx - 14, cy + outerR - 4)
+      ..lineTo(cx + 14, cy + outerR - 4)
+      ..close();
+    canvas.drawPath(pointerPath, outlinePaint..color = const Color(0xFFFFFFFF));
+    canvas.drawPath(pointerPath, circlePaint);
+
+    // Inner white circle
+    final innerPaint = ui.Paint()..color = const Color(0xFFFFFFFF);
+    canvas.drawCircle(center, innerR, innerPaint);
+
+    if (label.trim().isNotEmpty) {
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: 90);
+
+      final offset = ui.Offset(
+        cx - textPainter.width / 2,
+        cy - textPainter.height / 2,
+      );
+      textPainter.paint(canvas, offset);
+    } else {
+      final dotPaint = ui.Paint()..color = color;
+      canvas.drawCircle(center, 10, dotPaint);
+    }
+
+    final picture = recorder.endRecording();
+    final img = await picture.toImage(size, size);
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (bytes == null) return BitmapDescriptor.defaultMarker;
+
+    return BitmapDescriptor.fromBytes(bytes.buffer.asUint8List());
+  }
+
+  Future<void> _zoomIn() async {
+    final c = _map;
+    if (c == null) return;
+    await c.animateCamera(CameraUpdate.zoomIn());
+  }
+
+  Future<void> _zoomOut() async {
+    final c = _map;
+    if (c == null) return;
+    await c.animateCamera(CameraUpdate.zoomOut());
+  }
+
+  // ✅ Modern glass header (premium)
+  Widget _glassHeader({
+    required int nearCount,
+    required AppLocalizations l10n,
+  }) {
+    final subtitle = l10n.mapHeaderSubtitle(
+      nearCount,
+      _radiusKm.toStringAsFixed(0),
+    );
+
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.75),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.black12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.mapTitle,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black.withOpacity(0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: _refresh,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.black12),
+                      ),
+                      child: Row(
+                        children: [
+                          if (_refreshing)
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            const Icon(Icons.refresh, size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.refresh,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    final myUid = FirebaseAuth.instance.currentUser!.uid;
+    final navPad =
+        kBottomNavigationBarHeight + MediaQuery.of(context).padding.bottom;
+
+    // labels localized (EL/EN)
+    final onlineLabel = _t(context, 'Σε σύνδεση', 'Online');
+    final offlineLabel = _t(context, 'Εκτός σύνδεσης', 'Offline');
+    final lastSeenLabel = _t(context, 'Τελευταία σύνδεση', 'Last seen');
+    final locLabel = _t(context, 'Τοποθεσία', 'Loc');
+
+    return Scaffold(
+      body: _myLatLng == null
+          ? const Center(child: CircularProgressIndicator())
+          : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .orderBy(FieldPath.documentId)
+                  .limit(200)
+                  .snapshots(),
+              builder: (context, snap) {
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final docs = snap.data!.docs
+                    .where((d) => d.id != myUid)
+                    .toList();
+
+                final circles = <Circle>{
+                  Circle(
+                    circleId: const CircleId('radius'),
+                    center: _myLatLng!,
+                    radius: _meters(_radiusKm),
+                    strokeWidth: 3,
+                    fillColor: AppColors.accentGreen.withOpacity(0.14),
+                    strokeColor: AppColors.accentGreen.withOpacity(0.6),
+                  ),
+                };
+
+                return FutureBuilder<_MapBuildResult>(
+                  future: _buildMarkersAndNearby(
+                    docs,
+                    refreshTick: _refreshTick,
+                    l10n: l10n,
+                    context: context,
+                    onlineLabel: onlineLabel,
+                    offlineLabel: offlineLabel,
+                    lastSeenLabel: lastSeenLabel,
+                    locLabel: locLabel,
+                  ),
+                  builder: (context, resSnap) {
+                    if (!resSnap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    final result = resSnap.data!;
+                    final markers = result.markers;
+                    final nearby = result.nearby;
+                    final nearCount = nearby.length;
+
+                    const bottomSheetMax = 130.0;
+                    final bottomSheetH = nearby.isNotEmpty
+                        ? bottomSheetMax
+                        : 0.0;
+
+                    final zoomBottom = navPad + bottomSheetH + _zoomExtraBottom;
+
+                    return Stack(
+                      children: [
+                        GoogleMap(
+                          initialCameraPosition: CameraPosition(
+                            target: _myLatLng!,
+                            zoom: 13,
+                          ),
+                          myLocationEnabled: true,
+                          myLocationButtonEnabled: true,
+                          zoomControlsEnabled: false,
+                          circles: circles,
+                          markers: markers,
+                          onMapCreated: (c) => _map = c,
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          child: _glassHeader(nearCount: nearCount, l10n: l10n),
+                        ),
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: navPad + bottomSheetH + 12,
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.92),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.black12),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.radar, size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      l10n.distance,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      '${_radiusKm.round()} km',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Slider(
+                                  value: _radiusKm,
+                                  min: _minRadiusKm,
+                                  max: _maxRadiusKm,
+                                  divisions: (_maxRadiusKm - _minRadiusKm)
+                                      .round(),
+                                  label: '${_radiusKm.round()} km',
+                                  onChanged: (v) async {
+                                    final km = v.clamp(
+                                      _minRadiusKm,
+                                      _maxRadiusKm,
+                                    );
+                                    setState(() => _radiusKm = km);
+                                    await _saveRadius(_radiusKm);
+                                    setState(() => _refreshTick++);
+                                  },
+                                ),
+                                Text(
+                                  l10n.mapRadiusHint(
+                                    _radiusKm.round(),
+                                    _maxRadiusKm.round(),
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black.withOpacity(0.65),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: _zoomRight,
+                          bottom: zoomBottom,
+                          child: Column(
+                            children: [
+                              FloatingActionButton(
+                                heroTag: 'zoom_in',
+                                mini: true,
+                                onPressed: _zoomIn,
+                                child: const Icon(Icons.add),
+                              ),
+                              const SizedBox(height: 10),
+                              FloatingActionButton(
+                                heroTag: 'zoom_out',
+                                mini: true,
+                                onPressed: _zoomOut,
+                                child: const Icon(Icons.remove),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (nearby.isNotEmpty)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: navPad,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(16),
+                                ),
+                                border: Border.all(color: Colors.black12),
+                              ),
+                              child: SizedBox(
+                                height: bottomSheetMax,
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: nearby.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 10),
+                                  itemBuilder: (context, i) {
+                                    final n = nearby[i];
+
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () => _openUserProfile(n.uid),
+                                      child: Container(
+                                        width: 260,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color: Colors.black12,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 8,
+                                                  height: 8,
+                                                  decoration: BoxDecoration(
+                                                    color: n.online
+                                                        ? Colors.green
+                                                        : Colors.grey,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    n.name,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 14,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              n.online
+                                                  ? onlineLabel
+                                                  : (n.lastSeenText.isNotEmpty
+                                                        ? '$lastSeenLabel ${n.lastSeenText}'
+                                                        : offlineLabel),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: n.online
+                                                    ? Colors.green.shade700
+                                                    : Colors.grey.shade600,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              [
+                                                if (n.country.isNotEmpty)
+                                                  n.country,
+                                                if (n.company.isNotEmpty)
+                                                  n.company,
+                                              ].join(' • '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: Colors.black54,
+                                              ),
+                                            ),
+                                            if (n.statusLine.isNotEmpty) ...[
+                                              const SizedBox(height: 4),
+                                              _statusBadge(
+                                                n.statusMap,
+                                                n.statusLine,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+    );
+  }
+
+  Future<_MapBuildResult> _buildMarkersAndNearby(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs, {
+    required int refreshTick,
+    required AppLocalizations l10n,
+    required BuildContext context,
+    required String onlineLabel,
+    required String offlineLabel,
+    required String lastSeenLabel,
+    required String locLabel,
+  }) async {
+    // ignore: unused_local_variable
+    final _ = refreshTick;
+
+    final Set<Marker> markers = {};
+    final List<_NearbyUser> nearby = [];
+
+    markers.add(
+      Marker(
+        markerId: const MarkerId('me'),
+        position: _myLatLng!,
+        infoWindow: InfoWindow(title: l10n.me),
+      ),
+    );
+
+    for (final d in docs) {
+      final u = d.data();
+
+      final online = _isOnlineNow(u);
+      final recent = _isRecentlySeen(u);
+      final locFresh = _isLocationFresh(u);
+
+      if (!online && !recent) continue;
+      if (!locFresh) continue;
+
+      final location = u['location'];
+      if (location == null || location is! Map) continue;
+
+      final lat = location['lat'];
+      final lng = location['lng'];
+      if (lat == null || lng == null) continue;
+
+      final otherLat = (lat is num) ? lat.toDouble() : double.tryParse('$lat');
+      final otherLng = (lng is num) ? lng.toDouble() : double.tryParse('$lng');
+      if (otherLat == null || otherLng == null) continue;
+
+      final distMeters = Geolocator.distanceBetween(
+        _myLatLng!.latitude,
+        _myLatLng!.longitude,
+        otherLat,
+        otherLng,
+      );
+
+      if (distMeters > _meters(_radiusKm)) continue;
+
+      final nickname = _s(u['nickname']).isNotEmpty
+          ? _s(u['nickname'])
+          : l10n.userGeneric;
+      final job = _s(u['job']);
+
+      String country = '';
+      String company = '';
+      final work = u['work'];
+      if (work is Map) {
+        country = _s(work['country']);
+        company = _s(work['company']);
+      }
+
+      final gender = _s(u['gender']);
+
+      String language = '';
+      final langs = u['languages'];
+      if (langs is List && langs.isNotEmpty) {
+        language = langs.first.toString();
+      }
+
+      final st = _asMap(u['status']);
+      final statusLine = _statusLineFrom(st, l10n);
+
+      final presence = _asMap(u['presence']);
+      final lastActive = _tsToDate(presence['lastActiveAt']);
+      final lastSeenText = lastActive == null
+          ? ''
+          : _timeAgo(context, lastActive);
+
+      final locMap = _asMap(u['location']);
+      final locUpdated = _tsToDate(locMap['updatedAt']);
+      final locUpdatedText = locUpdated == null
+          ? ''
+          : _timeAgo(context, locUpdated);
+
+      final realPos = LatLng(otherLat, otherLng);
+      final safePos = _jitter(realPos, meters: 200);
+
+      final icon = await _getMarkerIcon(st, online: online);
+
+      markers.add(
+        Marker(
+          markerId: MarkerId(d.id),
+          position: safePos,
+          icon: icon,
+          onTap: () => _openUserProfile(d.id),
+          infoWindow: InfoWindow(
+            title: nickname,
+            snippet: [
+              if (!online && lastSeenText.isNotEmpty)
+                '$lastSeenLabel $lastSeenText',
+              if (!online && locUpdatedText.isNotEmpty)
+                '$locLabel $locUpdatedText',
+              if (statusLine.isNotEmpty) statusLine,
+              if (job.isNotEmpty) job,
+              if (country.isNotEmpty) country,
+              if (gender.isNotEmpty) gender,
+              if (language.isNotEmpty) l10n.languageLabel(language),
+              '${(distMeters / 1000).toStringAsFixed(1)} km',
+            ].where((x) => x.trim().isNotEmpty).join(' • '),
+          ),
+        ),
+      );
+
+      nearby.add(
+        _NearbyUser(
+          uid: d.id,
+          name: nickname,
+          job: job,
+          country: country,
+          company: company,
+          gender: gender,
+          language: language,
+          distanceMeters: distMeters,
+          statusLine: statusLine,
+          statusMap: st,
+          online: online,
+          lastSeenText: lastSeenText,
+          locUpdatedText: locUpdatedText,
+        ),
+      );
+    }
+
+    nearby.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+    return _MapBuildResult(markers: markers, nearby: nearby);
+  }
+}
+
+// ---------- MODELS ----------
+class _NearbyUser {
+  final String uid;
+  final String name;
+  final String job;
+  final String country;
+  final String company;
+  final String gender;
+  final String language;
+  final double distanceMeters;
+  final String statusLine;
+  final Map<String, dynamic> statusMap;
+
+  final bool online;
+  final String lastSeenText;
+  final String locUpdatedText;
+
+  _NearbyUser({
+    required this.uid,
+    required this.name,
+    required this.job,
+    required this.country,
+    required this.company,
+    required this.gender,
+    required this.language,
+    required this.distanceMeters,
+    required this.statusLine,
+    required this.statusMap,
+    required this.online,
+    required this.lastSeenText,
+    required this.locUpdatedText,
+  });
+}
+
+class _MapBuildResult {
+  final Set<Marker> markers;
+  final List<_NearbyUser> nearby;
+
+  _MapBuildResult({required this.markers, required this.nearby});
+}

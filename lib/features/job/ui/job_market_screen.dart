@@ -1,0 +1,754 @@
+import 'dart:ui' as ui;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:mixalis_app/core/utils/flags.dart';
+
+import 'package:mixalis_app/features/job/ui/create_job_post_screen.dart';
+import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
+import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
+import 'package:mixalis_app/app/theme.dart';
+
+// ✅ l10n
+import 'package:mixalis_app/l10n/app_localizations.dart';
+
+class JobMarketScreen extends StatefulWidget {
+  const JobMarketScreen({super.key});
+
+  @override
+  State<JobMarketScreen> createState() => _JobMarketScreenState();
+}
+
+class _JobMarketScreenState extends State<JobMarketScreen> {
+  String _typeFilter = 'all'; // all | hiring | job_seek
+  String _categoryFilter = 'all'; // all | job | collaboration | task | mini_job
+  String _workModeFilter = 'all'; // all | remote | hybrid | onsite
+
+  String s(dynamic v) => (v ?? '').toString().trim();
+
+  String normType(dynamic v) {
+    final x = s(v).toLowerCase();
+    if (x == 'hiring' || x == '📢 hiring') return 'hiring';
+    if (x == 'job_seek' || x == 'job seek' || x == 'jobseeking') {
+      return 'job_seek';
+    }
+    if (x == 'job seeking') return 'job_seek';
+    return x;
+  }
+
+  String normCategory(dynamic v) {
+    final x = s(v).toLowerCase();
+    if (x == 'job') return 'job';
+    if (x == 'collaboration' || x == 'cooperation' || x == 'collab') {
+      return 'collaboration';
+    }
+    if (x == 'task' || x == 'tasks') return 'task';
+    if (x == 'mini_job' || x == 'mini jobs' || x == 'minijob' || x == 'mini') {
+      return 'mini_job';
+    }
+    return x.isEmpty ? 'job' : x;
+  }
+
+  String typeLabel(String t, AppLocalizations l10n) {
+    final x = normType(t);
+    if (x == 'hiring') return l10n.jobTypeHiring;
+    if (x == 'job_seek') return l10n.jobTypeJobSeeking;
+    return l10n.dash;
+  }
+
+  String categoryLabel(String c, AppLocalizations l10n) {
+    final x = normCategory(c);
+    if (x == 'job') return l10n.jobCategoryJobs;
+    if (x == 'collaboration') return l10n.jobCategoryCollaboration;
+    if (x == 'task') return l10n.jobCategoryTasks;
+    if (x == 'mini_job') return l10n.jobCategoryMiniJobs;
+    return l10n.dash;
+  }
+
+  String timeAgoFrom(dynamic createdAt, AppLocalizations l10n) {
+    if (createdAt is! Timestamp) return l10n.dash;
+    final dt = createdAt.toDate();
+    final diff = DateTime.now().difference(dt);
+
+    if (diff.inMinutes < 1) return l10n.timeJustNow;
+    if (diff.inMinutes < 60) return l10n.timeMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.timeHoursAgo(diff.inHours);
+    if (diff.inDays < 7) return l10n.timeDaysAgo(diff.inDays);
+
+    final weeks = (diff.inDays / 7).floor();
+    if (weeks < 5) return l10n.timeWeeksAgo(weeks);
+
+    return '${dt.day}/${dt.month}/${dt.year}';
+  }
+
+  String shortPreview(String text, {int max = 90}) {
+    final t = text.trim();
+    if (t.isEmpty) return '';
+    if (t.length <= max) return t;
+    return '${t.substring(0, max).trim()}…';
+  }
+
+  Future<void> _deletePost(BuildContext context, DocumentReference ref) async {
+    final l10n = AppLocalizations.of(context)!;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(l10n.jobDeleteTitle),
+        content: Text(l10n.jobDeleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true) {
+      await ref.delete();
+    }
+  }
+
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: selected ? Colors.white : Colors.black87,
+      ),
+      selectedColor: AppColors.primaryBlue,
+      backgroundColor: Colors.black.withOpacity(0.06),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+    );
+  }
+
+  Widget _glassBox({required Widget child}) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.78),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.black12),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _header({required int count, required AppLocalizations l10n}) {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: _glassBox(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.jobs,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      count == -1
+                          ? l10n.jobMarketplace
+                          : l10n.jobMarketplaceCount(count),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black.withOpacity(0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const CreateJobPostScreen(),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.black12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.add, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.newGeneric,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final myUid = FirebaseAuth.instance.currentUser?.uid;
+
+    Query<Map<String, dynamic>> q = FirebaseFirestore.instance
+        .collection('job_posts')
+        .orderBy('createdAt', descending: true);
+
+    if (_typeFilter != 'all') q = q.where('type', isEqualTo: _typeFilter);
+    if (_categoryFilter != 'all') {
+      q = q.where('category', isEqualTo: _categoryFilter);
+    }
+    if (_workModeFilter != 'all') {
+      q = q.where('workMode', isEqualTo: _workModeFilter);
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 110),
+        child: FloatingActionButton(
+          child: const Icon(Icons.add),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CreateJobPostScreen()),
+            );
+          },
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: q.snapshots(),
+        builder: (context, snap) {
+          final docs = snap.data?.docs ?? [];
+          final count = snap.hasData ? docs.length : -1;
+
+          return Column(
+            children: [
+              _header(count: count, l10n: l10n),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: _glassBox(
+                  child: Column(
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _chip(
+                              label: l10n.jobsFilterAll,
+                              selected: _typeFilter == 'all',
+                              onTap: () => setState(() => _typeFilter = 'all'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobsFilterHiring,
+                              selected: _typeFilter == 'hiring',
+                              onTap: () =>
+                                  setState(() => _typeFilter = 'hiring'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobsFilterJobSeek,
+                              selected: _typeFilter == 'job_seek',
+                              onTap: () =>
+                                  setState(() => _typeFilter = 'job_seek'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _chip(
+                              label: l10n.jobsCategoryAll,
+                              selected: _categoryFilter == 'all',
+                              onTap: () =>
+                                  setState(() => _categoryFilter = 'all'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobCategoryJobs,
+                              selected: _categoryFilter == 'job',
+                              onTap: () =>
+                                  setState(() => _categoryFilter = 'job'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobCategoryCollaboration,
+                              selected: _categoryFilter == 'collaboration',
+                              onTap: () => setState(
+                                () => _categoryFilter = 'collaboration',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobCategoryTasks,
+                              selected: _categoryFilter == 'task',
+                              onTap: () =>
+                                  setState(() => _categoryFilter = 'task'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.jobCategoryMiniJobs,
+                              selected: _categoryFilter == 'mini_job',
+                              onTap: () =>
+                                  setState(() => _categoryFilter = 'mini_job'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _chip(
+                              label: l10n.allNeut,
+                              selected: _workModeFilter == 'all',
+                              onTap: () =>
+                                  setState(() => _workModeFilter = 'all'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.workModeRemote,
+                              selected: _workModeFilter == 'remote',
+                              onTap: () =>
+                                  setState(() => _workModeFilter = 'remote'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.workModeHybrid,
+                              selected: _workModeFilter == 'hybrid',
+                              onTap: () =>
+                                  setState(() => _workModeFilter = 'hybrid'),
+                            ),
+                            const SizedBox(width: 8),
+                            _chip(
+                              label: l10n.workModeOnsite,
+                              selected: _workModeFilter == 'onsite',
+                              onTap: () =>
+                                  setState(() => _workModeFilter = 'onsite'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              Expanded(
+                child: Builder(
+                  builder: (_) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    if (snap.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            '${l10n.error}:\n${snap.error}',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (docs.isEmpty) {
+                      return Center(child: Text(l10n.jobsEmpty));
+                    }
+
+                    // ✅ FIX: extra bottom padding so last card isn't hidden by FAB + bottom nav
+                    final bottomInset = MediaQuery.of(context).padding.bottom;
+                    final navHeight = kBottomNavigationBarHeight; // 56
+                    const fabSize = 56.0;
+                    const extra = 20.0;
+                    final bottomPad = bottomInset + navHeight + fabSize + extra;
+
+                    return ListView.separated(
+                      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad),
+                      itemCount: docs.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, i) {
+                        final d = docs[i];
+                        final p = d.data();
+
+                        final title = s(p['title']);
+                        final desc = s(p['description']);
+
+                        final type = normType(p['type']);
+                        final category = normCategory(p['category']);
+
+                        final authorName = s(p['authorName']);
+                        final company = s(p['company']);
+                        final city = s(p['city']);
+                        final country = s(p['country']);
+                        final workMode = s(p['workMode']);
+                        final createdBy = s(p['createdBy']);
+                        final createdAt = p['createdAt'];
+                        final timerEnabled = p['timerEnabled'] != false;
+                        final createdAtTs = createdAt is Timestamp
+                            ? createdAt
+                            : null;
+                        final showTimer =
+                            type == 'hiring' &&
+                            timerEnabled &&
+                            createdAtTs != null;
+
+                        final isMine = (myUid != null && createdBy == myUid);
+
+                        final locationText = [
+                          if (city.isNotEmpty) city,
+                          if (country.isNotEmpty) country,
+                        ].join(', ');
+
+                        final preview = shortPreview(desc);
+
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => JobPostDetailsScreen(doc: d),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.black12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        title.isEmpty ? l10n.noTitle : title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(0.06),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        categoryLabel(category, l10n),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: type == 'hiring'
+                                            ? AppColors.statusHiringBg
+                                            : AppColors.statusOpenToWorkBg,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        border: Border.all(
+                                          color: type == 'hiring'
+                                              ? AppColors.statusHiringFg
+                                                    .withOpacity(0.3)
+                                              : AppColors.statusOpenToWorkFg
+                                                    .withOpacity(0.3),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        typeLabel(type, l10n),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                          color: type == 'hiring'
+                                              ? AppColors.statusHiringFg
+                                              : AppColors.statusOpenToWorkFg,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isMine) ...[
+                                      const SizedBox(width: 6),
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined),
+                                        tooltip: 'Επεξεργασία',
+                                        onPressed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  CreateJobPostScreen(doc: d),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.remove_circle_outline,
+                                        ),
+                                        tooltip: l10n.delete,
+                                        onPressed: () =>
+                                            _deletePost(context, d.reference),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+
+                                const SizedBox(height: 8),
+
+                                Row(
+                                  children: [
+                                    if (countryToFlagEmoji(
+                                      country,
+                                    ).isNotEmpty) ...[
+                                      Text(
+                                        countryToFlagEmoji(country),
+                                        style: const TextStyle(fontSize: 15),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        authorName.isNotEmpty
+                                            ? l10n.jobsByAuthor(authorName)
+                                            : l10n.jobsByAuthor(l10n.dash),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black.withOpacity(0.75),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      timeAgoFrom(createdAt, l10n),
+                                      style: TextStyle(
+                                        color: Colors.black.withOpacity(0.55),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                if (company.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.business, size: 16),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          company,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+
+                                if (locationText.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on_outlined,
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          locationText,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.black.withOpacity(
+                                              0.7,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (isMine)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.accentGreen
+                                                .withOpacity(0.12),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: AppColors.accentGreen
+                                                  .withOpacity(0.35),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            l10n.jobsMineBadge,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+
+                                if (workMode.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blueGrey.withOpacity(0.10),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      workMode == 'remote'
+                                          ? l10n.workModeRemote
+                                          : workMode == 'hybrid'
+                                              ? l10n.workModeHybrid
+                                              : workMode == 'onsite'
+                                                  ? l10n.workModeOnsite
+                                                  : workMode,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (preview.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    preview,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ],
+                                if (showTimer) ...[
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 5,
+                                    children: [
+                                      Icon(
+                                        Icons.timer_outlined,
+                                        size: 15,
+                                        color: AppColors.ratingRookie,
+                                      ),
+                                      Text(
+                                        l10n.jobTimerRefresh,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black.withOpacity(0.6),
+                                        ),
+                                      ),
+                                      JobTimerWidget(
+                                        createdAt: createdAtTs,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.ratingRookie,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

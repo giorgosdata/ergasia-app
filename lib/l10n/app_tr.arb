@@ -1,0 +1,378 @@
+{
+  "@@locale": "tr",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Ana Sayfa",
+  "jobs": "İşler",
+  "chat": "Sohbet",
+  "profile": "Profil",
+  "settings": "Ayarlar",
+  "language": "Dil",
+  "dash": "—",
+  "open": "Açık",
+  "newJobs": "Yeni iş ilanları",
+  "seeAll": "Tümünü gör",
+  "newGeneric": "Yeni",
+  "newJobSnack": "Yeni iş ilanı: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "İş ilanlarına erişimim yok (kurallar): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Başlık yok)",
+  "filterCountry": "Köken ülkesi",
+  "filterJob": "İş",
+  "allFem": "Tümü",
+  "allNeut": "Tümü",
+  "clearFilters": "Temizle",
+  "usersCount": "{count} kullanıcı",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Bu filtrelerle kullanıcı bulunamadı.",
+  "userGeneric": "Kullanıcı",
+  "jobTypeHiring": "📢 İşe alım",
+  "jobTypeJobSeeking": "🔍 İş arıyor",
+  "statusPrivate": "🔒 Gizli",
+  "statusHiring": "📢 İşe alım",
+  "statusOpenToWork": "🔍 Çalışmaya açık",
+  "statusOpenToOpportunities": "🚀 Fırsatlara açık",
+  "statusNewInMarket": "🧭 İş pazarında yeni",
+  "ctaSendMessage": "Mesaj gönder",
+  "ctaHiring": "İşe alım",
+  "ctaLookingForJob": "İş arıyorum",
+  "ctaNewInMarket": "Pazarda yeni",
+  "ctaOpenToOpportunities": "Fırsatlara açık",
+  "timeJustNow": "az önce",
+  "timeMinutesAgo": "{minutes} dk önce",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours} saat önce",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days} gün önce",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "{weeks} hafta önce",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Giriş yapılmadı",
+  "profileCompletion": "%{percent} tamamlandı",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "E-posta",
+  "nickname": "Takma ad",
+  "age": "Yaş",
+  "country": "Köken ülkesi",
+  "work": "İş",
+  "changeAvatar": "Avatarı değiştir",
+  "editProfile": "Profili düzenle",
+  "logout": "Çıkış yap",
+  "privacyPolicy": "Gizlilik politikası",
+  "helpSupport": "Yardım / Destek",
+  "deleteAccount": "Hesabı sil",
+  "deleteAccountSubtitle": "Bu işlem kalıcıdır.",
+  "deleteAccountConfirm": "Hesabınızı silmek istediğinizden emin misiniz? Bu geri alınamaz.",
+  "cancel": "İptal",
+  "delete": "Sil",
+  "accountDeleted": "Hesap silindi.",
+  "deleteNeedsRecentLogin": "Güvenlik nedeniyle lütfen tekrar giriş yapın ve tekrar deneyin.",
+  "error": "Hata",
+  "supportTitle": "Destek",
+  "supportBody": "Yardıma ihtiyacınız varsa bize ulaşabilir veya buradaki kılavuzu okuyabilirsiniz.",
+  "supportDeleteHintTitle": "Hesabınızı silmekte sorun mu yaşıyorsunuz?",
+  "supportDeleteHintBody": "Son giriş gerektiren bir mesaj görürseniz, çıkış yapın, tekrar giriş yapın ve ardından hesabı silmeyi deneyin.",
+  "supportPrivacyTitle": "Gizlilik ve Veriler",
+  "supportPrivacyBody": "Verileriniz güvenli şekilde saklanmaktadır. Hesabınızı Ayarlar'dan silebilirsiniz.",
+  "tapToCopy": "kopyalamak için dokun",
+  "copiedToClipboard": "Panoya kopyalandı",
+  "mapTitle": "Harita",
+  "refresh": "Yenile",
+  "distance": "Mesafe",
+  "me": "Siz",
+  "mapHeaderSubtitle": "{count} yakın kullanıcı • {km}km'ye kadar",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "{km} km'ye kadar kullanıcıları gösterir (maks {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Gizli",
+  "statusOpenShort": "🌍 Açık",
+  "statusAvailableShort": "🔍 Müsait",
+  "statusNewShort": "🧭 Yeni",
+  "statusHiringShort": "📢 İşe alım",
+  "tapForProfileHint": "Profil için dokun • Pin gizlilik titremesine sahip ✅",
+  "languageLabel": "Dil: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "KAYDET",
+  "save": "Kaydet",
+  "ok": "Tamam",
+  "edit": "Düzenle",
+  "maxShort": "MAKS",
+  "enterNickname": "Takma ad girin",
+  "nicknameTooShort": "En az 2 karakter",
+  "enterAge": "Yaş girin",
+  "ageMustBeNumber": "Yaş bir sayı olmalıdır",
+  "ageMustBe18": "18 yaşında veya daha büyük olmalısınız",
+  "ageInvalid": "Geçerli bir yaş girin",
+  "errNicknameRequired": "Takma ad girin",
+  "errNicknameMin2": "En az 2 karakter",
+  "errAgeRequired": "Yaş girin",
+  "errAgeMustBeNumber": "Yaş bir sayı olmalıdır",
+  "errAge18plus": "18 yaşında veya daha büyük olmalısınız",
+  "errAgeInvalid": "Geçerli bir yaş girin",
+  "selectJob": "İş seçin",
+  "selectCountry": "Ülke seçin",
+  "selectGender": "Cinsiyet seçin",
+  "selectLanguages": "Dil seçin",
+  "errPickJob": "İş seçin",
+  "errPickCountry": "Ülke seçin",
+  "errPickResidence": "İkamet ülkesi seçin",
+  "errPickGender": "Cinsiyet seçin",
+  "errPickLanguages": "En az bir dil seçin",
+  "errPickWorkCountry": "Çalışma ülkesi seçin",
+  "errWorkCityRequired": "Çalışma şehrini girin",
+  "errCompanyRequired": "Şirket adı girin",
+  "editProfileTitle": "Profili düzenle",
+  "otherDots": "Diğer…",
+  "customJob": "Özel iş",
+  "customJobHint": "İşinizi yazın",
+  "customJobRequired": "İşinizi yazın",
+  "customCountry": "Özel ülke",
+  "customCountryHint": "Ülkenizi yazın",
+  "customCountryRequired": "Ülkenizi yazın",
+  "statusPickOne": "Durum (1 seçin)",
+  "statusNone": "— Yok",
+  "statusPrivateSubtitle": "Durumunuz diğerlerinden gizlendi",
+  "searchNicknameOrEmail": "Takma ad veya e-posta ara…",
+  "gender": "Cinsiyet",
+  "genderMale": "Erkek",
+  "genderFemale": "Kadın",
+  "genderOther": "Diğer",
+  "languages": "Diller",
+  "spokenLanguages": "Konuşulan diller",
+  "workSection": "İş",
+  "worksNow": "Şu anda çalışıyor",
+  "companyHint": "örn. Google, IKEA…",
+  "workCountryOptional": "Çalışma ülkesi",
+  "selectWorkCountry": "Çalışma ülkesi seçin",
+  "workCityOptional": "Çalışma şehri / bölgesi",
+  "pastJobsTitle": "Geçmiş işler (maks 3)",
+  "pastJobsEmpty": "Henüz geçmiş iş yok.",
+  "pastJobsAddCount": "Ekle ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Geçmiş iş ekle",
+  "pastJobEditTitle": "Geçmiş işi düzenle",
+  "pastJobFieldTitle": "Başlık",
+  "pastJobHintTitle": "örn. Barista",
+  "pastJobFieldSector": "Sektör",
+  "pastJobHintSector": "örn. Konaklama",
+  "pastJobFieldCountry": "Ülke",
+  "pastJobFieldCity": "Şehir",
+  "pastJobHintCity": "örn. Atina",
+  "company": "Şirket",
+  "languagesPickerTitle": "Diller ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Henüz mesajınız yok.",
+  "chatDeleteTitle": "Sohbeti sil",
+  "chatDeleteBody": "Bunu yalnızca kendiniz için mi yoksa herkes için mi silmek istiyorsunuz?",
+  "chatDeleteOnlyMe": "Yalnızca benim için",
+  "chatDeleteForAll": "Herkes için",
+  "confirmTitle": "Emin misiniz?",
+  "chatDeleteForAllConfirmBody": "Bu, sohbeti herkes için (kalıcı olarak) silecektir.",
+  "jobMarketplace": "İş Pazarı",
+  "jobMarketplaceCount": "{count} ilan • İş Pazarı",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Tümü",
+  "jobsFilterHiring": "📢 İşe alım",
+  "jobsFilterJobSeek": "🔍 İş arıyor",
+  "jobsCategoryAll": "Tümü",
+  "jobCategoryJobs": "💼 İşler",
+  "jobCategoryCollaboration": "🤝 İşbirliği",
+  "jobCategoryTasks": "✅ Görevler",
+  "jobCategoryMiniJobs": "⚡ Mini işler",
+  "jobsEmpty": "Henüz ilan yok.",
+  "jobDeleteTitle": "İlanı sil?",
+  "jobDeleteBody": "Silmek istediğinizden emin misiniz?",
+  "jobsByAuthor": "Yazan: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Sizin",
+  "selectCountryOptional": "Ülke seçin (isteğe bağlı)",
+  "workCityAreaOptional": "Çalışma şehri/bölgesi (isteğe bağlı)",
+  "notifyJobPosts": "İş bildirimleri",
+  "howItWorksBtn": "Nasıl çalışır",
+  "termsOfService": "Kullanım Koşulları",
+  "completeProfileTitle": "Profilini tamamla",
+  "completeProfileSubtitle": "Toplulukta görünmek için zorunlu alanları doldurun.",
+  "other": "Diğer…",
+  "searchCountry": "Ülke ara…",
+  "pickCountry": "Ülke seçin",
+  "searchJob": "İş ara…",
+  "pickJob": "İş seçin",
+  "job": "İş",
+  "loginTitle": "Giriş",
+  "password": "Şifre",
+  "loginButton": "Giriş Yap",
+  "googleSignIn": "Google ile devam et",
+  "captchaWrong": "Yanlış cevap",
+  "captchaRefresh": "Yeni soru",
+  "noAccount": "Hesabınız yok mu?",
+  "registerBtn": "Kayıt Ol",
+  "registerTitle": "Hesap oluştur",
+  "infoDemo": "Bilgi / Demo",
+  "welcomeTitle": "Hoş geldiniz!",
+  "demoChatTitle": "Sohbet örneği",
+  "continueBtn": "Devam",
+  "closeBtn": "Kapat",
+  "jobsBannerTitle": "İş mi arıyorsun?",
+  "jobsBannerSubtitle": "İlanları şimdi gör →",
+  "jobsBannerButton": "İlanlar",
+  "lastSeenOffline": "çevrimdışı",
+  "lastSeenJustNow": "son görülme: az önce",
+  "lastSeenMinutes": "son görülme: {minutes} dk önce",
+  "lastSeenHours": "son görülme: {hours} sa önce",
+  "lastSeenDays": "son görülme: {days} gün önce",
+  "chatTyping": "yazıyor…",
+  "chatToday": "Bugün",
+  "chatYesterday": "Dün",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "İkamet ülkesi",
+  "workModeLabel": "Çalışma şekli",
+  "workModeRemote": "Uzaktan",
+  "workModeHybrid": "Hibrit",
+  "workModeOnsite": "Yerinde",
+  "jobTimerRefresh": "Yenileniyor",
+  "msgActionsTitle": "Mesaj",
+  "msgActionsSubtitle": "Ne yapmak istiyorsun?",
+  "msgDeleteForMe": "Yalnızca benim için sil",
+  "msgDeleteForAll": "Herkes için sil",
+  "msgDeleteForAllTitle": "Herkes için silinsin mi?",
+  "msgDeleteForAllBody": "Bu, mesajı herkes için kalıcı olarak silecek.",
+  "msgReportMessage": "Mesajı şikayet et",
+  "reportUserAction": "Kullanıcıyı şikayet et",
+  "reportTitle": "Şikayet",
+  "reportReasonLabel": "Neden",
+  "reportDetailsLabel": "Ayrıntılar (isteğe bağlı)",
+  "reportSend": "Gönder",
+  "reportSent": "Şikayet gönderildi.",
+  "errAlreadyReported": "Zaten bir şikayet göndermişsiniz.",
+  "errReportLimit": "Bugünkü şikayet limitine ulaştınız (3).",
+  "errPermissionDenied": "Bu işleme izin verilmiyor.",
+  "errGeneric": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+  "chatMessageHint": "Mesaj yazın...",
+  "reportReasonSpam": "Spam/Dolandırıcılık",
+  "reportReasonHarassment": "Taciz",
+  "reportReasonHate": "Nefret söylemi/Irkçılık",
+  "reportReasonSexual": "Cinsel içerik",
+  "reportReasonThreat": "Tehditler/Şiddet",
+  "reportReasonFake": "Sahte profil",
+  "reportReasonOther": "Diğer"
+}

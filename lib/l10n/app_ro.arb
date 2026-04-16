@@ -1,0 +1,378 @@
+{
+  "@@locale": "ro",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Acasă",
+  "jobs": "Locuri de muncă",
+  "chat": "Chat",
+  "profile": "Profil",
+  "settings": "Setări",
+  "language": "Limbă",
+  "dash": "—",
+  "open": "Deschis",
+  "newJobs": "Anunțuri noi de angajare",
+  "seeAll": "Vezi tot",
+  "newGeneric": "Nou",
+  "newJobSnack": "Anunț nou de angajare: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "Nu am acces la anunțurile de angajare (reguli): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Fără titlu)",
+  "filterCountry": "Țara de origine",
+  "filterJob": "Loc de muncă",
+  "allFem": "Toate",
+  "allNeut": "Toate",
+  "clearFilters": "Șterge",
+  "usersCount": "{count} utilizatori",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Nu s-au găsit utilizatori cu aceste filtre.",
+  "userGeneric": "Utilizator",
+  "jobTypeHiring": "📢 Angajare",
+  "jobTypeJobSeeking": "🔍 Caută loc de muncă",
+  "statusPrivate": "🔒 Privat",
+  "statusHiring": "📢 Angajare",
+  "statusOpenToWork": "🔍 Deschis la oportunități",
+  "statusOpenToOpportunities": "🚀 Deschis la oportunități",
+  "statusNewInMarket": "🧭 Nou pe piața muncii",
+  "ctaSendMessage": "Trimite mesaj",
+  "ctaHiring": "Angajare",
+  "ctaLookingForJob": "Caut loc de muncă",
+  "ctaNewInMarket": "Nou pe piață",
+  "ctaOpenToOpportunities": "Deschis la oportunități",
+  "timeJustNow": "chiar acum",
+  "timeMinutesAgo": "acum {minutes} min",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "acum {hours} ore",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "acum {days} zile",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "acum {weeks} săptămâni",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Neautentificat",
+  "profileCompletion": "{percent}% completat",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Email",
+  "nickname": "Poreclă",
+  "age": "Vârstă",
+  "country": "Țara de origine",
+  "work": "Muncă",
+  "changeAvatar": "Schimbă avatarul",
+  "editProfile": "Editează profilul",
+  "logout": "Deconectare",
+  "privacyPolicy": "Politica de confidențialitate",
+  "helpSupport": "Ajutor / Suport",
+  "deleteAccount": "Șterge contul",
+  "deleteAccountSubtitle": "Această acțiune este permanentă.",
+  "deleteAccountConfirm": "Ești sigur că vrei să ștergi contul? Aceasta nu poate fi anulată.",
+  "cancel": "Anulare",
+  "delete": "Șterge",
+  "accountDeleted": "Cont șters.",
+  "deleteNeedsRecentLogin": "Din motive de securitate, te rugăm să te autentifici din nou și să încerci din nou.",
+  "error": "Eroare",
+  "supportTitle": "Suport",
+  "supportBody": "Dacă ai nevoie de ajutor, ne poți contacta sau citi ghidul aici.",
+  "supportDeleteHintTitle": "Probleme la ștergerea contului?",
+  "supportDeleteHintBody": "Dacă vezi un mesaj despre necesitatea unei autentificări recente, deconectează-te, autentifică-te din nou și încearcă să ștergi contul.",
+  "supportPrivacyTitle": "Confidențialitate și date",
+  "supportPrivacyBody": "Datele tale sunt stocate în siguranță. Poți șterge contul din Setări.",
+  "tapToCopy": "atinge pentru a copia",
+  "copiedToClipboard": "Copiat în clipboard",
+  "mapTitle": "Hartă",
+  "refresh": "Reîmprospătare",
+  "distance": "Distanță",
+  "me": "Tu",
+  "mapHeaderSubtitle": "{count} utilizatori apropiați • până la {km}km",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Afișează utilizatorii până la {km} km (max {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Privat",
+  "statusOpenShort": "🌍 Deschis",
+  "statusAvailableShort": "🔍 Disponibil",
+  "statusNewShort": "🧭 Nou",
+  "statusHiringShort": "📢 Angajare",
+  "tapForProfileHint": "Atinge pentru profil • Pinul are deviere de confidențialitate ✅",
+  "languageLabel": "Limbă: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "SALVEAZĂ",
+  "save": "Salvează",
+  "ok": "OK",
+  "edit": "Editează",
+  "maxShort": "MAX",
+  "enterNickname": "Introduceți porecla",
+  "nicknameTooShort": "Cel puțin 2 caractere",
+  "enterAge": "Introduceți vârsta",
+  "ageMustBeNumber": "Vârsta trebuie să fie un număr",
+  "ageMustBe18": "Trebuie să aveți 18 ani sau mai mult",
+  "ageInvalid": "Introduceți o vârstă validă",
+  "errNicknameRequired": "Introduceți porecla",
+  "errNicknameMin2": "Cel puțin 2 caractere",
+  "errAgeRequired": "Introduceți vârsta",
+  "errAgeMustBeNumber": "Vârsta trebuie să fie un număr",
+  "errAge18plus": "Trebuie să aveți 18 ani sau mai mult",
+  "errAgeInvalid": "Introduceți o vârstă validă",
+  "selectJob": "Selectați loc de muncă",
+  "selectCountry": "Selectați țara",
+  "selectGender": "Selectați genul",
+  "selectLanguages": "Selectați limbile",
+  "errPickJob": "Selectați loc de muncă",
+  "errPickCountry": "Selectați țara",
+  "errPickResidence": "Selectați țara de reședință",
+  "errPickGender": "Selectați genul",
+  "errPickLanguages": "Selectați cel puțin o limbă",
+  "errPickWorkCountry": "Selectați țara de muncă",
+  "errWorkCityRequired": "Introduceți orașul de muncă",
+  "errCompanyRequired": "Introduceți numele companiei",
+  "editProfileTitle": "Editează profilul",
+  "otherDots": "Altul…",
+  "customJob": "Loc de muncă personalizat",
+  "customJobHint": "Scrieți locul de muncă",
+  "customJobRequired": "Scrieți locul de muncă",
+  "customCountry": "Țară personalizată",
+  "customCountryHint": "Scrieți țara",
+  "customCountryRequired": "Scrieți țara",
+  "statusPickOne": "Status (alege 1)",
+  "statusNone": "— Niciunul",
+  "statusPrivateSubtitle": "Statusul tău este ascuns față de ceilalți",
+  "searchNicknameOrEmail": "Caută poreclă sau email…",
+  "gender": "Gen",
+  "genderMale": "Masculin",
+  "genderFemale": "Feminin",
+  "genderOther": "Altul",
+  "languages": "Limbi",
+  "spokenLanguages": "Limbi vorbite",
+  "workSection": "Muncă",
+  "worksNow": "În prezent angajat",
+  "companyHint": "ex. Google, IKEA…",
+  "workCountryOptional": "Țara de muncă",
+  "selectWorkCountry": "Selectați țara de muncă",
+  "workCityOptional": "Oraș / zonă de muncă",
+  "pastJobsTitle": "Locuri de muncă anterioare (max 3)",
+  "pastJobsEmpty": "Nicio muncă anterioară încă.",
+  "pastJobsAddCount": "Adaugă ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Adaugă muncă anterioară",
+  "pastJobEditTitle": "Editează munca anterioară",
+  "pastJobFieldTitle": "Titlu",
+  "pastJobHintTitle": "ex. Barista",
+  "pastJobFieldSector": "Sector",
+  "pastJobHintSector": "ex. Ospitalitate",
+  "pastJobFieldCountry": "Țară",
+  "pastJobFieldCity": "Oraș",
+  "pastJobHintCity": "ex. Atena",
+  "company": "Companie",
+  "languagesPickerTitle": "Limbi ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Nu ai niciun mesaj încă.",
+  "chatDeleteTitle": "Șterge chat-ul",
+  "chatDeleteBody": "Vrei să îl ștergi doar pentru tine sau pentru toți?",
+  "chatDeleteOnlyMe": "Doar pentru mine",
+  "chatDeleteForAll": "Pentru toți",
+  "confirmTitle": "Ești sigur?",
+  "chatDeleteForAllConfirmBody": "Aceasta va șterge chat-ul pentru toți (permanent).",
+  "jobMarketplace": "Piața muncii",
+  "jobMarketplaceCount": "{count} anunțuri • Piața muncii",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Toate",
+  "jobsFilterHiring": "📢 Angajare",
+  "jobsFilterJobSeek": "🔍 Caută loc de muncă",
+  "jobsCategoryAll": "Toate",
+  "jobCategoryJobs": "💼 Locuri de muncă",
+  "jobCategoryCollaboration": "🤝 Colaborare",
+  "jobCategoryTasks": "✅ Sarcini",
+  "jobCategoryMiniJobs": "⚡ Mini locuri de muncă",
+  "jobsEmpty": "Niciun anunț încă.",
+  "jobDeleteTitle": "Ștergi anunțul?",
+  "jobDeleteBody": "Ești sigur că vrei să îl ștergi?",
+  "jobsByAuthor": "De: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Al tău",
+  "selectCountryOptional": "Selectați țara (opțional)",
+  "workCityAreaOptional": "Oraș/zonă de muncă (opțional)",
+  "notifyJobPosts": "Notificări anunțuri",
+  "howItWorksBtn": "Cum funcționează",
+  "termsOfService": "Termeni de utilizare",
+  "completeProfileTitle": "Completează-ți profilul",
+  "completeProfileSubtitle": "Completează câmpurile obligatorii pentru a apărea în comunitate.",
+  "other": "Altul…",
+  "searchCountry": "Caută țară…",
+  "pickCountry": "Alege o țară",
+  "searchJob": "Caută job…",
+  "pickJob": "Alege un job",
+  "job": "Job",
+  "loginTitle": "Autentificare",
+  "password": "Parolă",
+  "loginButton": "Autentificare",
+  "googleSignIn": "Continuă cu Google",
+  "captchaWrong": "Răspuns greșit",
+  "captchaRefresh": "Întrebare nouă",
+  "noAccount": "Nu ai cont?",
+  "registerBtn": "Înregistrare",
+  "registerTitle": "Creare cont",
+  "infoDemo": "Info / Demo",
+  "welcomeTitle": "Bun venit!",
+  "demoChatTitle": "Exemplu de chat",
+  "continueBtn": "Continuă",
+  "closeBtn": "Închide",
+  "jobsBannerTitle": "Cauți un loc de muncă?",
+  "jobsBannerSubtitle": "Vezi anunțurile acum →",
+  "jobsBannerButton": "Anunțuri",
+  "lastSeenOffline": "offline",
+  "lastSeenJustNow": "văzut: chiar acum",
+  "lastSeenMinutes": "văzut: acum {minutes} min",
+  "lastSeenHours": "văzut: acum {hours} ore",
+  "lastSeenDays": "văzut: acum {days} zile",
+  "chatTyping": "scrie…",
+  "chatToday": "Azi",
+  "chatYesterday": "Ieri",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "Țara de reședință",
+  "workModeLabel": "Mod de lucru",
+  "workModeRemote": "De la distanță",
+  "workModeHybrid": "Hibrid",
+  "workModeOnsite": "La fața locului",
+  "jobTimerRefresh": "Se reînnoiește în",
+  "msgActionsTitle": "Mesaj",
+  "msgActionsSubtitle": "Ce vrei să faci?",
+  "msgDeleteForMe": "Șterge pentru mine",
+  "msgDeleteForAll": "Șterge pentru toți",
+  "msgDeleteForAllTitle": "Șterge pentru toți?",
+  "msgDeleteForAllBody": "Aceasta va șterge mesajul definitiv pentru toți.",
+  "msgReportMessage": "Raportează mesajul",
+  "reportUserAction": "Raportează utilizatorul",
+  "reportTitle": "Raportare",
+  "reportReasonLabel": "Motiv",
+  "reportDetailsLabel": "Detalii (opțional)",
+  "reportSend": "Trimite",
+  "reportSent": "Raportul a fost trimis.",
+  "errAlreadyReported": "Ai trimis deja un raport.",
+  "errReportLimit": "Ai atins limita de rapoarte pentru azi (3).",
+  "errPermissionDenied": "Această acțiune nu este permisă.",
+  "errGeneric": "Ceva a mers greșit. Te rugăm să încerci din nou.",
+  "chatMessageHint": "Scrie un mesaj...",
+  "reportReasonSpam": "Spam/Înșelătorie",
+  "reportReasonHarassment": "Hărțuire",
+  "reportReasonHate": "Discurs de ură/Rasism",
+  "reportReasonSexual": "Conținut sexual",
+  "reportReasonThreat": "Amenințări/Violență",
+  "reportReasonFake": "Profil fals",
+  "reportReasonOther": "Altele"
+}

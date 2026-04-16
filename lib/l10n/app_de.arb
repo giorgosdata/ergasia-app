@@ -1,0 +1,378 @@
+{
+  "@@locale": "de",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Startseite",
+  "jobs": "Jobs",
+  "chat": "Chat",
+  "profile": "Profil",
+  "settings": "Einstellungen",
+  "language": "Sprache",
+  "dash": "—",
+  "open": "Offen",
+  "newJobs": "Neue Stellenangebote",
+  "seeAll": "Alle anzeigen",
+  "newGeneric": "Neu",
+  "newJobSnack": "Neues Stellenangebot: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "Ich habe keinen Zugriff auf Stellenangebote (Regeln): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Kein Titel)",
+  "filterCountry": "Herkunftsland",
+  "filterJob": "Job",
+  "allFem": "Alle",
+  "allNeut": "Alle",
+  "clearFilters": "Leeren",
+  "usersCount": "{count} Benutzer",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Keine Benutzer mit diesen Filtern gefunden.",
+  "userGeneric": "Benutzer",
+  "jobTypeHiring": "📢 Einstellung",
+  "jobTypeJobSeeking": "🔍 Jobsuche",
+  "statusPrivate": "🔒 Privat",
+  "statusHiring": "📢 Einstellung",
+  "statusOpenToWork": "🔍 Offen für Arbeit",
+  "statusOpenToOpportunities": "🚀 Offen für Möglichkeiten",
+  "statusNewInMarket": "🧭 Neu auf dem Arbeitsmarkt",
+  "ctaSendMessage": "Nachricht senden",
+  "ctaHiring": "Einstellung",
+  "ctaLookingForJob": "Suche einen Job",
+  "ctaNewInMarket": "Neu auf dem Markt",
+  "ctaOpenToOpportunities": "Offen für Möglichkeiten",
+  "timeJustNow": "gerade eben",
+  "timeMinutesAgo": "vor {minutes} Min.",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "vor {hours} Stunden",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "vor {days} Tagen",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "vor {weeks} Wochen",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Nicht angemeldet",
+  "profileCompletion": "{percent}% abgeschlossen",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "E-Mail",
+  "nickname": "Spitzname",
+  "age": "Alter",
+  "country": "Herkunftsland",
+  "work": "Arbeit",
+  "changeAvatar": "Avatar ändern",
+  "editProfile": "Profil bearbeiten",
+  "logout": "Abmelden",
+  "privacyPolicy": "Datenschutzrichtlinie",
+  "helpSupport": "Hilfe / Support",
+  "deleteAccount": "Konto löschen",
+  "deleteAccountSubtitle": "Diese Aktion ist dauerhaft.",
+  "deleteAccountConfirm": "Sind Sie sicher, dass Sie Ihr Konto löschen möchten? Dies kann nicht rückgängig gemacht werden.",
+  "cancel": "Abbrechen",
+  "delete": "Löschen",
+  "accountDeleted": "Konto gelöscht.",
+  "deleteNeedsRecentLogin": "Aus Sicherheitsgründen melden Sie sich bitte erneut an und versuchen Sie es noch einmal.",
+  "error": "Fehler",
+  "supportTitle": "Support",
+  "supportBody": "Wenn Sie Hilfe benötigen, können Sie uns kontaktieren oder die Anleitung hier lesen.",
+  "supportDeleteHintTitle": "Probleme beim Löschen Ihres Kontos?",
+  "supportDeleteHintBody": "Wenn Sie eine Meldung über eine erforderliche kürzliche Anmeldung sehen, melden Sie sich ab, erneut an und versuchen Sie dann, das Konto zu löschen.",
+  "supportPrivacyTitle": "Datenschutz & Daten",
+  "supportPrivacyBody": "Ihre Daten werden sicher gespeichert. Sie können Ihr Konto in den Einstellungen löschen.",
+  "tapToCopy": "zum Kopieren tippen",
+  "copiedToClipboard": "In die Zwischenablage kopiert",
+  "mapTitle": "Karte",
+  "refresh": "Aktualisieren",
+  "distance": "Entfernung",
+  "me": "Sie",
+  "mapHeaderSubtitle": "{count} Benutzer in der Nähe • bis zu {km}km",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Zeigt Benutzer bis zu {km} km (max {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Privat",
+  "statusOpenShort": "🌍 Offen",
+  "statusAvailableShort": "🔍 Verfügbar",
+  "statusNewShort": "🧭 Neu",
+  "statusHiringShort": "📢 Einstellung",
+  "tapForProfileHint": "Tippen für Profil • Pin hat Datenschutz-Jitter ✅",
+  "languageLabel": "Sprache: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "SPEICHERN",
+  "save": "Speichern",
+  "ok": "OK",
+  "edit": "Bearbeiten",
+  "maxShort": "MAX",
+  "enterNickname": "Spitzname eingeben",
+  "nicknameTooShort": "Mindestens 2 Zeichen",
+  "enterAge": "Alter eingeben",
+  "ageMustBeNumber": "Alter muss eine Zahl sein",
+  "ageMustBe18": "Sie müssen 18 Jahre oder älter sein",
+  "ageInvalid": "Gültiges Alter eingeben",
+  "errNicknameRequired": "Spitzname eingeben",
+  "errNicknameMin2": "Mindestens 2 Zeichen",
+  "errAgeRequired": "Alter eingeben",
+  "errAgeMustBeNumber": "Alter muss eine Zahl sein",
+  "errAge18plus": "Sie müssen 18 Jahre oder älter sein",
+  "errAgeInvalid": "Gültiges Alter eingeben",
+  "selectJob": "Job auswählen",
+  "selectCountry": "Land auswählen",
+  "selectGender": "Geschlecht auswählen",
+  "selectLanguages": "Sprachen auswählen",
+  "errPickJob": "Job auswählen",
+  "errPickCountry": "Land auswählen",
+  "errPickResidence": "Wohnsitzland auswählen",
+  "errPickGender": "Geschlecht auswählen",
+  "errPickLanguages": "Mindestens eine Sprache auswählen",
+  "errPickWorkCountry": "Arbeitsland auswählen",
+  "errWorkCityRequired": "Arbeitsstadt eingeben",
+  "errCompanyRequired": "Firmenname eingeben",
+  "editProfileTitle": "Profil bearbeiten",
+  "otherDots": "Andere…",
+  "customJob": "Benutzerdefinierter Job",
+  "customJobHint": "Schreiben Sie Ihren Job",
+  "customJobRequired": "Schreiben Sie Ihren Job",
+  "customCountry": "Benutzerdefiniertes Land",
+  "customCountryHint": "Schreiben Sie Ihr Land",
+  "customCountryRequired": "Schreiben Sie Ihr Land",
+  "statusPickOne": "Status (1 auswählen)",
+  "statusNone": "— Keiner",
+  "statusPrivateSubtitle": "Ihr Status ist für andere verborgen",
+  "searchNicknameOrEmail": "Spitzname oder E-Mail suchen…",
+  "gender": "Geschlecht",
+  "genderMale": "Männlich",
+  "genderFemale": "Weiblich",
+  "genderOther": "Andere",
+  "languages": "Sprachen",
+  "spokenLanguages": "Gesprochene Sprachen",
+  "workSection": "Arbeit",
+  "worksNow": "Derzeit beschäftigt",
+  "companyHint": "z.B. Google, IKEA…",
+  "workCountryOptional": "Arbeitsland",
+  "selectWorkCountry": "Arbeitsland auswählen",
+  "workCityOptional": "Arbeitsstadt / Gebiet",
+  "pastJobsTitle": "Frühere Jobs (max 3)",
+  "pastJobsEmpty": "Noch keine früheren Jobs.",
+  "pastJobsAddCount": "Hinzufügen ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Früheren Job hinzufügen",
+  "pastJobEditTitle": "Früheren Job bearbeiten",
+  "pastJobFieldTitle": "Titel",
+  "pastJobHintTitle": "z.B. Barista",
+  "pastJobFieldSector": "Branche",
+  "pastJobHintSector": "z.B. Gastgewerbe",
+  "pastJobFieldCountry": "Land",
+  "pastJobFieldCity": "Stadt",
+  "pastJobHintCity": "z.B. Athen",
+  "company": "Unternehmen",
+  "languagesPickerTitle": "Sprachen ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Sie haben noch keine Nachrichten.",
+  "chatDeleteTitle": "Chat löschen",
+  "chatDeleteBody": "Möchten Sie es nur für sich oder für alle löschen?",
+  "chatDeleteOnlyMe": "Nur für mich",
+  "chatDeleteForAll": "Für alle",
+  "confirmTitle": "Sind Sie sicher?",
+  "chatDeleteForAllConfirmBody": "Dadurch wird der Chat für alle gelöscht (dauerhaft).",
+  "jobMarketplace": "Job-Marktplatz",
+  "jobMarketplaceCount": "{count} Beiträge • Job-Marktplatz",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Alle",
+  "jobsFilterHiring": "📢 Einstellung",
+  "jobsFilterJobSeek": "🔍 Jobsuche",
+  "jobsCategoryAll": "Alle",
+  "jobCategoryJobs": "💼 Jobs",
+  "jobCategoryCollaboration": "🤝 Zusammenarbeit",
+  "jobCategoryTasks": "✅ Aufgaben",
+  "jobCategoryMiniJobs": "⚡ Mini-Jobs",
+  "jobsEmpty": "Noch keine Beiträge.",
+  "jobDeleteTitle": "Beitrag löschen?",
+  "jobDeleteBody": "Sind Sie sicher, dass Sie es löschen möchten?",
+  "jobsByAuthor": "Von: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Ihre",
+  "selectCountryOptional": "Land auswählen (optional)",
+  "workCityAreaOptional": "Arbeitsstadt/-gebiet (optional)",
+  "notifyJobPosts": "Stellenanzeigen-Benachrichtigungen",
+  "howItWorksBtn": "Wie es funktioniert",
+  "termsOfService": "Nutzungsbedingungen",
+  "completeProfileTitle": "Profil vervollständigen",
+  "completeProfileSubtitle": "Füllen Sie die Pflichtfelder aus, um in der Community zu erscheinen.",
+  "other": "Andere…",
+  "searchCountry": "Land suchen…",
+  "pickCountry": "Land auswählen",
+  "searchJob": "Beruf suchen…",
+  "pickJob": "Beruf auswählen",
+  "job": "Beruf",
+  "loginTitle": "Anmelden",
+  "password": "Passwort",
+  "loginButton": "Anmelden",
+  "googleSignIn": "Mit Google fortfahren",
+  "captchaWrong": "Falsche Antwort",
+  "captchaRefresh": "Neue Frage",
+  "noAccount": "Kein Konto?",
+  "registerBtn": "Registrieren",
+  "registerTitle": "Konto erstellen",
+  "infoDemo": "Info / Demo",
+  "welcomeTitle": "Willkommen!",
+  "demoChatTitle": "Chat-Beispiel",
+  "continueBtn": "Weiter",
+  "closeBtn": "Schließen",
+  "jobsBannerTitle": "Suchst du einen Job?",
+  "jobsBannerSubtitle": "Jetzt Anzeigen ansehen →",
+  "jobsBannerButton": "Stellenanzeigen",
+  "lastSeenOffline": "offline",
+  "lastSeenJustNow": "zuletzt: gerade eben",
+  "lastSeenMinutes": "zuletzt: vor {minutes} Min.",
+  "lastSeenHours": "zuletzt: vor {hours} Std.",
+  "lastSeenDays": "zuletzt: vor {days} Tagen",
+  "chatTyping": "schreibt…",
+  "chatToday": "Heute",
+  "chatYesterday": "Gestern",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "Wohnsitzland",
+  "workModeLabel": "Arbeitsform",
+  "workModeRemote": "Remote",
+  "workModeHybrid": "Hybrid",
+  "workModeOnsite": "Vor Ort",
+  "jobTimerRefresh": "Erneuert in",
+  "msgActionsTitle": "Nachricht",
+  "msgActionsSubtitle": "Was möchtest du tun?",
+  "msgDeleteForMe": "Für mich löschen",
+  "msgDeleteForAll": "Für alle löschen",
+  "msgDeleteForAllTitle": "Für alle löschen?",
+  "msgDeleteForAllBody": "Dadurch wird die Nachricht dauerhaft für alle gelöscht.",
+  "msgReportMessage": "Nachricht melden",
+  "reportUserAction": "Benutzer melden",
+  "reportTitle": "Melden",
+  "reportReasonLabel": "Grund",
+  "reportDetailsLabel": "Details (optional)",
+  "reportSend": "Senden",
+  "reportSent": "Meldung gesendet.",
+  "errAlreadyReported": "Du hast bereits eine Meldung eingereicht.",
+  "errReportLimit": "Du hast das Meldelimit für heute erreicht (3).",
+  "errPermissionDenied": "Diese Aktion ist nicht erlaubt.",
+  "errGeneric": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "chatMessageHint": "Nachricht eingeben...",
+  "reportReasonSpam": "Spam/Betrug",
+  "reportReasonHarassment": "Belästigung",
+  "reportReasonHate": "Hassrede/Rassismus",
+  "reportReasonSexual": "Sexuelle Inhalte",
+  "reportReasonThreat": "Drohungen/Gewalt",
+  "reportReasonFake": "Gefälschtes Profil",
+  "reportReasonOther": "Sonstiges"
+}

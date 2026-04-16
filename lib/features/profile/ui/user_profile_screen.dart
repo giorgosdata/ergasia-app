@@ -1,0 +1,589 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:mixalis_app/app/theme.dart';
+import 'package:mixalis_app/core/utils/flags.dart';
+import 'package:mixalis_app/core/utils/profile_icons.dart';
+import 'package:mixalis_app/features/chat/data/chat_repo.dart';
+import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
+
+class UserProfileScreen extends StatelessWidget {
+  final String userId;
+  const UserProfileScreen({super.key, required this.userId});
+
+  // -------------------- helpers --------------------
+  String s(dynamic v) => (v ?? '').toString().trim();
+
+  Map<String, dynamic> asMap(dynamic v) {
+    if (v is Map) return Map<String, dynamic>.from(v);
+    return <String, dynamic>{};
+  }
+
+  List<Map<String, dynamic>> asListOfMap(dynamic v) {
+    if (v is List) {
+      return v
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+    return <Map<String, dynamic>>[];
+  }
+
+  List<Map<String, dynamic>> spokenList(Map<String, dynamic> u) {
+    final sl = u['spokenLanguages'];
+    if (sl is List) {
+      return sl
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+    // legacy (αν έχεις παλιό πεδίο spokenLanguage: {name, level})
+    final legacy = u['spokenLanguage'];
+    if (legacy is Map) return [Map<String, dynamic>.from(legacy)];
+    return [];
+  }
+
+  // -------------------- status line --------------------
+  String statusLineFromMap(Map<String, dynamic>? st) {
+    if (st == null || st.isEmpty) return '';
+
+    final privacy = (st['privacy'] ?? 'open').toString(); // 'open' | 'private'
+    final openToWork = st['openToWork'] == true;
+    final newInCity = st['newInCityJobMarket'] == true;
+    final hiring = st['hiring'] == true;
+    final openToopportunities = st['openToOpportunities'] == true;
+
+    final parts = <String>[
+      privacy == 'private' ? '🔒 Ιδιωτικός/ή' : '🌍 Ανοιχτός/ή',
+      if (openToWork) '🔍 Open to work',
+      if (openToopportunities) '🚀 Open to opportunities',
+      if (newInCity) '🧭 Νέος/α στην αγορά εργασίας της πόλης',
+      if (hiring) '📢 Ζήτηση προσωπικού στην εταιρεία',
+    ];
+
+    return parts.join(' • ');
+  }
+
+  // -------------------- info chip --------------------
+  Widget _infoChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.deepTeal.withOpacity(0.20)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.deepTeal),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.deepTeal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // -------------------- participation badge helpers --------------------
+  Map<String, dynamic> _pMap(Map<String, dynamic> u) {
+    final p = u['participation'];
+    if (p is Map) return Map<String, dynamic>.from(p);
+    return <String, dynamic>{};
+  }
+
+  int _toInt(dynamic v) {
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return 0;
+  }
+
+  Color _badgeColor(String badge) {
+    switch (badge.toLowerCase()) {
+      case 'elite':
+        return AppColors.ratingElite;
+      case 'active':
+        return AppColors.ratingActive;
+      case 'regular':
+        return AppColors.ratingRegular;
+      case 'rookie':
+        return AppColors.ratingRookie;
+      case 'inactive':
+      default:
+        return AppColors.ratingInactive;
+    }
+  }
+
+  void _showRatingInfo(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.star_outline, size: 20),
+            SizedBox(width: 8),
+            Text(
+              'Τι είναι το Rating;',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Το Rating αντικατοπτρίζει πόσο ενεργός και αξιόπιστος είναι ένας χρήστης στην κοινότητα του RePose.\n\n'
+          'Όσο υψηλότερο το Rating, τόσο πιο αξιόπιστες οι πληροφορίες και οι συστάσεις που δίνει.\n\n'
+          'Αυξάνεται όταν ο χρήστης:\n'
+          '• Μοιράζεται πληροφορίες και εμπειρίες\n'
+          '• Βοηθά άλλους μέσω chat\n'
+          '• Δημοσιεύει αγγελίες ή ενημερώνει το προφίλ του\n\n'
+          'Επίπεδα:\n'
+          '🔴 Inactive — Νέος ή ανενεργός\n'
+          '🟠 Rookie — Αρχίζει να συμμετέχει\n'
+          '🔵 Regular — Τακτικό μέλος\n'
+          '🟢 Active — Ενεργό μέλος\n'
+          '🟣 Elite — Κορυφαία συμμετοχή',
+          style: TextStyle(fontSize: 13.5, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _participationCard(BuildContext context, Map<String, dynamic> u) {
+    final p = _pMap(u);
+    final badge = (p['badge'] ?? 'Inactive').toString();
+    final score = _toInt(p['score100']).clamp(0, 100);
+    final color = _badgeColor(badge);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.black12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Rating',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => _showRatingInfo(context),
+                child: const Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: Colors.black45,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: color.withOpacity(0.28)),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w900),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$score/100',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: score / 100.0,
+              minHeight: 10,
+              backgroundColor: Colors.black12,
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // -------------------- UI --------------------
+  @override
+  Widget build(BuildContext context) {
+    final myUid = FirebaseAuth.instance.currentUser?.uid;
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2A7B9B), Color(0xFF57C785)],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Προφίλ χρήστη')),
+        body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .snapshots(),
+          builder: (context, snap) {
+            if (!snap.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (!snap.data!.exists) {
+              return const Center(child: Text('Ο χρήστης δεν υπάρχει πλέον.'));
+            }
+
+            final u = snap.data!.data() ?? <String, dynamic>{};
+
+            final status = (u['status'] is Map)
+                ? Map<String, dynamic>.from(u['status'] as Map)
+                : null;
+            final statusLine = statusLineFromMap(status);
+
+            final nickname = s(u['nickname']).isNotEmpty
+                ? s(u['nickname'])
+                : 'User';
+            final age = s(u['age']);
+            final country = s(u['country']);
+            final job = s(u['job']);
+            final gender = s(u['gender']);
+            final avatar = s(u['avatar']);
+
+            final flag = countryToFlagEmoji(country);
+
+            // Languages (simple list)
+            final langs = (u['languages'] is List)
+                ? (u['languages'] as List)
+                      .map((e) => s(e))
+                      .where((x) => x.isNotEmpty)
+                      .toList()
+                : <String>[];
+
+            // Spoken languages with level (new)
+            final spokenLangs = spokenList(u);
+
+            // Work (current only)
+            final work = asMap(u['work']);
+            final workCompany = s(work['company']);
+            final workCity = s(work['city']);
+            final workCountry = s(work['country']);
+
+            final workLine = [
+              if (workCompany.isNotEmpty) workCompany,
+              if (workCity.isNotEmpty) workCity,
+              if (workCountry.isNotEmpty) workCountry,
+            ].join(' • ');
+
+            // Past jobs (max 3)
+            final pastJobs = asListOfMap(u['pastJobs']);
+
+            Widget buildAvatar() {
+              if (avatar.startsWith('assets/')) {
+                return CircleAvatar(
+                  radius: 42,
+                  backgroundImage: AssetImage(avatar),
+                );
+              }
+              if (avatar.startsWith('http')) {
+                return CircleAvatar(
+                  radius: 42,
+                  backgroundImage: NetworkImage(avatar),
+                );
+              }
+              return const CircleAvatar(
+                radius: 42,
+                child: Icon(Icons.person, size: 34),
+              );
+            }
+
+            Widget infoRow(IconData icon, String label, String value) {
+              if (value.trim().isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          style: DefaultTextStyle.of(context).style,
+                          children: [
+                            TextSpan(
+                              text: '$label: ',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(text: value),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final safeJobIcon = jobIcon(job);
+
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                // Header
+                Row(
+                  children: [
+                    buildAvatar(),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              if (flag.isNotEmpty)
+                                Text(
+                                  flag,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
+                              if (flag.isNotEmpty) const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  nickname,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Icon(genderIcon(gender), size: 18),
+                            ],
+                          ),
+
+                          // Status line
+                          if (statusLine.trim().isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.black12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                statusLine,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (age.isNotEmpty)
+                                _infoChip(
+                                  Icons.cake_outlined,
+                                  'Age: $age',
+                                  AppColors.deepTeal,
+                                ),
+                              if (country.isNotEmpty)
+                                _infoChip(
+                                  Icons.flag_outlined,
+                                  country,
+                                  AppColors.primaryBlue,
+                                ),
+                              if (job.isNotEmpty)
+                                _infoChip(
+                                  safeJobIcon,
+                                  job,
+                                  AppColors.statusHiringFg,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
+
+                // Participation badge + score bar
+                _participationCard(context, u),
+
+                const SizedBox(height: 18),
+                const Divider(),
+
+                // ✅ Work (current only) — όπως θες
+                if (workLine.isNotEmpty) ...[
+                  infoRow(Icons.business_center_outlined, 'Work', workLine),
+                  const SizedBox(height: 6),
+                  const Divider(),
+                ],
+
+                // Main info
+                infoRow(Icons.badge_outlined, 'Job', job),
+                infoRow(Icons.flag_outlined, 'Country', country),
+                infoRow(Icons.cake_outlined, 'Age', age),
+                infoRow(Icons.wc_outlined, 'Gender', gender),
+
+                // Languages (simple)
+                if (langs.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Languages',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: langs
+                        .take(8)
+                        .map((l) => Chip(label: Text(l)))
+                        .toList(),
+                  ),
+                ],
+
+                // ✅ Spoken languages + level (ΝΕΟ)
+                if (spokenLangs.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Spoken languages',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 6),
+                  ...spokenLangs.take(10).map((m) {
+                    final name = s(m['name']);
+                    final level = s(m['level']);
+                    final line = [
+                      if (name.isNotEmpty) name,
+                      if (level.isNotEmpty) level,
+                    ].join(' • ');
+                    if (line.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.black12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          line,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+
+                // ✅ Past jobs (μέχρι 3)
+                if (pastJobs.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Past jobs',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  ...pastJobs.take(3).map((p) {
+                    final title = s(p['title']);
+                    final sector = s(p['sector']);
+                    final city = s(p['city']);
+                    final country = s(p['country']);
+
+                    final line = [
+                      if (title.isNotEmpty) title,
+                      if (sector.isNotEmpty) '($sector)',
+                      if (city.isNotEmpty) city,
+                      if (country.isNotEmpty) country,
+                    ].join(' • ');
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.black12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(line.isNotEmpty ? line : '—'),
+                      ),
+                    );
+                  }),
+                ],
+
+                const SizedBox(height: 20),
+
+                // Message button
+                if (myUid != null && myUid != userId)
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('Στείλε μήνυμα'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () async {
+                        final chatId = await ChatRepo().getOrCreateChat(userId);
+                        if (!context.mounted) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChatRoomScreen(chatId: chatId),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

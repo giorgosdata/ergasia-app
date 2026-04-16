@@ -1,0 +1,95 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import 'package:mixalis_app/services/notification_services.dart';
+import 'firebase_options.dart';
+import 'services/presence/presence_service.dart';
+import 'services/locale/locale_controller.dart';
+import 'app/app.dart';
+
+late final PresenceService presence;
+
+/// ✅ Background handler (ΠΡΕΠΕΙ να είναι top-level function)
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage m) async {
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // ✅ init local notifications (safe to call multiple times)
+  await NotificationService.init();
+
+  final d = m.data;
+  if (d['type'] == 'chat_message') {
+    final chatId = d['chatId'] ?? '';
+    final senderName = d['senderName'] ?? 'New message';
+    final text = d['text'] ?? '';
+    if (chatId.isNotEmpty) {
+      await NotificationService.showChat(
+        chatId: chatId,
+        title: senderName,
+        body: text,
+      );
+    }
+  }
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // ✅ Ζήτα άδεια ειδοποιήσεων (Android 13+ / iOS)
+  await FirebaseMessaging.instance.requestPermission();
+
+  // ✅ Register background handler
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  // ✅ Init local notifications
+  await NotificationService.init();
+
+  // ✅ Foreground messages (όταν είσαι μέσα στην εφαρμογή)
+  FirebaseMessaging.onMessage.listen((m) {
+    final d = m.data;
+    if (d['type'] == 'chat_message') {
+      final chatId = d['chatId'] ?? '';
+      final senderName = d['senderName'] ?? 'New message';
+      final text = d['text'] ?? '';
+      if (chatId.isNotEmpty) {
+        NotificationService.showChat(
+          chatId: chatId,
+          title: senderName,
+          body: text,
+        );
+      }
+    }
+  });
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
+  presence = PresenceService();
+
+  final localeController = LocaleController();
+  await localeController.load();
+
+  runApp(
+    ChangeNotifierProvider.value(
+      value: localeController,
+      child: const MyApp(),
+    ),
+  );
+}

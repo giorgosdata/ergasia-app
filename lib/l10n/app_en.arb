@@ -1,0 +1,377 @@
+{
+  "@@locale": "en",
+  "appTitle": "Repose",
+  "home": "Home",
+  "jobs": "Jobs",
+  "chat": "Chat",
+  "profile": "Profile",
+  "settings": "Settings",
+  "language": "Language",
+  "dash": "—",
+  "open": "Open",
+  "newJobs": "New job posts",
+  "seeAll": "See all",
+  "newGeneric": "New",
+  "newJobSnack": "New job post: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "I don't have access to job posts (rules): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(No title)",
+  "filterCountry": "Country of Origin",
+  "filterJob": "Job",
+  "allFem": "All",
+  "allNeut": "All",
+  "clearFilters": "Clear",
+  "usersCount": "{count} users",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "No users found with these filters.",
+  "userGeneric": "User",
+  "jobTypeHiring": "📢 Hiring",
+  "jobTypeJobSeeking": "🔍 Job Seeking",
+  "statusPrivate": "🔒 Private",
+  "statusHiring": "📢 Hiring",
+  "statusOpenToWork": "🔍 Open to work",
+  "statusOpenToOpportunities": "🚀 Open to opportunities",
+  "statusNewInMarket": "🧭 New to the job market",
+  "ctaSendMessage": "Send message",
+  "ctaHiring": "Hiring",
+  "ctaLookingForJob": "Looking for a job",
+  "ctaNewInMarket": "New in the market",
+  "ctaOpenToOpportunities": "Open to opportunities",
+  "timeJustNow": "just now",
+  "timeMinutesAgo": "{minutes} min ago",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours} hours ago",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days} days ago",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "{weeks} weeks ago",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Not logged in",
+  "profileCompletion": "{percent}% complete",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Email",
+  "nickname": "Nickname",
+  "age": "Age",
+  "country": "Country of Origin",
+  "work": "Work",
+  "changeAvatar": "Change Avatar",
+  "editProfile": "Edit Profile",
+  "logout": "Logout",
+  "privacyPolicy": "Privacy Policy",
+  "helpSupport": "Help / Support",
+  "deleteAccount": "Delete account",
+  "deleteAccountSubtitle": "This action is permanent.",
+  "deleteAccountConfirm": "Are you sure you want to delete your account? This can’t be undone.",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "accountDeleted": "Account deleted.",
+  "deleteNeedsRecentLogin": "For security reasons, please sign in again and try again.",
+  "error": "Error",
+  "supportTitle": "Support",
+  "supportBody": "If you need help, you can contact us or read the guidance here.",
+  "supportDeleteHintTitle": "Trouble deleting your account?",
+  "supportDeleteHintBody": "If you see a message about requiring a recent login, log out, log in again, then try deleting the account.",
+  "supportPrivacyTitle": "Privacy & Data",
+  "supportPrivacyBody": "Your data is stored securely. You can delete your account from Settings.",
+  "tapToCopy": "tap to copy",
+  "copiedToClipboard": "Copied to clipboard",
+  "mapTitle": "Map",
+  "refresh": "Refresh",
+  "distance": "Distance",
+  "me": "You",
+  "mapHeaderSubtitle": "{count} users nearby • up to {km}km",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Shows users up to {km} km (max {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Private",
+  "statusOpenShort": "🌍 Open",
+  "statusAvailableShort": "🔍 Available",
+  "statusNewShort": "🧭 New",
+  "statusHiringShort": "📢 Hiring",
+  "tapForProfileHint": "Tap for profile • Pin has privacy jitter ✅",
+  "languageLabel": "Lang: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "SAVE",
+  "save": "Save",
+  "ok": "OK",
+  "edit": "Edit",
+  "maxShort": "MAX",
+  "enterNickname": "Enter nickname",
+  "nicknameTooShort": "At least 2 characters",
+  "enterAge": "Enter age",
+  "ageMustBeNumber": "Age must be a number",
+  "ageMustBe18": "You must be 18+",
+  "ageInvalid": "Enter a valid age",
+  "errNicknameRequired": "Enter nickname",
+  "errNicknameMin2": "At least 2 characters",
+  "errAgeRequired": "Enter age",
+  "errAgeMustBeNumber": "Age must be a number",
+  "errAge18plus": "You must be 18+",
+  "errAgeInvalid": "Enter a valid age",
+  "selectJob": "Select job",
+  "selectCountry": "Select country",
+  "selectGender": "Select gender",
+  "selectLanguages": "Select languages",
+  "errPickJob": "Select job",
+  "errPickCountry": "Select country",
+  "errPickResidence": "Select country of residence",
+  "errPickGender": "Select gender",
+  "errPickLanguages": "Select at least one language",
+  "errPickWorkCountry": "Select work country",
+  "errWorkCityRequired": "Enter work city",
+  "errCompanyRequired": "Enter company name",
+  "editProfileTitle": "Edit Profile",
+  "otherDots": "Other…",
+  "customJob": "Custom job",
+  "customJobHint": "Write your job",
+  "customJobRequired": "Write your job",
+  "customCountry": "Custom country",
+  "customCountryHint": "Write your country",
+  "customCountryRequired": "Write your country",
+  "statusPickOne": "Status (choose 1)",
+  "statusNone": "— None",
+  "statusPrivateSubtitle": "Your status is hidden from others",
+  "searchNicknameOrEmail": "Search nickname or email…",
+  "gender": "Gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "languages": "Languages",
+  "spokenLanguages": "Spoken Languages",
+  "workSection": "Work",
+  "worksNow": "Currently working",
+  "companyHint": "e.g. Google, IKEA…",
+  "workCountryOptional": "Work country",
+  "selectWorkCountry": "Select work country",
+  "workCityOptional": "Work city / area",
+  "pastJobsTitle": "Past jobs (max 3)",
+  "pastJobsEmpty": "No past jobs yet.",
+  "pastJobsAddCount": "Add ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Add past job",
+  "pastJobEditTitle": "Edit past job",
+  "pastJobFieldTitle": "Title",
+  "pastJobHintTitle": "e.g. Barista",
+  "pastJobFieldSector": "Sector",
+  "pastJobHintSector": "e.g. Hospitality",
+  "pastJobFieldCountry": "Country",
+  "pastJobFieldCity": "City",
+  "pastJobHintCity": "e.g. Athens",
+  "company": "Company",
+  "languagesPickerTitle": "Languages ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "You don’t have any messages yet.",
+  "chatDeleteTitle": "Delete chat",
+  "chatDeleteBody": "Do you want to delete it only for you or for everyone?",
+  "chatDeleteOnlyMe": "Only for me",
+  "chatDeleteForAll": "For everyone",
+  "confirmTitle": "Are you sure?",
+  "chatDeleteForAllConfirmBody": "This will delete the chat for everyone (permanently).",
+  "jobMarketplace": "Job Marketplace",
+  "jobMarketplaceCount": "{count} posts • Job Marketplace",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "All",
+  "jobsFilterHiring": "📢 Hiring",
+  "jobsFilterJobSeek": "🔍 Job seek",
+  "jobsCategoryAll": "All",
+  "jobCategoryJobs": "💼 Jobs",
+  "jobCategoryCollaboration": "🤝 Collaboration",
+  "jobCategoryTasks": "✅ Tasks",
+  "jobCategoryMiniJobs": "⚡ Mini Jobs",
+  "jobsEmpty": "No posts yet.",
+  "jobDeleteTitle": "Delete post?",
+  "jobDeleteBody": "Are you sure you want to delete it?",
+  "jobsByAuthor": "By: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Yours",
+  "selectCountryOptional": "Select country (optional)",
+  "workCityAreaOptional": "Work city/area (optional)",
+  "notifyJobPosts": "Job notifications",
+  "howItWorksBtn": "How it works",
+  "termsOfService": "Terms of Service",
+  "completeProfileTitle": "Complete your profile",
+  "completeProfileSubtitle": "Fill in the required fields to appear in the community.",
+  "other": "Other…",
+  "searchCountry": "Search country…",
+  "pickCountry": "Pick a country",
+  "searchJob": "Search job…",
+  "pickJob": "Pick a job",
+  "job": "Job",
+  "loginTitle": "Sign In",
+  "password": "Password",
+  "loginButton": "Sign In",
+  "googleSignIn": "Continue with Google",
+  "captchaWrong": "Wrong answer",
+  "captchaRefresh": "New question",
+  "noAccount": "Don't have an account?",
+  "registerBtn": "Register",
+  "registerTitle": "Create account",
+  "infoDemo": "Info / Demo",
+  "welcomeTitle": "Welcome!",
+  "demoChatTitle": "Demo chat example",
+  "continueBtn": "Continue",
+  "closeBtn": "Close",
+  "jobsBannerTitle": "Looking for a job?",
+  "jobsBannerSubtitle": "Check the listings now →",
+  "jobsBannerButton": "Job posts",
+  "lastSeenOffline": "offline",
+  "lastSeenJustNow": "last seen: just now",
+  "lastSeenMinutes": "last seen: {minutes} min ago",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSeenHours": "last seen: {hours} hours ago",
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSeenDays": "last seen: {days} days ago",
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTyping": "typing…",
+  "chatToday": "Today",
+  "chatYesterday": "Yesterday",
+  "filterResidence": "Country of Residence",
+  "workModeLabel": "Work Mode",
+  "workModeRemote": "Remote",
+  "workModeHybrid": "Hybrid",
+  "workModeOnsite": "On-site",
+  "jobTimerRefresh": "Renews in",
+  "msgActionsTitle": "Message",
+  "msgActionsSubtitle": "What do you want to do?",
+  "msgDeleteForMe": "Delete for me",
+  "msgDeleteForAll": "Delete for everyone",
+  "msgDeleteForAllTitle": "Delete for everyone?",
+  "msgDeleteForAllBody": "This will permanently delete the message for everyone.",
+  "msgReportMessage": "Report message",
+  "reportUserAction": "Report user",
+  "reportTitle": "Report",
+  "reportReasonLabel": "Reason",
+  "reportDetailsLabel": "Details (optional)",
+  "reportSend": "Send",
+  "reportSent": "Report sent.",
+  "errAlreadyReported": "You have already submitted a report.",
+  "errReportLimit": "You have reached the report limit for today (3).",
+  "errPermissionDenied": "This action is not allowed.",
+  "errGeneric": "Something went wrong. Please try again.",
+  "chatMessageHint": "Type message...",
+  "reportReasonSpam": "Spam/Scam",
+  "reportReasonHarassment": "Harassment",
+  "reportReasonHate": "Hate speech/Racism",
+  "reportReasonSexual": "Sexual content",
+  "reportReasonThreat": "Threats/Violence",
+  "reportReasonFake": "Fake profile",
+  "reportReasonOther": "Other"
+}

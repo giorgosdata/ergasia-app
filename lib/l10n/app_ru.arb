@@ -1,0 +1,378 @@
+{
+  "@@locale": "ru",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Главная",
+  "jobs": "Вакансии",
+  "chat": "Чат",
+  "profile": "Профиль",
+  "settings": "Настройки",
+  "language": "Язык",
+  "dash": "—",
+  "open": "Открыто",
+  "newJobs": "Новые вакансии",
+  "seeAll": "Смотреть все",
+  "newGeneric": "Новый",
+  "newJobSnack": "Новая вакансия: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "У меня нет доступа к вакансиям (правила): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Без названия)",
+  "filterCountry": "Страна происхождения",
+  "filterJob": "Работа",
+  "allFem": "Все",
+  "allNeut": "Все",
+  "clearFilters": "Очистить",
+  "usersCount": "{count} пользователей",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "Пользователи с этими фильтрами не найдены.",
+  "userGeneric": "Пользователь",
+  "jobTypeHiring": "📢 Найм",
+  "jobTypeJobSeeking": "🔍 Поиск работы",
+  "statusPrivate": "🔒 Приватно",
+  "statusHiring": "📢 Найм",
+  "statusOpenToWork": "🔍 Открыт к работе",
+  "statusOpenToOpportunities": "🚀 Открыт к возможностям",
+  "statusNewInMarket": "🧭 Новичок на рынке труда",
+  "ctaSendMessage": "Отправить сообщение",
+  "ctaHiring": "Найм",
+  "ctaLookingForJob": "Ищу работу",
+  "ctaNewInMarket": "Новичок на рынке",
+  "ctaOpenToOpportunities": "Открыт к возможностям",
+  "timeJustNow": "только что",
+  "timeMinutesAgo": "{minutes} мин назад",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours} часов назад",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days} дней назад",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "{weeks} недель назад",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "Не авторизован",
+  "profileCompletion": "{percent}% заполнено",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Email",
+  "nickname": "Псевдоним",
+  "age": "Возраст",
+  "country": "Страна происхождения",
+  "work": "Работа",
+  "changeAvatar": "Изменить аватар",
+  "editProfile": "Редактировать профиль",
+  "logout": "Выйти",
+  "privacyPolicy": "Политика конфиденциальности",
+  "helpSupport": "Помощь / Поддержка",
+  "deleteAccount": "Удалить аккаунт",
+  "deleteAccountSubtitle": "Это действие необратимо.",
+  "deleteAccountConfirm": "Вы уверены, что хотите удалить свой аккаунт? Это нельзя отменить.",
+  "cancel": "Отмена",
+  "delete": "Удалить",
+  "accountDeleted": "Аккаунт удалён.",
+  "deleteNeedsRecentLogin": "По соображениям безопасности, пожалуйста, войдите снова и попробуйте ещё раз.",
+  "error": "Ошибка",
+  "supportTitle": "Поддержка",
+  "supportBody": "Если вам нужна помощь, вы можете связаться с нами или прочитать руководство здесь.",
+  "supportDeleteHintTitle": "Проблемы с удалением аккаунта?",
+  "supportDeleteHintBody": "Если вы видите сообщение о необходимости недавнего входа, выйдите, войдите снова, а затем попробуйте удалить аккаунт.",
+  "supportPrivacyTitle": "Конфиденциальность и данные",
+  "supportPrivacyBody": "Ваши данные хранятся в безопасности. Вы можете удалить свой аккаунт в Настройках.",
+  "tapToCopy": "нажмите для копирования",
+  "copiedToClipboard": "Скопировано в буфер обмена",
+  "mapTitle": "Карта",
+  "refresh": "Обновить",
+  "distance": "Расстояние",
+  "me": "Вы",
+  "mapHeaderSubtitle": "{count} пользователей рядом • до {km}км",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Показывает пользователей до {km} км (макс {maxKm} км)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Приватно",
+  "statusOpenShort": "🌍 Открыто",
+  "statusAvailableShort": "🔍 Доступен",
+  "statusNewShort": "🧭 Новый",
+  "statusHiringShort": "📢 Найм",
+  "tapForProfileHint": "Нажмите для профиля • Метка имеет смещение для конфиденциальности ✅",
+  "languageLabel": "Язык: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "СОХРАНИТЬ",
+  "save": "Сохранить",
+  "ok": "OK",
+  "edit": "Редактировать",
+  "maxShort": "МАКС",
+  "enterNickname": "Введите псевдоним",
+  "nicknameTooShort": "Не менее 2 символов",
+  "enterAge": "Введите возраст",
+  "ageMustBeNumber": "Возраст должен быть числом",
+  "ageMustBe18": "Вам должно быть 18 лет или больше",
+  "ageInvalid": "Введите допустимый возраст",
+  "errNicknameRequired": "Введите псевдоним",
+  "errNicknameMin2": "Не менее 2 символов",
+  "errAgeRequired": "Введите возраст",
+  "errAgeMustBeNumber": "Возраст должен быть числом",
+  "errAge18plus": "Вам должно быть 18 лет или больше",
+  "errAgeInvalid": "Введите допустимый возраст",
+  "selectJob": "Выберите работу",
+  "selectCountry": "Выберите страну",
+  "selectGender": "Выберите пол",
+  "selectLanguages": "Выберите языки",
+  "errPickJob": "Выберите работу",
+  "errPickCountry": "Выберите страну",
+  "errPickResidence": "Выберите страну проживания",
+  "errPickGender": "Выберите пол",
+  "errPickLanguages": "Выберите хотя бы один язык",
+  "errPickWorkCountry": "Выберите страну работы",
+  "errWorkCityRequired": "Введите город работы",
+  "errCompanyRequired": "Введите название компании",
+  "editProfileTitle": "Редактировать профиль",
+  "otherDots": "Другое…",
+  "customJob": "Пользовательская работа",
+  "customJobHint": "Напишите вашу работу",
+  "customJobRequired": "Напишите вашу работу",
+  "customCountry": "Пользовательская страна",
+  "customCountryHint": "Напишите вашу страну",
+  "customCountryRequired": "Напишите вашу страну",
+  "statusPickOne": "Статус (выберите 1)",
+  "statusNone": "— Нет",
+  "statusPrivateSubtitle": "Ваш статус скрыт от других",
+  "searchNicknameOrEmail": "Искать псевдоним или email…",
+  "gender": "Пол",
+  "genderMale": "Мужской",
+  "genderFemale": "Женский",
+  "genderOther": "Другой",
+  "languages": "Языки",
+  "spokenLanguages": "Разговорные языки",
+  "workSection": "Работа",
+  "worksNow": "В настоящее время работает",
+  "companyHint": "напр. Google, IKEA…",
+  "workCountryOptional": "Страна работы",
+  "selectWorkCountry": "Выберите страну работы",
+  "workCityOptional": "Город / район работы",
+  "pastJobsTitle": "Прошлые работы (макс 3)",
+  "pastJobsEmpty": "Пока нет прошлых работ.",
+  "pastJobsAddCount": "Добавить ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Добавить прошлую работу",
+  "pastJobEditTitle": "Редактировать прошлую работу",
+  "pastJobFieldTitle": "Должность",
+  "pastJobHintTitle": "напр. Бариста",
+  "pastJobFieldSector": "Сектор",
+  "pastJobHintSector": "напр. Гостеприимство",
+  "pastJobFieldCountry": "Страна",
+  "pastJobFieldCity": "Город",
+  "pastJobHintCity": "напр. Афины",
+  "company": "Компания",
+  "languagesPickerTitle": "Языки ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "У вас пока нет сообщений.",
+  "chatDeleteTitle": "Удалить чат",
+  "chatDeleteBody": "Хотите удалить только для себя или для всех?",
+  "chatDeleteOnlyMe": "Только для меня",
+  "chatDeleteForAll": "Для всех",
+  "confirmTitle": "Вы уверены?",
+  "chatDeleteForAllConfirmBody": "Это удалит чат для всех (навсегда).",
+  "jobMarketplace": "Биржа труда",
+  "jobMarketplaceCount": "{count} объявлений • Биржа труда",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Все",
+  "jobsFilterHiring": "📢 Найм",
+  "jobsFilterJobSeek": "🔍 Поиск работы",
+  "jobsCategoryAll": "Все",
+  "jobCategoryJobs": "💼 Работа",
+  "jobCategoryCollaboration": "🤝 Сотрудничество",
+  "jobCategoryTasks": "✅ Задачи",
+  "jobCategoryMiniJobs": "⚡ Мини-работы",
+  "jobsEmpty": "Объявлений пока нет.",
+  "jobDeleteTitle": "Удалить объявление?",
+  "jobDeleteBody": "Вы уверены, что хотите его удалить?",
+  "jobsByAuthor": "От: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Ваше",
+  "selectCountryOptional": "Выберите страну (необязательно)",
+  "workCityAreaOptional": "Город/район работы (необязательно)",
+  "notifyJobPosts": "Уведомления о вакансиях",
+  "howItWorksBtn": "Как это работает",
+  "termsOfService": "Условия использования",
+  "completeProfileTitle": "Заполните профиль",
+  "completeProfileSubtitle": "Заполните обязательные поля, чтобы появиться в сообществе.",
+  "other": "Другое…",
+  "searchCountry": "Поиск страны…",
+  "pickCountry": "Выберите страну",
+  "searchJob": "Поиск работы…",
+  "pickJob": "Выберите работу",
+  "job": "Работа",
+  "loginTitle": "Вход",
+  "password": "Пароль",
+  "loginButton": "Войти",
+  "googleSignIn": "Продолжить с Google",
+  "captchaWrong": "Неверный ответ",
+  "captchaRefresh": "Новый вопрос",
+  "noAccount": "Нет аккаунта?",
+  "registerBtn": "Регистрация",
+  "registerTitle": "Создать аккаунт",
+  "infoDemo": "Инфо / Демо",
+  "welcomeTitle": "Добро пожаловать!",
+  "demoChatTitle": "Пример чата",
+  "continueBtn": "Продолжить",
+  "closeBtn": "Закрыть",
+  "jobsBannerTitle": "Ищешь работу?",
+  "jobsBannerSubtitle": "Смотри вакансии сейчас →",
+  "jobsBannerButton": "Вакансии",
+  "lastSeenOffline": "не в сети",
+  "lastSeenJustNow": "был(а): только что",
+  "lastSeenMinutes": "был(а): {minutes} мин назад",
+  "lastSeenHours": "был(а): {hours} ч назад",
+  "lastSeenDays": "был(а): {days} дн назад",
+  "chatTyping": "печатает…",
+  "chatToday": "Сегодня",
+  "chatYesterday": "Вчера",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "Страна проживания",
+  "workModeLabel": "Режим работы",
+  "workModeRemote": "Удалённо",
+  "workModeHybrid": "Гибрид",
+  "workModeOnsite": "На месте",
+  "jobTimerRefresh": "Обновляется через",
+  "msgActionsTitle": "Сообщение",
+  "msgActionsSubtitle": "Что хочешь сделать?",
+  "msgDeleteForMe": "Удалить для меня",
+  "msgDeleteForAll": "Удалить для всех",
+  "msgDeleteForAllTitle": "Удалить для всех?",
+  "msgDeleteForAllBody": "Это навсегда удалит сообщение для всех.",
+  "msgReportMessage": "Пожаловаться на сообщение",
+  "reportUserAction": "Пожаловаться на пользователя",
+  "reportTitle": "Жалоба",
+  "reportReasonLabel": "Причина",
+  "reportDetailsLabel": "Подробности (необязательно)",
+  "reportSend": "Отправить",
+  "reportSent": "Жалоба отправлена.",
+  "errAlreadyReported": "Вы уже отправили жалобу.",
+  "errReportLimit": "Вы достигли лимита жалоб на сегодня (3).",
+  "errPermissionDenied": "Это действие не разрешено.",
+  "errGeneric": "Что-то пошло не так. Пожалуйста, попробуйте ещё раз.",
+  "chatMessageHint": "Написать сообщение...",
+  "reportReasonSpam": "Спам/Мошенничество",
+  "reportReasonHarassment": "Домогательство",
+  "reportReasonHate": "Язык ненависти/Расизм",
+  "reportReasonSexual": "Сексуальный контент",
+  "reportReasonThreat": "Угрозы/Насилие",
+  "reportReasonFake": "Фейковый профиль",
+  "reportReasonOther": "Другое"
+}

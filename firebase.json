@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "mixalisapp-bcd70",
+          "appId": "1:187953793079:android:d24189a14f6eae33d3d7b2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "mixalisapp-bcd70",
+          "configurations": {
+            "android": "1:187953793079:android:d24189a14f6eae33d3d7b2",
+            "ios": "1:187953793079:ios:9b5660a8768c39d3d7b2",
+            "macos": "1:187953793079:ios:9b5660a8768c39d3d7b2",
+            "web": "1:187953793079:web:9c7579a47e96efc1d3d7b2",
+            "windows": "1:187953793079:web:35f1de071740f9aad3d7b2"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "codebase": "default",
+      "source": "function",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}

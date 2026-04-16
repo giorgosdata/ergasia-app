@@ -1,0 +1,378 @@
+{
+  "@@locale": "ar",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "الرئيسية",
+  "jobs": "الوظائف",
+  "chat": "المحادثة",
+  "profile": "الملف الشخصي",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "dash": "—",
+  "open": "مفتوح",
+  "newJobs": "وظائف جديدة",
+  "seeAll": "عرض الكل",
+  "newGeneric": "جديد",
+  "newJobSnack": "وظيفة جديدة: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "لا يمكنني الوصول إلى الوظائف (القواعد): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(بلا عنوان)",
+  "filterCountry": "بلد الأصل",
+  "filterJob": "الوظيفة",
+  "allFem": "الكل",
+  "allNeut": "الكل",
+  "clearFilters": "مسح",
+  "usersCount": "{count} مستخدم",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "لم يتم العثور على مستخدمين بهذه الفلاتر.",
+  "userGeneric": "مستخدم",
+  "jobTypeHiring": "📢 توظيف",
+  "jobTypeJobSeeking": "🔍 باحث عن عمل",
+  "statusPrivate": "🔒 خاص",
+  "statusHiring": "📢 توظيف",
+  "statusOpenToWork": "🔍 متاح للعمل",
+  "statusOpenToOpportunities": "🚀 متاح لفرص جديدة",
+  "statusNewInMarket": "🧭 جديد في سوق العمل",
+  "ctaSendMessage": "إرسال رسالة",
+  "ctaHiring": "توظيف",
+  "ctaLookingForJob": "أبحث عن عمل",
+  "ctaNewInMarket": "جديد في السوق",
+  "ctaOpenToOpportunities": "متاح لفرص جديدة",
+  "timeJustNow": "الآن",
+  "timeMinutesAgo": "منذ {minutes} دقيقة",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "منذ {hours} ساعة",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "منذ {days} يوم",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "منذ {weeks} أسبوع",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "غير مسجل الدخول",
+  "profileCompletion": "{percent}% مكتمل",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "البريد الإلكتروني",
+  "nickname": "الاسم المستعار",
+  "age": "العمر",
+  "country": "بلد الأصل",
+  "work": "العمل",
+  "changeAvatar": "تغيير الصورة",
+  "editProfile": "تعديل الملف الشخصي",
+  "logout": "تسجيل الخروج",
+  "privacyPolicy": "سياسة الخصوصية",
+  "helpSupport": "المساعدة / الدعم",
+  "deleteAccount": "حذف الحساب",
+  "deleteAccountSubtitle": "هذا الإجراء دائم.",
+  "deleteAccountConfirm": "هل أنت متأكد أنك تريد حذف حسابك؟ لا يمكن التراجع عن ذلك.",
+  "cancel": "إلغاء",
+  "delete": "حذف",
+  "accountDeleted": "تم حذف الحساب.",
+  "deleteNeedsRecentLogin": "لأسباب أمنية، يرجى تسجيل الدخول مرة أخرى والمحاولة مجدداً.",
+  "error": "خطأ",
+  "supportTitle": "الدعم",
+  "supportBody": "إذا كنت بحاجة إلى مساعدة، يمكنك التواصل معنا أو قراءة الإرشادات هنا.",
+  "supportDeleteHintTitle": "هل تواجه مشكلة في حذف حسابك؟",
+  "supportDeleteHintBody": "إذا رأيت رسالة تطلب تسجيل دخول حديث، قم بتسجيل الخروج ثم الدخول مرة أخرى، ثم حاول حذف الحساب.",
+  "supportPrivacyTitle": "الخصوصية والبيانات",
+  "supportPrivacyBody": "بياناتك مخزنة بشكل آمن. يمكنك حذف حسابك من الإعدادات.",
+  "tapToCopy": "انقر للنسخ",
+  "copiedToClipboard": "تم النسخ إلى الحافظة",
+  "mapTitle": "الخريطة",
+  "refresh": "تحديث",
+  "distance": "المسافة",
+  "me": "أنت",
+  "mapHeaderSubtitle": "{count} مستخدم قريب • حتى {km} كم",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "يعرض المستخدمين حتى {km} كم (الحد الأقصى {maxKm} كم)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 خاص",
+  "statusOpenShort": "🌍 مفتوح",
+  "statusAvailableShort": "🔍 متاح",
+  "statusNewShort": "🧭 جديد",
+  "statusHiringShort": "📢 توظيف",
+  "tapForProfileHint": "انقر للملف الشخصي • الدبوس يحتوي على تشويش للخصوصية ✅",
+  "languageLabel": "اللغة: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "حفظ",
+  "save": "حفظ",
+  "ok": "موافق",
+  "edit": "تعديل",
+  "maxShort": "الحد الأقصى",
+  "enterNickname": "أدخل الاسم المستعار",
+  "nicknameTooShort": "حرفان على الأقل",
+  "enterAge": "أدخل العمر",
+  "ageMustBeNumber": "يجب أن يكون العمر رقماً",
+  "ageMustBe18": "يجب أن تكون 18 عاماً أو أكثر",
+  "ageInvalid": "أدخل عمراً صحيحاً",
+  "errNicknameRequired": "أدخل الاسم المستعار",
+  "errNicknameMin2": "حرفان على الأقل",
+  "errAgeRequired": "أدخل العمر",
+  "errAgeMustBeNumber": "يجب أن يكون العمر رقماً",
+  "errAge18plus": "يجب أن تكون 18 عاماً أو أكثر",
+  "errAgeInvalid": "أدخل عمراً صحيحاً",
+  "selectJob": "اختر الوظيفة",
+  "selectCountry": "اختر الدولة",
+  "selectGender": "اختر الجنس",
+  "selectLanguages": "اختر اللغات",
+  "errPickJob": "اختر الوظيفة",
+  "errPickCountry": "اختر الدولة",
+  "errPickResidence": "اختر دولة الإقامة",
+  "errPickGender": "اختر الجنس",
+  "errPickLanguages": "اختر لغة واحدة على الأقل",
+  "errPickWorkCountry": "اختر دولة العمل",
+  "errWorkCityRequired": "أدخل مدينة العمل",
+  "errCompanyRequired": "أدخل اسم الشركة",
+  "editProfileTitle": "تعديل الملف الشخصي",
+  "otherDots": "أخرى…",
+  "customJob": "وظيفة مخصصة",
+  "customJobHint": "اكتب وظيفتك",
+  "customJobRequired": "اكتب وظيفتك",
+  "customCountry": "دولة مخصصة",
+  "customCountryHint": "اكتب دولتك",
+  "customCountryRequired": "اكتب دولتك",
+  "statusPickOne": "الحالة (اختر 1)",
+  "statusNone": "— لا شيء",
+  "statusPrivateSubtitle": "حالتك مخفية عن الآخرين",
+  "searchNicknameOrEmail": "ابحث عن اسم مستعار أو بريد إلكتروني…",
+  "gender": "الجنس",
+  "genderMale": "ذكر",
+  "genderFemale": "أنثى",
+  "genderOther": "آخر",
+  "languages": "اللغات",
+  "spokenLanguages": "اللغات المتحدثة",
+  "workSection": "العمل",
+  "worksNow": "يعمل حالياً",
+  "companyHint": "مثل: Google، IKEA…",
+  "workCountryOptional": "دولة العمل",
+  "selectWorkCountry": "اختر دولة العمل",
+  "workCityOptional": "مدينة العمل / المنطقة",
+  "pastJobsTitle": "الوظائف السابقة (الحد الأقصى 3)",
+  "pastJobsEmpty": "لا توجد وظائف سابقة بعد.",
+  "pastJobsAddCount": "إضافة ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "إضافة وظيفة سابقة",
+  "pastJobEditTitle": "تعديل وظيفة سابقة",
+  "pastJobFieldTitle": "المسمى الوظيفي",
+  "pastJobHintTitle": "مثل: باريستا",
+  "pastJobFieldSector": "القطاع",
+  "pastJobHintSector": "مثل: الضيافة",
+  "pastJobFieldCountry": "الدولة",
+  "pastJobFieldCity": "المدينة",
+  "pastJobHintCity": "مثل: أثينا",
+  "company": "الشركة",
+  "languagesPickerTitle": "اللغات ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "ليس لديك أي رسائل بعد.",
+  "chatDeleteTitle": "حذف المحادثة",
+  "chatDeleteBody": "هل تريد حذفها لك فقط أم للجميع؟",
+  "chatDeleteOnlyMe": "لي فقط",
+  "chatDeleteForAll": "للجميع",
+  "confirmTitle": "هل أنت متأكد؟",
+  "chatDeleteForAllConfirmBody": "سيؤدي هذا إلى حذف المحادثة للجميع (بشكل دائم).",
+  "jobMarketplace": "سوق العمل",
+  "jobMarketplaceCount": "{count} منشور • سوق العمل",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "الكل",
+  "jobsFilterHiring": "📢 توظيف",
+  "jobsFilterJobSeek": "🔍 بحث عن عمل",
+  "jobsCategoryAll": "الكل",
+  "jobCategoryJobs": "💼 وظائف",
+  "jobCategoryCollaboration": "🤝 تعاون",
+  "jobCategoryTasks": "✅ مهام",
+  "jobCategoryMiniJobs": "⚡ وظائف صغيرة",
+  "jobsEmpty": "لا توجد منشورات بعد.",
+  "jobDeleteTitle": "حذف المنشور؟",
+  "jobDeleteBody": "هل أنت متأكد أنك تريد حذفه؟",
+  "jobsByAuthor": "بقلم: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "منشوركَ",
+  "selectCountryOptional": "اختر الدولة (اختياري)",
+  "workCityAreaOptional": "مدينة/منطقة العمل (اختياري)",
+  "notifyJobPosts": "إشعارات الوظائف",
+  "howItWorksBtn": "كيف يعمل",
+  "termsOfService": "شروط الخدمة",
+  "completeProfileTitle": "أكمل ملفك الشخصي",
+  "completeProfileSubtitle": "أكمل الحقول المطلوبة لتظهر في المجتمع.",
+  "other": "أخرى…",
+  "searchCountry": "ابحث عن دولة…",
+  "pickCountry": "اختر دولة",
+  "searchJob": "ابحث عن وظيفة…",
+  "pickJob": "اختر وظيفة",
+  "job": "وظيفة",
+  "loginTitle": "تسجيل الدخول",
+  "password": "كلمة المرور",
+  "loginButton": "دخول",
+  "googleSignIn": "متابعة مع Google",
+  "captchaWrong": "إجابة خاطئة",
+  "captchaRefresh": "سؤال جديد",
+  "noAccount": "ليس لديك حساب؟",
+  "registerBtn": "تسجيل",
+  "registerTitle": "إنشاء حساب",
+  "infoDemo": "معلومات / عرض",
+  "welcomeTitle": "مرحباً!",
+  "demoChatTitle": "مثال على المحادثة",
+  "continueBtn": "متابعة",
+  "closeBtn": "إغلاق",
+  "jobsBannerTitle": "تبحث عن عمل؟",
+  "jobsBannerSubtitle": "تحقق من الإعلانات الآن →",
+  "jobsBannerButton": "الوظائف",
+  "lastSeenOffline": "غير متصل",
+  "lastSeenJustNow": "آخر ظهور: منذ لحظة",
+  "lastSeenMinutes": "آخر ظهور: منذ {minutes} دقيقة",
+  "lastSeenHours": "آخر ظهور: منذ {hours} ساعة",
+  "lastSeenDays": "آخر ظهور: منذ {days} يوم",
+  "chatTyping": "يكتب…",
+  "chatToday": "اليوم",
+  "chatYesterday": "أمس",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "بلد الإقامة",
+  "workModeLabel": "نمط العمل",
+  "workModeRemote": "عن بُعد",
+  "workModeHybrid": "هجين",
+  "workModeOnsite": "في الموقع",
+  "jobTimerRefresh": "يتجدد في",
+  "msgActionsTitle": "رسالة",
+  "msgActionsSubtitle": "ماذا تريد أن تفعل؟",
+  "msgDeleteForMe": "حذف لي فقط",
+  "msgDeleteForAll": "حذف للجميع",
+  "msgDeleteForAllTitle": "حذف للجميع؟",
+  "msgDeleteForAllBody": "سيؤدي هذا إلى حذف الرسالة للجميع بشكل دائم.",
+  "msgReportMessage": "الإبلاغ عن رسالة",
+  "reportUserAction": "الإبلاغ عن مستخدم",
+  "reportTitle": "إبلاغ",
+  "reportReasonLabel": "السبب",
+  "reportDetailsLabel": "التفاصيل (اختياري)",
+  "reportSend": "إرسال",
+  "reportSent": "تم إرسال البلاغ.",
+  "errAlreadyReported": "لقد أرسلت بلاغاً بالفعل.",
+  "errReportLimit": "لقد وصلت إلى حد البلاغات لهذا اليوم (3).",
+  "errPermissionDenied": "هذا الإجراء غير مسموح به.",
+  "errGeneric": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+  "chatMessageHint": "اكتب رسالة...",
+  "reportReasonSpam": "سبام/احتيال",
+  "reportReasonHarassment": "مضايقة",
+  "reportReasonHate": "خطاب كراهية/عنصرية",
+  "reportReasonSexual": "محتوى جنسي",
+  "reportReasonThreat": "تهديدات/عنف",
+  "reportReasonFake": "ملف شخصي مزيف",
+  "reportReasonOther": "أخرى"
+}

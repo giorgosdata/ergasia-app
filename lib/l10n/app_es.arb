@@ -1,0 +1,378 @@
+{
+  "@@locale": "es",
+  "appTitle": "Repose",
+  "@appTitle": {},
+  "home": "Inicio",
+  "jobs": "Empleos",
+  "chat": "Chat",
+  "profile": "Perfil",
+  "settings": "Ajustes",
+  "language": "Idioma",
+  "dash": "—",
+  "open": "Abierto",
+  "newJobs": "Nuevas ofertas de trabajo",
+  "seeAll": "Ver todo",
+  "newGeneric": "Nuevo",
+  "newJobSnack": "Nueva oferta de trabajo: {title}",
+  "@newJobSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsNoAccess": "No tengo acceso a las ofertas de trabajo (reglas): {error}",
+  "@jobsNoAccess": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noTitle": "(Sin título)",
+  "filterCountry": "País de origen",
+  "filterJob": "Empleo",
+  "allFem": "Todas",
+  "allNeut": "Todos",
+  "clearFilters": "Limpiar",
+  "usersCount": "{count} usuarios",
+  "@usersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noUsersFoundWithFilters": "No se encontraron usuarios con estos filtros.",
+  "userGeneric": "Usuario",
+  "jobTypeHiring": "📢 Contratando",
+  "jobTypeJobSeeking": "🔍 Buscando empleo",
+  "statusPrivate": "🔒 Privado",
+  "statusHiring": "📢 Contratando",
+  "statusOpenToWork": "🔍 Abierto a trabajar",
+  "statusOpenToOpportunities": "🚀 Abierto a oportunidades",
+  "statusNewInMarket": "🧭 Nuevo en el mercado laboral",
+  "ctaSendMessage": "Enviar mensaje",
+  "ctaHiring": "Contratando",
+  "ctaLookingForJob": "Buscando trabajo",
+  "ctaNewInMarket": "Nuevo en el mercado",
+  "ctaOpenToOpportunities": "Abierto a oportunidades",
+  "timeJustNow": "ahora mismo",
+  "timeMinutesAgo": "hace {minutes} min",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "hace {hours} horas",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "hace {days} días",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWeeksAgo": "hace {weeks} semanas",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "notLoggedIn": "No has iniciado sesión",
+  "profileCompletion": "{percent}% completo",
+  "@profileCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "email": "Correo electrónico",
+  "nickname": "Apodo",
+  "age": "Edad",
+  "country": "País de origen",
+  "work": "Trabajo",
+  "changeAvatar": "Cambiar avatar",
+  "editProfile": "Editar perfil",
+  "logout": "Cerrar sesión",
+  "privacyPolicy": "Política de privacidad",
+  "helpSupport": "Ayuda / Soporte",
+  "deleteAccount": "Eliminar cuenta",
+  "deleteAccountSubtitle": "Esta acción es permanente.",
+  "deleteAccountConfirm": "¿Estás seguro de que quieres eliminar tu cuenta? Esto no se puede deshacer.",
+  "cancel": "Cancelar",
+  "delete": "Eliminar",
+  "accountDeleted": "Cuenta eliminada.",
+  "deleteNeedsRecentLogin": "Por razones de seguridad, inicia sesión de nuevo e inténtalo otra vez.",
+  "error": "Error",
+  "supportTitle": "Soporte",
+  "supportBody": "Si necesitas ayuda, puedes contactarnos o leer la guía aquí.",
+  "supportDeleteHintTitle": "¿Problemas para eliminar tu cuenta?",
+  "supportDeleteHintBody": "Si ves un mensaje sobre la necesidad de un inicio de sesión reciente, cierra sesión, vuelve a iniciar sesión e intenta eliminar la cuenta.",
+  "supportPrivacyTitle": "Privacidad y datos",
+  "supportPrivacyBody": "Tus datos están almacenados de forma segura. Puedes eliminar tu cuenta desde Ajustes.",
+  "tapToCopy": "toca para copiar",
+  "copiedToClipboard": "Copiado al portapapeles",
+  "mapTitle": "Mapa",
+  "refresh": "Actualizar",
+  "distance": "Distancia",
+  "me": "Tú",
+  "mapHeaderSubtitle": "{count} usuarios cerca • hasta {km}km",
+  "@mapHeaderSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "mapRadiusHint": "Muestra usuarios hasta {km} km (máx {maxKm} km)",
+  "@mapRadiusHint": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      },
+      "maxKm": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPrivateShort": "🔒 Privado",
+  "statusOpenShort": "🌍 Abierto",
+  "statusAvailableShort": "🔍 Disponible",
+  "statusNewShort": "🧭 Nuevo",
+  "statusHiringShort": "📢 Contratando",
+  "tapForProfileHint": "Toca para ver perfil • El pin tiene jitter de privacidad ✅",
+  "languageLabel": "Idioma: {lang}",
+  "@languageLabel": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUpper": "GUARDAR",
+  "save": "Guardar",
+  "ok": "OK",
+  "edit": "Editar",
+  "maxShort": "MÁX",
+  "enterNickname": "Ingresa tu apodo",
+  "nicknameTooShort": "Al menos 2 caracteres",
+  "enterAge": "Ingresa tu edad",
+  "ageMustBeNumber": "La edad debe ser un número",
+  "ageMustBe18": "Debes tener 18 años o más",
+  "ageInvalid": "Ingresa una edad válida",
+  "errNicknameRequired": "Ingresa tu apodo",
+  "errNicknameMin2": "Al menos 2 caracteres",
+  "errAgeRequired": "Ingresa tu edad",
+  "errAgeMustBeNumber": "La edad debe ser un número",
+  "errAge18plus": "Debes tener 18 años o más",
+  "errAgeInvalid": "Ingresa una edad válida",
+  "selectJob": "Selecciona empleo",
+  "selectCountry": "Selecciona país",
+  "selectGender": "Selecciona género",
+  "selectLanguages": "Selecciona idiomas",
+  "errPickJob": "Selecciona empleo",
+  "errPickCountry": "Selecciona país",
+  "errPickResidence": "Selecciona país de residencia",
+  "errPickGender": "Selecciona género",
+  "errPickLanguages": "Selecciona al menos un idioma",
+  "errPickWorkCountry": "Selecciona país de trabajo",
+  "errWorkCityRequired": "Ingresa la ciudad de trabajo",
+  "errCompanyRequired": "Ingresa el nombre de la empresa",
+  "editProfileTitle": "Editar perfil",
+  "otherDots": "Otro…",
+  "customJob": "Empleo personalizado",
+  "customJobHint": "Escribe tu empleo",
+  "customJobRequired": "Escribe tu empleo",
+  "customCountry": "País personalizado",
+  "customCountryHint": "Escribe tu país",
+  "customCountryRequired": "Escribe tu país",
+  "statusPickOne": "Estado (elige 1)",
+  "statusNone": "— Ninguno",
+  "statusPrivateSubtitle": "Tu estado está oculto para los demás",
+  "searchNicknameOrEmail": "Buscar apodo o correo…",
+  "gender": "Género",
+  "genderMale": "Masculino",
+  "genderFemale": "Femenino",
+  "genderOther": "Otro",
+  "languages": "Idiomas",
+  "spokenLanguages": "Idiomas hablados",
+  "workSection": "Trabajo",
+  "worksNow": "Trabajando actualmente",
+  "companyHint": "p. ej. Google, IKEA…",
+  "workCountryOptional": "País de trabajo",
+  "selectWorkCountry": "Selecciona país de trabajo",
+  "workCityOptional": "Ciudad / área de trabajo",
+  "pastJobsTitle": "Empleos anteriores (máx 3)",
+  "pastJobsEmpty": "Sin empleos anteriores aún.",
+  "pastJobsAddCount": "Añadir ({count}/3)",
+  "@pastJobsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastJobAddTitle": "Añadir empleo anterior",
+  "pastJobEditTitle": "Editar empleo anterior",
+  "pastJobFieldTitle": "Título",
+  "pastJobHintTitle": "p. ej. Barista",
+  "pastJobFieldSector": "Sector",
+  "pastJobHintSector": "p. ej. Hostelería",
+  "pastJobFieldCountry": "País",
+  "pastJobFieldCity": "Ciudad",
+  "pastJobHintCity": "p. ej. Atenas",
+  "company": "Empresa",
+  "languagesPickerTitle": "Idiomas ({count}/{max})",
+  "@languagesPickerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noChatsYet": "Aún no tienes mensajes.",
+  "chatDeleteTitle": "Eliminar chat",
+  "chatDeleteBody": "¿Quieres eliminarlo solo para ti o para todos?",
+  "chatDeleteOnlyMe": "Solo para mí",
+  "chatDeleteForAll": "Para todos",
+  "confirmTitle": "¿Estás seguro?",
+  "chatDeleteForAllConfirmBody": "Esto eliminará el chat para todos (permanentemente).",
+  "jobMarketplace": "Mercado de trabajo",
+  "jobMarketplaceCount": "{count} publicaciones • Mercado de trabajo",
+  "@jobMarketplaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsFilterAll": "Todos",
+  "jobsFilterHiring": "📢 Contratando",
+  "jobsFilterJobSeek": "🔍 Busco empleo",
+  "jobsCategoryAll": "Todos",
+  "jobCategoryJobs": "💼 Empleos",
+  "jobCategoryCollaboration": "🤝 Colaboración",
+  "jobCategoryTasks": "✅ Tareas",
+  "jobCategoryMiniJobs": "⚡ Mini empleos",
+  "jobsEmpty": "Sin publicaciones aún.",
+  "jobDeleteTitle": "¿Eliminar publicación?",
+  "jobDeleteBody": "¿Estás seguro de que quieres eliminarlo?",
+  "jobsByAuthor": "Por: {name}",
+  "@jobsByAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jobsMineBadge": "Tuya",
+  "selectCountryOptional": "Selecciona país (opcional)",
+  "workCityAreaOptional": "Ciudad/área de trabajo (opcional)",
+  "notifyJobPosts": "Notificaciones de ofertas",
+  "howItWorksBtn": "Cómo funciona",
+  "termsOfService": "Términos de uso",
+  "completeProfileTitle": "Completa tu perfil",
+  "completeProfileSubtitle": "Completa los campos obligatorios para aparecer en la comunidad.",
+  "other": "Otro…",
+  "searchCountry": "Buscar país…",
+  "pickCountry": "Elige un país",
+  "searchJob": "Buscar trabajo…",
+  "pickJob": "Elige un trabajo",
+  "job": "Trabajo",
+  "loginTitle": "Iniciar sesión",
+  "password": "Contraseña",
+  "loginButton": "Iniciar sesión",
+  "googleSignIn": "Continuar con Google",
+  "captchaWrong": "Respuesta incorrecta",
+  "captchaRefresh": "Nueva pregunta",
+  "noAccount": "¿No tienes cuenta?",
+  "registerBtn": "Registrarse",
+  "registerTitle": "Crear cuenta",
+  "infoDemo": "Info / Demo",
+  "welcomeTitle": "¡Bienvenido!",
+  "demoChatTitle": "Ejemplo de chat",
+  "continueBtn": "Continuar",
+  "closeBtn": "Cerrar",
+  "jobsBannerTitle": "¿Buscas trabajo?",
+  "jobsBannerSubtitle": "Ver las ofertas ahora →",
+  "jobsBannerButton": "Ofertas",
+  "lastSeenOffline": "desconectado",
+  "lastSeenJustNow": "última vez: justo ahora",
+  "lastSeenMinutes": "última vez: hace {minutes} min",
+  "lastSeenHours": "última vez: hace {hours} horas",
+  "lastSeenDays": "última vez: hace {days} días",
+  "chatTyping": "escribiendo…",
+  "chatToday": "Hoy",
+  "chatYesterday": "Ayer",
+  "@lastSeenMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastSeenDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "filterResidence": "País de residencia",
+  "workModeLabel": "Modalidad de trabajo",
+  "workModeRemote": "Remoto",
+  "workModeHybrid": "Híbrido",
+  "workModeOnsite": "Presencial",
+  "jobTimerRefresh": "Se renueva en",
+  "msgActionsTitle": "Mensaje",
+  "msgActionsSubtitle": "¿Qué quieres hacer?",
+  "msgDeleteForMe": "Eliminar para mí",
+  "msgDeleteForAll": "Eliminar para todos",
+  "msgDeleteForAllTitle": "¿Eliminar para todos?",
+  "msgDeleteForAllBody": "Esto eliminará el mensaje para todos de forma permanente.",
+  "msgReportMessage": "Reportar mensaje",
+  "reportUserAction": "Reportar usuario",
+  "reportTitle": "Reportar",
+  "reportReasonLabel": "Motivo",
+  "reportDetailsLabel": "Detalles (opcional)",
+  "reportSend": "Enviar",
+  "reportSent": "Reporte enviado.",
+  "errAlreadyReported": "Ya has enviado un reporte.",
+  "errReportLimit": "Has alcanzado el límite de reportes por hoy (3).",
+  "errPermissionDenied": "Esta acción no está permitida.",
+  "errGeneric": "Algo salió mal. Por favor, inténtalo de nuevo.",
+  "chatMessageHint": "Escribe un mensaje...",
+  "reportReasonSpam": "Spam/Estafa",
+  "reportReasonHarassment": "Acoso",
+  "reportReasonHate": "Discurso de odio/Racismo",
+  "reportReasonSexual": "Contenido sexual",
+  "reportReasonThreat": "Amenazas/Violencia",
+  "reportReasonFake": "Perfil falso",
+  "reportReasonOther": "Otro"
+}

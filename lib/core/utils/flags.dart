@@ -1,0 +1,45 @@
+String countryToFlagEmoji(String countryRaw) {
+  final country = countryRaw.trim().toLowerCase();
+
+  const map = <String, String>{
+    'greece': '🇬🇷',
+    'germany': '🇩🇪',
+    'united kingdom': '🇬🇧',
+    'united states': '🇺🇸',
+    'france': '🇫🇷',
+    'italy': '🇮🇹',
+    'spain': '🇪🇸',
+    'portugal': '🇵🇹',
+    'netherlands': '🇳🇱',
+    'belgium': '🇧🇪',
+    'switzerland': '🇨🇭',
+    'austria': '🇦🇹',
+    'sweden': '🇸🇪',
+    'norway': '🇳🇴',
+    'denmark': '🇩🇰',
+    'finland': '🇫🇮',
+    'ireland': '🇮🇪',
+    'poland': '🇵🇱',
+    'turkey': '🇹🇷',
+    'cyprus': '🇨🇾',
+    'ukraine': '🇺🇦',
+    'israel': '🇮🇱',
+    'canada': '🇨🇦',
+    'australia': '🇦🇺',
+    'romania': '🇷🇴',
+    'bulgaria': '🇧🇬',
+    'albania': '🇦🇱',
+    'russia': '🇷🇺',
+    'serbia': '🇷🇸',
+    'czech republic': '🇨🇿',
+    'hungary': '🇭🇺',
+    'slovakia': '🇸🇰',
+    'croatia': '🇭🇷',
+    'egypt': '🇪🇬',
+    'saudi arabia': '🇸🇦',
+    'united arab emirates': '🇦🇪',
+    'morocco': '🇲🇦',
+  };
+
+  return map[country] ?? '🏳️';
+}
