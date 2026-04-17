@@ -544,8 +544,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final l10n = AppLocalizations.of(context)!;
 
-    if (_selectedCountry == null ||
-        (_selectedCountry == _other && _customCountryC.text.trim().isEmpty)) {
+    if (_selectedCountry == _other && _customCountryC.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.errPickCountry)));
@@ -926,14 +925,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     final tt = (v ?? '').trim();
-                    if (tt.isEmpty) return l10n.errAgeRequired;
+                    if (tt.isEmpty) return null;
                     final n = int.tryParse(tt);
                     if (n == null) return l10n.errAgeMustBeNumber;
                     if (n < 13 || n > 120) return l10n.errAgeInvalid;
                     return null;
                   },
                   decoration: _fieldDeco(
-                    label: '${l10n.age} *',
+                    label: l10n.age,
                     icon: Icons.cake_outlined,
                   ),
                 ),
@@ -943,7 +942,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   initialValue: _selectedCountry,
                   items: countriesSorted,
                   decoration: _fieldDeco(
-                    label: '${l10n.country} *',
+                    label: l10n.country,
                     icon: Icons.public,
                   ),
                   includeOther: true,
@@ -952,7 +951,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   searchHint: l10n.searchCountry,
                   onChanged: (v) => setState(() => _selectedCountry = v),
                   validator: (v) {
-                    if (v == null) return l10n.errPickCountry;
                     if (v == _other && _customCountryC.text.trim().isEmpty) {
                       return l10n.customCountryRequired;
                     }

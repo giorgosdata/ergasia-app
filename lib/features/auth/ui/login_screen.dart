@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'dart:io';
 import '../../auth/data/auth_repo.dart';
 import '../../../core/utils/validators.dart';
 import 'register_screen.dart';
@@ -67,6 +68,25 @@ class _LoginScreenState extends State<LoginScreen> {
       await _repo.signIn(_emailC.text.trim(), _passC.text.trim());
 
       // ✅ apply saved locale from account (multi-device)
+      if (!mounted) return;
+      await _repo.applyLocaleFromAccount(context);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loginWithApple() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final localeCode =
+          context.read<LocaleController>().locale?.languageCode ?? 'el';
+      await _repo.signInWithApple(localeCode: localeCode);
       if (!mounted) return;
       await _repo.applyLocaleFromAccount(context);
     } catch (e) {
@@ -322,6 +342,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         : Text(l10n.googleSignIn),
                   ),
                 ),
+
+                if (Platform.isIOS) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : _loginWithApple,
+                      icon: const Icon(Icons.apple, size: 22),
+                      label: const Text('Sign in with Apple'),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 24),
               ],

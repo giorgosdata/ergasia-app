@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); clients=d['client']; [print\\('package:', c['client_info']['android_client_info']['android_package_name'], '| oauth_clients:', [o['client_id'] for o in c.get\\('oauth_client',[]\\)]\\) for c in clients]\")",
-      "Bash(python3 -c ':*)"
+      "Bash(python3 -c ':*)",
+      "Bash(keytool -list -v -keystore \"/Users/giorgosoikonomou/Desktop/repose_app-shared./repose_app-shared/android/app/upload-keystore.jks\" -alias upload -storepass 13032006Fr)",
+      "Bash(flutter build *)"
     ]
   }
 }

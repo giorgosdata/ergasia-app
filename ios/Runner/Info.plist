@@ -41,9 +41,32 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Η εφαρμογή χρησιμοποιεί την κάμερα για να ανεβάσεις φωτογραφία προφίλ.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Η εφαρμογή χρειάζεται πρόσβαση στις φωτογραφίες σου για να επιλέξεις φωτογραφία προφίλ.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Η εφαρμογή χρησιμοποιεί το μικρόφωνο για την εγγραφή βίντεο.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.187953793079-2h9v444iid337kk0rq35tq351n2pm7uj</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/widgets/app_scaffold.dart';
 import '../features/auth/ui/login_screen.dart';
@@ -13,10 +14,8 @@ class AppRouter extends StatelessWidget {
 
   static bool _profileComplete(Map<String, dynamic> u) {
     String s(dynamic v) => (v ?? '').toString().trim();
-    final ageOk = (u['age'] is int) || int.tryParse(s(u['age'])) != null;
-    final countryOk = s(u['country']).isNotEmpty;
     final jobOk = s(u['job']).isNotEmpty;
-    return ageOk && countryOk && jobOk;
+    return jobOk;
   }
 
   @override
@@ -36,7 +35,6 @@ class AppRouter extends StatelessWidget {
         // ignore: unawaited_futures
         AnalyticsService.instance.setUser();
 
-        // ── Έλεγχος αν το προφίλ είναι πλήρες ──
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
               .collection('users')
@@ -54,15 +52,118 @@ class AppRouter extends StatelessWidget {
               return const CompleteProfileScreen();
             }
 
-            final String s = ((data['avatar'] ?? '') as Object).toString().trim();
-            if (s.isEmpty) {
+            final String avatarStr =
+                ((data['avatar'] ?? '') as Object).toString().trim();
+            if (avatarStr.isEmpty) {
               return const AvatarPickerScreen(mandatory: true);
             }
 
-            return const AppScaffold();
+            return const _EulaGate();
           },
         );
       },
+    );
+  }
+}
+
+class _EulaGate extends StatefulWidget {
+  const _EulaGate();
+
+  @override
+  State<_EulaGate> createState() => _EulaGateState();
+}
+
+class _EulaGateState extends State<_EulaGate> {
+  bool _checked = false;
+  bool _accepted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkEula();
+  }
+
+  Future<void> _checkEula() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accepted = prefs.getBool('eula_accepted') ?? false;
+    if (mounted) {
+      setState(() {
+        _accepted = accepted;
+        _checked = true;
+      });
+    }
+  }
+
+  Future<void> _accept() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('eula_accepted', true);
+    if (mounted) setState(() => _accepted = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_checked) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (_accepted) return const AppScaffold();
+
+    final locale = Localizations.localeOf(context).languageCode;
+    final isEl = locale == 'el';
+
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isEl ? 'Όροι Χρήσης & Κανόνες Κοινότητας' : 'Terms of Service & Community Guidelines',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        isEl
+                            ? 'Καλώς ήρθες στο RePose!\n\n'
+                              'Για να χρησιμοποιήσεις την εφαρμογή πρέπει να αποδεχτείς τους παρακάτω όρους:\n\n'
+                              '1. Σεβασμός στους άλλους χρήστες — απαγορεύεται η παρενόχληση, η βία και το hate speech.\n\n'
+                              '2. Χρησιμοποίησε το κουμπί "⚑ Αναφορά" για να αναφέρεις ακατάλληλο περιεχόμενο.\n\n'
+                              '3. Χρησιμοποίησε το κουμπί "Αποκλεισμός" για να αποκλείσεις χρήστες που σε ενοχλούν. Μόλις αποκλείσεις κάποιον, το περιεχόμενό του αφαιρείται αμέσως από τη ροή σου.\n\n'
+                              '4. Δεν επιτρέπεται η δημοσίευση προσωπικών δεδομένων τρίτων.\n\n'
+                              '5. Η εφαρμογή διατηρεί το δικαίωμα να αφαιρέσει λογαριασμούς που παραβιάζουν τους όρους.\n\n'
+                              'Για πλήρεις Όρους Χρήσης και Πολιτική Απορρήτου, δες τις Ρυθμίσεις → Υποστήριξη.'
+                            : 'Welcome to RePose!\n\n'
+                              'To use this app you must accept the following terms:\n\n'
+                              '1. Respect other users — harassment, violence and hate speech are prohibited.\n\n'
+                              '2. Use the "⚑ Report" button to flag inappropriate content.\n\n'
+                              '3. Use the "Block" button to block users who bother you. Once you block someone, their content is instantly removed from your feed.\n\n'
+                              '4. Do not post personal data of third parties.\n\n'
+                              '5. The app reserves the right to remove accounts that violate these terms.\n\n'
+                              'For full Terms of Service and Privacy Policy, see Settings → Support.',
+                        style: const TextStyle(fontSize: 14, height: 1.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _accept,
+                  child: Text(isEl ? 'Αποδέχομαι & Συνεχίζω' : 'I Accept & Continue'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

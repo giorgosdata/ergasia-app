@@ -7,6 +7,7 @@ import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/utils/profile_icons.dart';
 import 'package:mixalis_app/features/chat/data/chat_repo.dart';
 import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
+import 'package:mixalis_app/features/report/report_repo.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 
 class UserProfileScreen extends StatelessWidget {
@@ -253,7 +254,98 @@ class UserProfileScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: Text(l10n.profile)),
+        appBar: AppBar(
+          title: Text(l10n.profile),
+          actions: [
+            if (myUid != null && myUid != userId)
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                onSelected: (value) async {
+                  final repo = ReportRepo();
+                  if (value == 'report') {
+                    await repo.reportUser(
+                      reportedUid: userId,
+                      chatId: 'profile',
+                      reason: 'inappropriate_profile',
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          locale == 'el'
+                              ? 'Το προφίλ αναφέρθηκε'
+                              : 'Profile reported',
+                        ),
+                      ),
+                    );
+                  } else if (value == 'block') {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(
+                          locale == 'el' ? 'Αποκλεισμός χρήστη' : 'Block user',
+                        ),
+                        content: Text(
+                          locale == 'el'
+                              ? 'Είσαι σίγουρος ότι θέλεις να αποκλείσεις αυτόν τον χρήστη;'
+                              : 'Are you sure you want to block this user?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text(locale == 'el' ? 'Άκυρο' : 'Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(locale == 'el' ? 'Αποκλεισμός' : 'Block'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true) {
+                      await repo.blockUser(userId);
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            locale == 'el'
+                                ? 'Ο χρήστης αποκλείστηκε'
+                                : 'User blocked',
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.flag_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Text(locale == 'el' ? 'Αναφορά' : 'Report'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'block',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.block, size: 18, color: Colors.red),
+                        const SizedBox(width: 8),
+                        Text(
+                          locale == 'el' ? 'Αποκλεισμός' : 'Block',
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
         body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
               .collection('users')

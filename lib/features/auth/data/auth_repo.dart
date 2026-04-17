@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:mixalis_app/main.dart'; // global presence
 import 'package:provider/provider.dart';
 
@@ -185,6 +186,66 @@ class AuthRepo {
         },
 
         if (!hasLocale) 'prefs': {'locale': localeCode},
+      }, SetOptions(merge: true));
+    }
+
+    await presence.onAuthSignedIn();
+  }
+
+  // -------------------- Apple Sign-In --------------------
+  Future<void> signInWithApple({required String localeCode}) async {
+    final appleCredential = await SignInWithApple.getAppleIDCredential(
+      scopes: [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+    );
+
+    final oauthCredential = OAuthProvider('apple.com').credential(
+      idToken: appleCredential.identityToken,
+      accessToken: appleCredential.authorizationCode,
+    );
+
+    final cred = await _auth.signInWithCredential(oauthCredential);
+    final user = cred.user;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-user', message: 'No user returned');
+    }
+
+    final uid = user.uid;
+    final token = await FirebaseMessaging.instance.getToken();
+    final docRef = _db.collection('users').doc(uid);
+    final snap = await docRef.get();
+
+    if (!snap.exists) {
+      final givenName = appleCredential.givenName ?? '';
+      final familyName = appleCredential.familyName ?? '';
+      final displayName = '$givenName $familyName'.trim();
+
+      await docRef.set({
+        'email': user.email ?? '',
+        'nickname': displayName.isNotEmpty ? displayName : 'User',
+        'age': null,
+        'job': '',
+        'jobKey': '',
+        'country': '',
+        'countryKey': '',
+        'avatar': '',
+        'fcmToken': token,
+        'presence': {
+          'state': 'online',
+          'lastActiveAt': FieldValue.serverTimestamp(),
+        },
+        'prefs': {'locale': localeCode},
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } else {
+      await docRef.set({
+        'fcmToken': token,
+        'presence': {
+          'state': 'online',
+          'lastActiveAt': FieldValue.serverTimestamp(),
+        },
       }, SetOptions(merge: true));
     }
 

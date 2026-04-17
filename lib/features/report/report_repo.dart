@@ -191,4 +191,38 @@ class ReportRepo {
       );
     });
   }
+
+  Future<void> blockUser(String blockedUid) async {
+    final batch = _db.batch();
+
+    // Add to my blocked list
+    batch.set(
+      _db.collection('users').doc(uid).collection('blocked').doc(blockedUid),
+      {'blockedAt': FieldValue.serverTimestamp()},
+    );
+
+    // Notify developer via reports collection
+    batch.set(
+      _db.collection('reports').doc('block_${uid}_$blockedUid'),
+      {
+        'type': 'block',
+        'reporterUid': uid,
+        'reportedUid': blockedUid,
+        'status': 'open',
+        'createdAt': FieldValue.serverTimestamp(),
+      },
+    );
+
+    await batch.commit();
+  }
+
+  Future<bool> isBlocked(String otherUid) async {
+    final snap = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('blocked')
+        .doc(otherUid)
+        .get();
+    return snap.exists;
+  }
 }
