@@ -58,7 +58,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noTitle => '(Sans titre)';
 
   @override
-  String get filterCountry => 'Pays d'origine';
+  String get filterCountry => "Pays d'origine";
 
   @override
   String get filterJob => 'Emploi';
@@ -99,6 +99,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Ouvert aux opportunités';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Ouvert aux opportunités';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Nouveau sur le marché';
 
+  @override
   String get ctaOpenToOpportunities => 'Ouvert aux opportunités';
 
   @override
@@ -159,7 +161,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get age => 'Âge';
 
   @override
-  String get country => 'Pays d'origine';
+  String get country => "Pays d'origine";
 
   @override
   String get work => 'Travail';
@@ -685,6 +687,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get workModeOnsite => 'Présentiel';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Renouvellement dans';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reportReasonOther => 'Autre';
 
+
+  @override
+  String get memberSince => 'Membre depuis';
+
+  @override
+  String get fullName => 'Nom Complet';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Propriétaire d\'entreprise';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Votre profil est marqué comme propriétaire d\'entreprise.';
 }

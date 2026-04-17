@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:mixalis_app/core/utils/flags.dart';
+import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/utils/profile_icons.dart';
 import 'package:mixalis_app/core/utils/avatar_map.dart';
 import 'package:mixalis_app/features/chat/data/chat_repo.dart';
@@ -794,8 +795,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // -------------------- searchable country filter --------------------
   Widget _buildCountryFilter(AppLocalizations l10n) {
-    final countriesSorted = [...kCountries]..sort();
-    final displayText = _selectedCountry ?? l10n.allFem;
+    final locale = Localizations.localeOf(context).languageCode;
+    final countriesSorted = [...kCountries]
+      ..sort((a, b) => LocaleUtils.country(a, locale).compareTo(LocaleUtils.country(b, locale)));
+    final displayText = _selectedCountry != null
+        ? LocaleUtils.country(_selectedCountry!, locale)
+        : l10n.allFem;
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -803,6 +808,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final result = await showJobPickerSheet(
           context,
           items: countriesSorted,
+          labelBuilder: (c) => LocaleUtils.country(c, locale),
           currentValue: _selectedCountry,
           includeNull: true,
           nullLabel: l10n.allFem,
@@ -858,8 +864,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // -------------------- searchable residence filter --------------------
   Widget _buildResidenceFilter(AppLocalizations l10n) {
-    final countriesSorted = [...kCountries]..sort();
-    final displayText = _selectedResidence ?? l10n.allFem;
+    final locale = Localizations.localeOf(context).languageCode;
+    final countriesSorted = [...kCountries]
+      ..sort((a, b) => LocaleUtils.country(a, locale).compareTo(LocaleUtils.country(b, locale)));
+    final displayText = _selectedResidence != null
+        ? LocaleUtils.country(_selectedResidence!, locale)
+        : l10n.allFem;
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -867,6 +877,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final result = await showJobPickerSheet(
           context,
           items: countriesSorted,
+          labelBuilder: (c) => LocaleUtils.country(c, locale),
           currentValue: _selectedResidence,
           includeNull: true,
           nullLabel: l10n.allFem,
@@ -922,8 +933,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // -------------------- searchable job filter --------------------
   Widget _buildJobFilter(AppLocalizations l10n) {
-    final jobsSorted = [...kJobs]..sort();
-    final displayText = _selectedJob ?? l10n.allNeut;
+    final locale = Localizations.localeOf(context).languageCode;
+    final jobsSorted = [...kJobs]
+      ..sort((a, b) => LocaleUtils.job(a, locale).compareTo(LocaleUtils.job(b, locale)));
+    final displayText = _selectedJob != null
+        ? LocaleUtils.job(_selectedJob!, locale)
+        : l10n.allNeut;
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -931,6 +946,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final result = await showJobPickerSheet(
           context,
           items: jobsSorted,
+          labelBuilder: (j) => LocaleUtils.job(j, locale),
           currentValue: _selectedJob,
           includeNull: true,
           nullLabel: l10n.allNeut,
@@ -1304,6 +1320,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
+
                   // -------- Filters --------
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -1365,6 +1382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 final st = _asMap(u['status']);
                                 final statusLine = statusLineFrom(st, l10n);
                                 final ctaText = ctaTextFromStatus(st, l10n);
+                                final isOwner = u['isBusinessOwner'] == true;
 
                                 final nicknameRaw = s(u['nickname']);
                                 final nickname = cleanName(nicknameRaw);
@@ -1377,6 +1395,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 final residence = s(u['residence']);
                                 final job = s(u['job']);
                                 final gender = s(u['gender']);
+
+                                final locale = Localizations.localeOf(context).languageCode;
+                                final jobDisplay = LocaleUtils.job(job, locale);
+                                final residenceDisplay = LocaleUtils.country(residence, locale);
 
                                 final flag = countryToFlagEmoji(country);
 
@@ -1443,7 +1465,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                 final langsPretty = langs
                                     .take(3)
-                                    .map((l) => '${flagForLang(l)} $l')
+                                    .map((l) => '${flagForLang(l)} ${LocaleUtils.language(l, locale)}')
                                     .join('  •  ');
 
                                 return ListTile(
@@ -1475,7 +1497,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      if (isOwner) ...[
+                                        const SizedBox(width: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFF8E1),
+                                            borderRadius: BorderRadius.circular(5),
+                                            border: Border.all(color: Color(0xFFFFB300), width: 1),
+                                          ),
+                                          child: const Text(
+                                            '👑 Ιδιοκτήτης',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFFE65100),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(width: 4),
                                       Icon(genderIcon(gender), size: 16),
                                     ],
                                   ),
@@ -1485,7 +1526,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     children: [
                                       Text(
                                         [
-                                          if (age.isNotEmpty) 'Age: $age',
+                                          if (age.isNotEmpty) '${l10n.age}: $age',
                                           if (distanceLabel != null)
                                             '📍 $distanceLabel',
                                         ].join(' · '),
@@ -1515,7 +1556,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
-                                                job,
+                                                jobDisplay,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
@@ -1536,7 +1577,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
-                                                'Company: $company',
+                                                '${l10n.company}: $company',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
@@ -1559,7 +1600,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
-                                                'Lives in $residence',
+                                                '${l10n.filterResidence}: $residenceDisplay',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
@@ -1623,10 +1664,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                               backgroundColor:
                                                   AppColors.deepTeal,
                                             ),
-                                            child: const Text(
-                                              'Εγώ',
+                                            child: Text(
+                                              l10n.me,
                                               maxLines: 1,
-                                              style: TextStyle(
+                                              style: const TextStyle(
                                                 color: Colors.white,
                                               ),
                                             ),

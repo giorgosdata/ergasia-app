@@ -98,6 +98,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Open to work';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Open to opportunities';
 
   @override
@@ -115,6 +116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'New in the market';
 
+  @override
   String get ctaOpenToOpportunities => 'Open to opportunities';
 
   @override
@@ -685,6 +687,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jobTimerRefresh => 'Renews in';
 
+  @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
 
   @override
   String get msgActionsTitle => 'Message';
@@ -761,4 +769,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reportReasonOther => 'Other';
 
+  @override
+  String get memberSince => 'Member since';
+
+  @override
+  String get fullName => 'Full Name';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Business Owner';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Your profile is marked as a business owner.';
 }

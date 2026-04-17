@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mixalis_app/features/profile/data/user_repo.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/core/widgets/job_search_picker.dart';
+import 'package:mixalis_app/core/utils/locale_utils.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -65,6 +66,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // ---- controllers ----
   late final TextEditingController _nickname;
+  late final TextEditingController _fullName;
   late final TextEditingController _age;
 
   late final TextEditingController _customJob;
@@ -86,6 +88,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   // ---- status mode (ONLY ONE) ----
   // none | private | openToWork | newInCityJobMarket | hiring
   String _statusMode = 'none';
+
+  // ---- business owner ----
+  bool _isBusinessOwner = false;
 
   // ✅ Past Jobs: max 3
   final List<Map<String, dynamic>> _pastJobs = [];
@@ -239,6 +244,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     'Dentist',
     'DevOps Engineer',
     'Doctor',
+    'Drone Operator',
     'Electrician',
     'Entrepreneur',
     'Financial Analyst',
@@ -575,8 +581,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final st = asMap(widget.userData['status']);
     _loadStatusModeFrom(st);
 
+    // business owner
+    _isBusinessOwner = widget.userData['isBusinessOwner'] == true;
+
     // controllers
     _nickname = TextEditingController(text: s(widget.userData['nickname']));
+    _fullName = TextEditingController(text: s(widget.userData['fullName']));
     _age = TextEditingController(
       text: widget.userData['age']?.toString() ?? '',
     );
@@ -649,6 +659,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void dispose() {
     _nickname.dispose();
+    _fullName.dispose();
     _age.dispose();
     _customJob.dispose();
     _customCountry.dispose();
@@ -666,8 +677,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
+        final locale = Localizations.localeOf(context).languageCode;
         final langsSorted = [...kLanguages]
-          ..sort((a, b) => (a['name'] ?? '').compareTo(b['name'] ?? ''));
+          ..sort((a, b) => LocaleUtils.language(a['name'] ?? '', locale)
+              .compareTo(LocaleUtils.language(b['name'] ?? '', locale)));
 
         return SafeArea(
           child: StatefulBuilder(
@@ -710,7 +723,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           for (final lang in langsSorted)
                             _LanguageTile(
                               flag: lang['flag'] ?? '',
-                              name: lang['name'] ?? '',
+                              name: LocaleUtils.language(lang['name'] ?? '', locale),
                               checked: selected.contains(lang['name']),
                               disabled:
                                   !selected.contains(lang['name']) &&
@@ -800,7 +813,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     await _repo.updateUser({
       'status': _statusMapToSave(),
+      'isBusinessOwner': _isBusinessOwner,
       'nickname': nickname,
+      'fullName': _fullName.text.trim(),
       'age': age,
       'job': jobToSave,
       'jobKey': normKey(jobToSave),
@@ -831,7 +846,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     final countriesSorted = [...kCountries]
       ..sort((a, b) => countryLabel(a).compareTo(countryLabel(b)));
-    final jobsSorted = [...kJobs]..sort();
+    String jobLabel(String j) => isEl ? (LocaleUtils.job(j, 'el')) : j;
+    final jobsSorted = [...kJobs]
+      ..sort((a, b) => jobLabel(a).compareTo(jobLabel(b)));
 
     final genderItems = <(String, String)>[
       ('male', l10n.genderMale),
@@ -866,6 +883,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 10),
               TextFormField(
+                controller: _fullName,
+                textCapitalization: TextCapitalization.words,
+                decoration: _niceField(
+                  l10n.fullName,
+                  hint: 'π.χ. Γιώργος Παπαδόπουλος',
+                  icon: Icons.badge_outlined,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
                 controller: _age,
                 keyboardType: TextInputType.number,
                 validator: _validateAge,
@@ -882,6 +909,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               JobSearchFormField(
                 initialValue: _selectedJob,
                 items: jobsSorted,
+                labelBuilder: jobLabel,
                 decoration: _niceField(
                   '${l10n.filterJob} *',
                   icon: Icons.work_outline,
@@ -1002,6 +1030,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 title: Text(l10n.statusHiring),
               ),
 
+              const SizedBox(height: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: _isBusinessOwner
+                      ? const Color(0xFFFFF8E1)
+                      : Colors.white.withOpacity(0.95),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isBusinessOwner
+                        ? const Color(0xFFFFB300)
+                        : Colors.black.withOpacity(0.12),
+                    width: _isBusinessOwner ? 1.8 : 1.0,
+                  ),
+                ),
+                child: SwitchListTile(
+                  value: _isBusinessOwner,
+                  onChanged: (v) => setState(() => _isBusinessOwner = v),
+                  title: const Text(
+                    '👑 Είμαι ιδιοκτήτης / αφεντικό επιχείρησης',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Εμφανίζεται ως badge στο προφίλ σου',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 16),
               const Divider(),
 
@@ -1045,7 +1101,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               : (_languages..sort())
                                     .map((l) {
                                       final f = flagForLanguage(l);
-                                      return f.isNotEmpty ? '$f $l' : l;
+                                      final n = LocaleUtils.language(l, isEl ? 'el' : 'en');
+                                      return f.isNotEmpty ? '$f $n' : n;
                                     })
                                     .join(', '),
                           maxLines: 5,

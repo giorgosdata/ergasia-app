@@ -12,7 +12,10 @@ class LocaleController extends ChangeNotifier {
     final code = prefs.getString(_kLocaleCode);
 
     if (code == null || code.trim().isEmpty) {
-      _locale = null; // ✅ system default
+      // Πρώτη εκκίνηση → Greek as default
+      _locale = const Locale('el');
+    } else if (code == 'system') {
+      _locale = null; // χρήστης επέλεξε ρητά "System"
     } else {
       _locale = Locale(code);
     }
@@ -26,7 +29,8 @@ class LocaleController extends ChangeNotifier {
     _locale = newLocale;
 
     if (newLocale == null) {
-      await prefs.remove(_kLocaleCode);
+      // Αποθηκεύουμε 'system' για να ξεχωρίζει από "δεν έχει οριστεί"
+      await prefs.setString(_kLocaleCode, 'system');
     } else {
       await prefs.setString(_kLocaleCode, newLocale.languageCode);
     }

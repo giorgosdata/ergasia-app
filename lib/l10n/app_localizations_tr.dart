@@ -98,7 +98,8 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Çalışmaya açık';
 
-  String get statusOpenToOpportunities => '🚀 Açık fırsatlar';
+  @override
+  String get statusOpenToOpportunities => '🚀 Fırsatlara açık';
 
   @override
   String get statusNewInMarket => '🧭 İş pazarında yeni';
@@ -115,6 +116,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Pazarda yeni';
 
+  @override
   String get ctaOpenToOpportunities => 'Fırsatlara açık';
 
   @override
@@ -685,6 +687,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get workModeOnsite => 'Yerinde';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Yenileniyor';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get reportReasonOther => 'Diğer';
 
+
+  @override
+  String get memberSince => 'Üye olma tarihi';
+
+  @override
+  String get fullName => 'Tam Ad';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 İşletme Sahibi';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Profiliniz işletme sahibi olarak işaretlenmiştir.';
 }

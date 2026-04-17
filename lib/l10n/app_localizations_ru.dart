@@ -99,7 +99,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Открыт к работе';
 
-  String get statusOpenToOpportunities => '🚀 Открыт к оportunities';
+  @override
+  String get statusOpenToOpportunities => '🚀 Открыт к возможностям';
 
   @override
   String get statusNewInMarket => '🧭 Новичок на рынке труда';
@@ -116,7 +117,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Новичок на рынке';
 
-  String get ctaOpenToOpportunities => 'Открыт к оportunities';
+  @override
+  String get ctaOpenToOpportunities => 'Открыт к возможностям';
 
   @override
   String get timeJustNow => 'только что';
@@ -684,6 +686,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get workModeOnsite => 'На месте';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Обновляется через';
 
 
@@ -762,4 +770,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get reportReasonOther => 'Другое';
 
+
+  @override
+  String get memberSince => 'Участник с';
+
+  @override
+  String get fullName => 'Полное Имя';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Владелец бизнеса';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Ваш профиль отмечен как владелец бизнеса.';
 }

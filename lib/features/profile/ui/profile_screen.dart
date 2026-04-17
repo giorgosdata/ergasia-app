@@ -5,7 +5,7 @@ import 'package:mixalis_app/features/auth/data/auth_repo.dart';
 import 'package:mixalis_app/features/profile/ui/avatar_picker_screen.dart';
 import 'package:mixalis_app/features/profile/ui/edit_profile_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
-import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
+import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
 import 'package:mixalis_app/app/theme.dart';
 
@@ -18,53 +18,262 @@ class ProfileScreen extends StatelessWidget {
   // -------------------- HOW IT WORKS DIALOG (with X) --------------------
   void _showHowItWorksDialog(BuildContext context, AppLocalizations l10n) {
     final locale = Localizations.localeOf(context).languageCode;
-    final isGreek = locale == 'el';
+    final String welcomeText;
+    final List<(String, bool, String)> messages;
 
-    final welcomeText = isGreek
-        ? 'Καλώς ήρθες στο RePose!\n\n'
-          'Κανείς δεν πρέπει να πηγαίνει "στα τυφλά" σε μια δουλειά. Στο RePose, ό,τι σε απασχολεί για μια εταιρεία — συνθήκες, ωράρια, περιβάλλον, απολαβές — κάποιος άλλος το έχει ήδη ζήσει και μπορεί να σε καθοδηγήσει. Είναι ένα ανώνυμο εργαλείο πρόληψης, που σε βοηθά να παίρνεις ασφαλείς αποφάσεις για την εργασία σου.\n\n'
-          'Αν ήδη εργάζεσαι, μπορείς να μοιραστείς την εμπειρία σου και να βοηθήσεις άλλους — όπως άλλοι έχουν βοηθήσει εσένα. Μπορείς επίσης να δημιουργήσεις ευκαιρίες:\n'
-          '• Αν η εταιρεία που εργάζεσαι ζητάει προσωπικό, μπορείς να ενημερώσεις την κοινότητα και να επωφεληθείς από αυτό.\n'
-          '• Αν δεν ξέρεις κανέναν, μπορείς να βρεις κόσμο που μιλάει την ίδια γλώσσα με εσένα στην πόλη που είσαι.\n'
-          '• Αν σταματήσεις ξαφνικά τη δουλειά σου, μπες στο RePose και βρες άμεσα νέες ευκαιρίες από τις τόσες διαθέσιμες.\n\n'
-          'Η κοινότητα βασίζεται στην αμοιβαία βοήθεια, χωρίς να κρίνει εργοδότες ή να στοχοποιεί εταιρείες. Με σεβασμό, υπευθυνότητα και αντικειμενικότητα, το RePose αυξάνει τη διαφάνεια στην αγορά εργασίας και επιτρέπει σε κάθε χρήστη να κινηθεί με ασφάλεια.\n\n'
-          'Μίλα με ομοεθνείς σου στην γλώσσα σου, ακόμα και αν δεν ξέρεις την τοπική γλώσσα. Το RePose φέρνει ανθρώπους μαζί, ώστε να μοιράζεστε εμπειρίες, πληροφορίες και ευκαιρίες, δημιουργώντας ένα ζωντανό δίκτυο εργασίας που λειτουργεί για όλους.'
-        : 'Welcome to RePose!\n\n'
-          'No one should go into a job "blind." On RePose, whatever you want to know about a company — working conditions, hours, environment, pay — someone else has already experienced it and can guide you. It\'s an anonymous prevention tool that helps you make safe decisions about your career.\n\n'
-          'If you\'re already working, you can share your experience and help others — just as others have helped you. You can also create opportunities:\n'
-          '• If the company you work for is hiring, you can inform the community and benefit from it.\n'
-          '• If you don\'t know anyone, you can find people who speak your language in the city where you are.\n'
-          '• If you suddenly lose your job, log into RePose and instantly find new opportunities from the many available.\n\n'
-          'The community is built on mutual support, without judging employers or targeting companies. With respect, responsibility, and objectivity, RePose increases transparency in the job market and allows every user to move forward with confidence.\n\n'
-          'Talk to fellow nationals in your own language, even if you don\'t speak the local language. RePose brings people together to share experiences, information, and opportunities — building a living job network that works for everyone.';
-
-    final messages = isGreek
-        ? <(String, bool, String)>[
-            ('Αλέξης', false, 'Γεια! Είδα ότι έχεις την ελληνική σημαία, κι εγώ από Ελλάδα είμαι. Μόλις ήρθα στη χώρα και ψάχνω δουλειά στον τομέα σου. Μου είπαν για το RePose, ευτυχώς γιατί δεν μιλάω καλά τη γλώσσα. Μέσα από το RePose μπορώ να βρω και άλλους από Ελλάδα να μιλήσω και να μάθω πληροφορίες. Βλέπω ότι η εταιρεία που δουλεύεις ζητάει προσωπικό. Πώς είναι εκεί;'),
-            ('Ελένη', true, 'Γεια σου! Είναι καλή δουλειά, η ομάδα είναι φιλική και τα ωράρια σταθερά. Χαίρομαι που σε βλέπω εδώ! Μπορούμε να μιλήσουμε κι αν θέλεις, να σε φέρω σε επαφή για τη θέση. Θα σου πω και ό,τι χρειάζεσαι για να προσαρμοστείς.'),
-            ('Αλέξης', false, 'Σούπερ, ευχαριστώ πολύ!'),
-            ('Ελένη', true, 'Άλλο ένα πράγμα — αν θέλεις, μπορείς να φτιάξεις ένα βιογραφικό και να βάλεις και το όνομά μου επάνω. Έτσι, αν φέρουμε υποψήφιους σε συγκεκριμένες θέσεις στην εταιρεία, θα έχω όφελος μπόνους που δίνει η εταιρεία στους εργαζομένους.'),
-            ('Αλέξης', false, 'Πολύ καλό! Ναι φυσικά. Δηλαδή, και εγώ αν εργαστώ στην εταιρεία και βρω κάποιον, παίρνω και εγώ μπόνους;'),
-            ('Ελένη', true, 'Ναι, μα βέβαια!'),
-            ('Αλέξης', false, 'Τέλεια! Ευχαριστώ πολύ για όλες τις πληροφορίες.'),
-            ('Ελένη', true, 'Χαίρομαι! Και μιας και είσαι καινούριος εδώ, βρήκες σπίτι; Σε βολεύει η περιοχή;'),
-            ('Αλέξης', false, 'Κάπως ναι, ακόμα ψάχνω μικρά πράγματα. Η περιοχή είναι κοντά στη δουλειά, οπότε εντάξει.'),
-            ('Ελένη', true, 'Ωραία, χαίρομαι! Αν χρειαστείς κάτι άλλο για την προσαρμογή σου ή για δουλειά, στείλε μου μήνυμα όποτε θες.'),
-            ('Αλέξης', false, 'Σίγουρα, ευχαριστώ πολύ!'),
-          ]
-        : <(String, bool, String)>[
-            ('Alex', false, 'Hey! I saw you have the Greek flag — I\'m from Greece too. I just arrived in this country and I\'m looking for work in your field. Someone told me about RePose, which is great because I don\'t speak the local language well. Through RePose I can also find other Greeks to talk to and learn useful info. I can see that the company you work for is hiring. What\'s it like there?'),
-            ('Elena', true, 'Hi! It\'s a good job — the team is friendly and the hours are stable. So glad to see you here! We can chat and if you\'d like, I can connect you about the position. I\'ll also tell you everything you need to know to settle in.'),
-            ('Alex', false, 'That\'s awesome, thanks a lot!'),
-            ('Elena', true, 'One more thing — if you want, you can put together a CV and include my name on it. That way, if we bring in candidates for specific roles at the company, I\'ll earn a referral bonus that the company gives to employees.'),
-            ('Alex', false, 'Nice! Yeah of course. So if I get hired and refer someone too, I\'d get a bonus as well?'),
-            ('Elena', true, 'Yes, of course!'),
-            ('Alex', false, 'Perfect! Thanks so much for all the info.'),
-            ('Elena', true, 'Happy to help! And since you\'re new here — have you found a place to stay? Is the area working out for you?'),
-            ('Alex', false, 'Kind of, still sorting out a few things. The area is close to work, so it\'s fine.'),
-            ('Elena', true, 'Great to hear! If you ever need anything else about settling in or finding work, message me anytime.'),
-            ('Alex', false, 'Definitely, thanks so much!'),
-          ];
+    switch (locale) {
+      case 'el':
+        welcomeText =
+            'Καλώς ήρθες στο RePose!\n\n'
+            'Κανείς δεν πρέπει να πηγαίνει "στα τυφλά" σε μια δουλειά. Στο RePose, ό,τι σε απασχολεί για μια εταιρεία — συνθήκες, ωράρια, περιβάλλον, απολαβές — κάποιος άλλος το έχει ήδη ζήσει και μπορεί να σε καθοδηγήσει. Είναι ένα ανώνυμο εργαλείο πρόληψης, που σε βοηθά να παίρνεις ασφαλείς αποφάσεις για την εργασία σου.\n\n'
+            'Αν ήδη εργάζεσαι, μπορείς να μοιραστείς την εμπειρία σου και να βοηθήσεις άλλους — όπως άλλοι έχουν βοηθήσει εσένα. Μπορείς επίσης να δημιουργήσεις ευκαιρίες:\n'
+            '• Αν η εταιρεία που εργάζεσαι ζητάει προσωπικό, μπορείς να ενημερώσεις την κοινότητα και να επωφεληθείς από αυτό.\n'
+            '• Αν δεν ξέρεις κανέναν, μπορείς να βρεις κόσμο που μιλάει την ίδια γλώσσα με εσένα στην πόλη που είσαι.\n'
+            '• Αν σταματήσεις ξαφνικά τη δουλειά σου, μπες στο RePose και βρες άμεσα νέες ευκαιρίες από τις τόσες διαθέσιμες.\n\n'
+            'Η κοινότητα βασίζεται στην αμοιβαία βοήθεια, χωρίς να κρίνει εργοδότες ή να στοχοποιεί εταιρείες. Με σεβασμό, υπευθυνότητα και αντικειμενικότητα, το RePose αυξάνει τη διαφάνεια στην αγορά εργασίας και επιτρέπει σε κάθε χρήστη να κινηθεί με ασφάλεια.\n\n'
+            'Μίλα με ομοεθνείς σου στην γλώσσα σου, ακόμα και αν δεν ξέρεις την τοπική γλώσσα. Το RePose φέρνει ανθρώπους μαζί, ώστε να μοιράζεστε εμπειρίες, πληροφορίες και ευκαιρίες, δημιουργώντας ένα ζωντανό δίκτυο εργασίας που λειτουργεί για όλους.';
+        messages = [
+          ('Αλέξης', false, 'Γεια! Είδα ότι έχεις την ελληνική σημαία, κι εγώ από Ελλάδα είμαι. Μόλις ήρθα στη χώρα και ψάχνω δουλειά στον τομέα σου. Μου είπαν για το RePose, ευτυχώς γιατί δεν μιλάω καλά τη γλώσσα. Μέσα από το RePose μπορώ να βρω και άλλους από Ελλάδα να μιλήσω και να μάθω πληροφορίες. Βλέπω ότι η εταιρεία που δουλεύεις ζητάει προσωπικό. Πώς είναι εκεί;'),
+          ('Ελένη', true, 'Γεια σου! Είναι καλή δουλειά, η ομάδα είναι φιλική και τα ωράρια σταθερά. Χαίρομαι που σε βλέπω εδώ! Μπορούμε να μιλήσουμε κι αν θέλεις, να σε φέρω σε επαφή για τη θέση. Θα σου πω και ό,τι χρειάζεσαι για να προσαρμοστείς.'),
+          ('Αλέξης', false, 'Σούπερ, ευχαριστώ πολύ!'),
+          ('Ελένη', true, 'Άλλο ένα πράγμα — αν θέλεις, μπορείς να φτιάξεις ένα βιογραφικό και να βάλεις και το όνομά μου επάνω. Έτσι, αν φέρουμε υποψήφιους σε συγκεκριμένες θέσεις στην εταιρεία, θα έχω όφελος μπόνους που δίνει η εταιρεία στους εργαζομένους.'),
+          ('Αλέξης', false, 'Πολύ καλό! Ναι φυσικά. Δηλαδή, και εγώ αν εργαστώ στην εταιρεία και βρω κάποιον, παίρνω και εγώ μπόνους;'),
+          ('Ελένη', true, 'Ναι, μα βέβαια!'),
+          ('Αλέξης', false, 'Τέλεια! Ευχαριστώ πολύ για όλες τις πληροφορίες.'),
+          ('Ελένη', true, 'Χαίρομαι! Και μιας και είσαι καινούριος εδώ, βρήκες σπίτι; Σε βολεύει η περιοχή;'),
+          ('Αλέξης', false, 'Κάπως ναι, ακόμα ψάχνω μικρά πράγματα. Η περιοχή είναι κοντά στη δουλειά, οπότε εντάξει.'),
+          ('Ελένη', true, 'Ωραία, χαίρομαι! Αν χρειαστείς κάτι άλλο για την προσαρμογή σου ή για δουλειά, στείλε μου μήνυμα όποτε θες.'),
+          ('Αλέξης', false, 'Σίγουρα, ευχαριστώ πολύ!'),
+        ];
+      case 'sq':
+        welcomeText =
+            'Mirë se vini në RePose!\n\n'
+            'Askush nuk duhet të hyjë "verbërisht" në një punë. Në RePose, çdo gjë që doni të dini për një kompani — kushtet, oraret, mjedisi, paga — dikush tjetër e ka përjetuar tashmë dhe mund t\'ju udhëzojë. Është një mjet anonim parandalimi që ju ndihmon të merrni vendime të sigurta për karrierën tuaj.\n\n'
+            'Nëse tashmë punoni, mund të ndani përvojën tuaj dhe të ndihmoni të tjerët — ashtu si të tjerët ju kanë ndihmuar juve. Mund të krijoni mundësi:\n'
+            '• Nëse kompania juaj kërkon punonjës, mund ta informoni komunitetin dhe të përfitoni.\n'
+            '• Nëse nuk njihni askënd, mund të gjeni njerëz që flasin gjuhën tuaj në qytetin tuaj.\n'
+            '• Nëse humbni papritur punën, hapni RePose dhe gjeni menjëherë mundësi të reja.\n\n'
+            'Komuniteti bazohet në ndihmën reciproke, pa gjykuar punëdhënësit apo targetuar kompanitë. Me respekt, përgjegjësi dhe objektivitet, RePose rrit transparencën në tregun e punës.\n\n'
+            'Flisni me bashkëkombësit tuaj në gjuhën tuaj, edhe nëse nuk e dini gjuhën lokale. RePose i bashkon njerëzit për të ndarë përvoja, informacione dhe mundësi.';
+        messages = [
+          ('Ardit', false, 'Përshëndetje! Pashë flamurin shqiptar dhe mendova të kontaktoja. Sapo mbërrita dhe po kërkoj punë. Si është kompania ku punoni?'),
+          ('Elira', true, 'Mirë se erdhe! Kompania është e mirë, ekipi miqësor dhe oraret stabile. Mund të bisedojmë dhe nëse dëshiron, të të ndihmoj me pozicionin.'),
+          ('Ardit', false, 'Fantastike, faleminderit shumë!'),
+          ('Elira', true, 'Edhe diçka — nëse bën CV me emrin tim, kur sjellin kandidatë fitoj bonus referimi nga kompania.'),
+          ('Ardit', false, 'Shumë mirë! Edhe unë do të fitoj bonus nëse referoj dikë?'),
+          ('Elira', true, 'Po, sigurisht!'),
+          ('Ardit', false, 'Perfekte! Faleminderit shumë.'),
+        ];
+      case 'bg':
+        welcomeText =
+            'Добре дошли в RePose!\n\n'
+            'Никой не трябва да отива "на сляпо" на работа. В RePose всичко, което искате да знаете за дадена компания — условия, работно време, среда, заплащане — някой друг вече го е преживял и може да ви насочи. Това е анонимен инструмент за превенция, който ви помага да вземате безопасни решения за кариерата си.\n\n'
+            'Ако вече работите, можете да споделите опита си и да помогнете на другите — точно както другите са помогнали на вас. Можете също да създавате възможности:\n'
+            '• Ако компанията ви търси персонал, можете да информирате общността.\n'
+            '• Ако не познавате никого, можете да намерите хора, говорещи вашия език.\n'
+            '• Ако внезапно загубите работата си, влезте в RePose и намерете нови възможности.\n\n'
+            'Общността се основава на взаимопомощ, без да осъжда работодатели. С уважение и обективност, RePose увеличава прозрачността на пазара на труда.\n\n'
+            'Говорете със сънародниците си на родния си език, дори ако не знаете местния. RePose обединява хората за споделяне на опит, информация и възможности.';
+        messages = [
+          ('Александър', false, 'Здравей! Видях че си от България, и аз съм от там. Току-що пристигнах и търся работа. Как е в компанията ти?'),
+          ('Елена', true, 'Здравей! Работата е добра — екипът е приятелски и графикът стабилен. Радвам се, че те виждам тук! Мога да те свържа с позицията.'),
+          ('Александър', false, 'Страхотно, много благодаря!'),
+          ('Елена', true, 'Още нещо — ако напишеш CV с моето име, когато наемат кандидати ще получа бонус за препоръка.'),
+          ('Александър', false, 'Чудесно! И аз ли ще получа бонус ако работя там и препоръчам някого?'),
+          ('Елена', true, 'Да, разбира се!'),
+          ('Александър', false, 'Перфектно! Много благодаря за всичко.'),
+        ];
+      case 'fr':
+        welcomeText =
+            'Bienvenue sur RePose !\n\n'
+            'Personne ne devrait accepter un emploi "les yeux fermés". Sur RePose, tout ce que vous voulez savoir sur une entreprise — conditions, horaires, ambiance, salaire — quelqu\'un d\'autre l\'a déjà vécu et peut vous guider. C\'est un outil de prévention anonyme qui vous aide à prendre des décisions éclairées pour votre carrière.\n\n'
+            'Si vous travaillez déjà, vous pouvez partager votre expérience et aider les autres — tout comme les autres vous ont aidé. Vous pouvez aussi créer des opportunités :\n'
+            '• Si votre entreprise recrute, vous pouvez en informer la communauté et en bénéficier.\n'
+            '• Si vous ne connaissez personne, vous pouvez trouver des personnes qui parlent votre langue.\n'
+            '• Si vous perdez soudainement votre emploi, connectez-vous à RePose et trouvez de nouvelles opportunités.\n\n'
+            'La communauté repose sur l\'entraide, sans juger les employeurs. Avec respect et objectivité, RePose accroît la transparence du marché du travail.\n\n'
+            'Parlez à vos compatriotes dans votre langue, même si vous ne parlez pas la langue locale. RePose rassemble les gens pour partager expériences, informations et opportunités.';
+        messages = [
+          ('Alex', false, 'Bonjour ! J\'ai vu que tu travailles dans mon domaine. Je viens d\'arriver dans cette ville et je cherche un emploi. Comment est ton entreprise ?'),
+          ('Elena', true, 'Salut ! C\'est un bon travail — l\'équipe est sympa et les horaires stables. Je suis content(e) de te voir ici ! Je peux te mettre en contact pour le poste.'),
+          ('Alex', false, 'Super, merci beaucoup !'),
+          ('Elena', true, 'Une dernière chose — si tu fais un CV avec mon nom, je toucherai une prime de parrainage quand des candidats sont recrutés.'),
+          ('Alex', false, 'Excellent ! Et moi aussi j\'aurai une prime si je travaille là-bas et que je recommande quelqu\'un ?'),
+          ('Elena', true, 'Oui, bien sûr !'),
+          ('Alex', false, 'Parfait ! Merci beaucoup pour toutes ces infos.'),
+        ];
+      case 'de':
+        welcomeText =
+            'Willkommen bei RePose!\n\n'
+            'Niemand sollte "blind" eine Stelle antreten. Auf RePose hat jemand anderes bereits erlebt, was Sie über ein Unternehmen wissen möchten — Arbeitsbedingungen, Arbeitszeiten, Umfeld, Gehalt — und kann Ihnen helfen. Es ist ein anonymes Präventionswerkzeug, das Ihnen hilft, sichere Entscheidungen für Ihre Karriere zu treffen.\n\n'
+            'Wenn Sie bereits arbeiten, können Sie Ihre Erfahrungen teilen und anderen helfen — so wie andere Ihnen geholfen haben. Sie können auch Chancen schaffen:\n'
+            '• Wenn Ihr Unternehmen Personal sucht, können Sie die Community informieren und davon profitieren.\n'
+            '• Wenn Sie niemanden kennen, finden Sie Menschen, die Ihre Sprache sprechen.\n'
+            '• Wenn Sie plötzlich Ihren Job verlieren, melden Sie sich bei RePose an und finden Sie sofort neue Möglichkeiten.\n\n'
+            'Die Community basiert auf gegenseitiger Unterstützung, ohne Arbeitgeber zu beurteilen. Mit Respekt und Objektivität erhöht RePose die Transparenz auf dem Arbeitsmarkt.\n\n'
+            'Sprechen Sie mit Landsleuten in Ihrer Sprache, auch wenn Sie die Landessprache nicht beherrschen. RePose bringt Menschen zusammen, um Erfahrungen, Informationen und Möglichkeiten zu teilen.';
+        messages = [
+          ('Alex', false, 'Hallo! Ich habe gesehen, dass du in meinem Bereich arbeitest. Ich bin gerade erst angekommen und suche eine Stelle. Wie ist es bei deinem Unternehmen?'),
+          ('Elena', true, 'Hi! Es ist eine gute Arbeit — das Team ist freundlich und die Arbeitszeiten sind stabil. Schön, dich hier zu sehen! Ich kann dich wegen der Stelle in Kontakt bringen.'),
+          ('Alex', false, 'Toll, vielen Dank!'),
+          ('Elena', true, 'Noch etwas — wenn du einen Lebenslauf mit meinem Namen einreichst, bekomme ich eine Empfehlungsprämie vom Unternehmen.'),
+          ('Alex', false, 'Super! Bekomme ich auch eine Prämie, wenn ich dort arbeite und jemanden empfehle?'),
+          ('Elena', true, 'Ja, natürlich!'),
+          ('Alex', false, 'Perfekt! Vielen Dank für alle Informationen.'),
+        ];
+      case 'it':
+        welcomeText =
+            'Benvenuto su RePose!\n\n'
+            'Nessuno dovrebbe accettare un lavoro "alla cieca". Su RePose, tutto ciò che vuoi sapere su un\'azienda — condizioni, orari, ambiente, stipendio — qualcun altro lo ha già vissuto e può guidarti. È uno strumento anonimo di prevenzione che ti aiuta a prendere decisioni sicure per la tua carriera.\n\n'
+            'Se lavori già, puoi condividere la tua esperienza e aiutare gli altri — proprio come gli altri hanno aiutato te. Puoi anche creare opportunità:\n'
+            '• Se la tua azienda cerca personale, puoi informare la comunità e trarne vantaggio.\n'
+            '• Se non conosci nessuno, puoi trovare persone che parlano la tua lingua.\n'
+            '• Se perdi improvvisamente il lavoro, accedi a RePose e trova subito nuove opportunità.\n\n'
+            'La comunità si basa sul supporto reciproco, senza giudicare i datori di lavoro. Con rispetto e obiettività, RePose aumenta la trasparenza nel mercato del lavoro.\n\n'
+            'Parla con tuoi connazionali nella tua lingua, anche se non parli la lingua locale. RePose unisce le persone per condividere esperienze, informazioni e opportunità.';
+        messages = [
+          ('Alex', false, 'Ciao! Ho visto che lavori nel mio settore. Sono appena arrivato in questa città e sto cercando lavoro. Com\'è la tua azienda?'),
+          ('Elena', true, 'Ciao! È un buon lavoro — il team è amichevole e gli orari sono stabili. Sono felice di vederti qui! Posso metterti in contatto per la posizione.'),
+          ('Alex', false, 'Fantastico, grazie mille!'),
+          ('Elena', true, 'Un\'altra cosa — se fai un CV con il mio nome, riceverò un bonus di referral quando assumono candidati.'),
+          ('Alex', false, 'Ottimo! Anche io riceverei un bonus se lavoro lì e segnalo qualcuno?'),
+          ('Elena', true, 'Sì, certo!'),
+          ('Alex', false, 'Perfetto! Grazie mille per tutte le informazioni.'),
+        ];
+      case 'pt':
+        welcomeText =
+            'Bem-vindo ao RePose!\n\n'
+            'Ninguém deve aceitar um emprego "às cegas". No RePose, tudo o que você quer saber sobre uma empresa — condições, horários, ambiente, salário — alguém já viveu e pode orientá-lo. É uma ferramenta anônima de prevenção que ajuda a tomar decisões seguras para sua carreira.\n\n'
+            'Se você já trabalha, pode compartilhar sua experiência e ajudar outros — assim como outros te ajudaram. Você também pode criar oportunidades:\n'
+            '• Se sua empresa está contratando, pode informar a comunidade e se beneficiar disso.\n'
+            '• Se não conhece ninguém, pode encontrar pessoas que falam o seu idioma.\n'
+            '• Se perder o emprego repentinamente, entre no RePose e encontre novas oportunidades.\n\n'
+            'A comunidade baseia-se na ajuda mútua, sem julgar empregadores. Com respeito e objetividade, o RePose aumenta a transparência no mercado de trabalho.\n\n'
+            'Fale com compatriotas no seu idioma, mesmo que não conheça o idioma local. O RePose une pessoas para compartilhar experiências, informações e oportunidades.';
+        messages = [
+          ('Alex', false, 'Olá! Vi que você trabalha na minha área. Acabei de chegar e estou procurando emprego. Como é na sua empresa?'),
+          ('Elena', true, 'Oi! É um bom trabalho — a equipe é amigável e os horários são estáveis. Fico feliz de te ver aqui! Posso te conectar para a vaga.'),
+          ('Alex', false, 'Ótimo, muito obrigado!'),
+          ('Elena', true, 'Mais uma coisa — se fizer um currículo com meu nome, recebo um bônus de indicação quando contratam candidatos.'),
+          ('Alex', false, 'Legal! E eu também ganho bônus se trabalhar lá e indicar alguém?'),
+          ('Elena', true, 'Sim, claro!'),
+          ('Alex', false, 'Perfeito! Muito obrigado por todas as informações.'),
+        ];
+      case 'ro':
+        welcomeText =
+            'Bine ați venit la RePose!\n\n'
+            'Nimeni nu ar trebui să accepte un job "orb". Pe RePose, tot ce doriți să știți despre o companie — condiții, program, mediu, salariu — altcineva a trăit deja și vă poate ghida. Este un instrument anonim de prevenție care vă ajută să luați decizii sigure pentru cariera dvs.\n\n'
+            'Dacă lucrați deja, puteți împărtăși experiența și ajuta alții — la fel cum alții v-au ajutat pe dvs. Puteți crea și oportunități:\n'
+            '• Dacă firma dvs. caută personal, puteți informa comunitatea.\n'
+            '• Dacă nu cunoașteți pe nimeni, puteți găsi oameni care vorbesc limba dvs.\n'
+            '• Dacă vă pierdeți brusc locul de muncă, intrați pe RePose și găsiți noi oportunități.\n\n'
+            'Comunitatea se bazează pe ajutor reciproc, fără a judeca angajatorii. Cu respect și obiectivitate, RePose crește transparența pe piața muncii.\n\n'
+            'Vorbiți cu compatrioți în limba dvs., chiar dacă nu cunoașteți limba locală. RePose unește oamenii pentru a împărtăși experiențe, informații și oportunități.';
+        messages = [
+          ('Alexandru', false, 'Salut! Am văzut că lucrezi în domeniul meu. Tocmai am ajuns și caut un loc de muncă. Cum este la firma ta?'),
+          ('Elena', true, 'Bună! Este o muncă bună — echipa e prietenoasă și programul stabil. Mă bucur să te văd aici! Te pot pune în legătură pentru postul disponibil.'),
+          ('Alexandru', false, 'Super, mulțumesc mult!'),
+          ('Elena', true, 'Un lucru în plus — dacă faci un CV cu numele meu, voi primi un bonus de recomandare când angajează candidați.'),
+          ('Alexandru', false, 'Grozav! Și eu primesc bonus dacă lucrez acolo și recomand pe cineva?'),
+          ('Elena', true, 'Da, desigur!'),
+          ('Alexandru', false, 'Perfect! Mulțumesc mult pentru toate informațiile.'),
+        ];
+      case 'ru':
+        welcomeText =
+            'Добро пожаловать в RePose!\n\n'
+            'Никто не должен соглашаться на работу "вслепую". В RePose всё, что вы хотите знать о компании — условия, график, обстановка, зарплата — кто-то уже пережил это и может вас направить. Это анонимный инструмент, помогающий принимать взвешенные решения для карьеры.\n\n'
+            'Если вы уже работаете, вы можете поделиться опытом и помочь другим — так же, как другие помогли вам. Вы также можете создавать возможности:\n'
+            '• Если ваша компания ищет сотрудников, можно сообщить об этом сообществу.\n'
+            '• Если вы никого не знаете, можно найти людей, говорящих на вашем языке.\n'
+            '• Если вы внезапно потеряете работу, зайдите в RePose и сразу найдите новые возможности.\n\n'
+            'Сообщество основано на взаимопомощи, без осуждения работодателей. С уважением и объективностью RePose повышает прозрачность на рынке труда.\n\n'
+            'Общайтесь с соотечественниками на родном языке, даже если вы не знаете местного. RePose объединяет людей для обмена опытом, информацией и возможностями.';
+        messages = [
+          ('Александр', false, 'Привет! Вижу, ты работаешь в моей сфере. Я только что приехал и ищу работу. Как у вас в компании?'),
+          ('Елена', true, 'Привет! Работа хорошая — команда дружелюбная, график стабильный. Рада видеть тебя здесь! Могу помочь с вакансией.'),
+          ('Александр', false, 'Отлично, большое спасибо!'),
+          ('Елена', true, 'Ещё момент — если напишешь резюме с моим именем, я получу реферальный бонус от компании.'),
+          ('Александр', false, 'Здорово! А я тоже получу бонус, если буду работать там и кого-то порекомендую?'),
+          ('Елена', true, 'Да, конечно!'),
+          ('Александр', false, 'Отлично! Большое спасибо за всю информацию.'),
+        ];
+      case 'es':
+        welcomeText =
+            '¡Bienvenido a RePose!\n\n'
+            'Nadie debería aceptar un trabajo "a ciegas". En RePose, todo lo que quieras saber sobre una empresa — condiciones, horarios, ambiente, salario — alguien ya lo ha vivido y puede orientarte. Es una herramienta anónima de prevención que te ayuda a tomar decisiones seguras para tu carrera.\n\n'
+            'Si ya trabajas, puedes compartir tu experiencia y ayudar a otros — al igual que otros te han ayudado. También puedes crear oportunidades:\n'
+            '• Si tu empresa busca personal, puedes informar a la comunidad y beneficiarte de ello.\n'
+            '• Si no conoces a nadie, puedes encontrar personas que hablen tu idioma.\n'
+            '• Si pierdes repentinamente tu trabajo, entra en RePose y encuentra nuevas oportunidades.\n\n'
+            'La comunidad se basa en la ayuda mutua, sin juzgar a los empleadores. Con respeto y objetividad, RePose aumenta la transparencia en el mercado laboral.\n\n'
+            'Habla con compatriotas en tu idioma, aunque no conozcas el idioma local. RePose une a las personas para compartir experiencias, información y oportunidades.';
+        messages = [
+          ('Alejandro', false, '¡Hola! Vi que trabajas en mi sector. Acabo de llegar y estoy buscando empleo. ¿Cómo es tu empresa?'),
+          ('Elena', true, '¡Hola! Es un buen trabajo — el equipo es amable y los horarios estables. ¡Me alegra verte aquí! Puedo conectarte para el puesto.'),
+          ('Alejandro', false, '¡Genial, muchas gracias!'),
+          ('Elena', true, 'Una cosa más — si haces un CV con mi nombre, recibiré una bonificación por recomendación cuando contraten candidatos.'),
+          ('Alejandro', false, '¡Estupendo! ¿Yo también recibiré un bono si trabajo allí y recomiendo a alguien?'),
+          ('Elena', true, '¡Sí, por supuesto!'),
+          ('Alejandro', false, '¡Perfecto! Muchas gracias por toda la información.'),
+        ];
+      case 'tr':
+        welcomeText =
+            'RePose\'a Hoş Geldiniz!\n\n'
+            'Kimse bir işe "kör" gitmemelidir. RePose\'da bir şirket hakkında bilmek istediğiniz her şey — koşullar, saatler, ortam, maaş — başka biri zaten yaşadı ve size rehberlik edebilir. Bu, kariyeriniz için güvenli kararlar almanıza yardımcı olan anonim bir önleme aracıdır.\n\n'
+            'Halihazırda çalışıyorsanız, deneyiminizi paylaşabilir ve başkalarına yardım edebilirsiniz — tıpkı başkalarının size yardım ettiği gibi. Aynı zamanda fırsatlar yaratabilirsiniz:\n'
+            '• Şirketiniz personel arıyorsa topluluğu bilgilendirebilir ve bundan faydalanabilirsiniz.\n'
+            '• Kimseyi tanımıyorsanız bulunduğunuz şehirde kendi dilinizi konuşan insanlar bulabilirsiniz.\n'
+            '• İşinizi aniden kaybederseniz RePose\'a girin ve anında yeni fırsatlar bulun.\n\n'
+            'Topluluk, işverenleri yargılamadan karşılıklı yardıma dayanmaktadır. Saygı ve tarafsızlıkla RePose, iş piyasasında şeffaflığı artırır.\n\n'
+            'Yerel dili bilmeseniz bile hem şehrinizdeki hem de ülkenizdeki insanlarla kendi dilinizde konuşun. RePose, insanları deneyim, bilgi ve fırsatları paylaşmak için bir araya getirir.';
+        messages = [
+          ('Ali', false, 'Merhaba! Benim alanımda çalıştığını gördüm. Yeni geldim ve iş arıyorum. Şirketin nasıl?'),
+          ('Ayşe', true, 'Merhaba! İyi bir iş — ekip dostane ve saatler istikrarlı. Seni burada görmek güzel! Pozisyon için seni bağlantıya geçirebilirim.'),
+          ('Ali', false, 'Harika, çok teşekkürler!'),
+          ('Ayşe', true, 'Bir şey daha — adımla CV yaparsan, aday alındığında şirketten tavsiye bonusu alırım.'),
+          ('Ali', false, 'Süper! Ben de orada çalışıp birini tavsiye edersem bonus alır mıyım?'),
+          ('Ayşe', true, 'Evet, tabii ki!'),
+          ('Ali', false, 'Mükemmel! Tüm bilgiler için çok teşekkürler.'),
+        ];
+      case 'ar':
+        welcomeText =
+            'مرحباً بك في RePose!\n\n'
+            'لا ينبغي لأحد أن يقبل وظيفة "بشكل أعمى". في RePose، كل ما تريد معرفته عن شركة ما — ظروف العمل، المواعيد، البيئة، الراتب — شخص آخر عاشه بالفعل ويمكنه إرشادك. إنها أداة وقاية مجهولة تساعدك على اتخاذ قرارات آمنة لمسيرتك المهنية.\n\n'
+            'إذا كنت تعمل بالفعل، يمكنك مشاركة تجربتك ومساعدة الآخرين — كما ساعدك الآخرون. يمكنك أيضاً إنشاء الفرص:\n'
+            '• إذا كانت شركتك تبحث عن موظفين، يمكنك إعلام المجتمع والاستفادة من ذلك.\n'
+            '• إذا كنت لا تعرف أحداً، يمكنك إيجاد أشخاص يتحدثون لغتك في مدينتك.\n'
+            '• إذا فقدت وظيفتك فجأة، ادخل إلى RePose وابحث فوراً عن فرص جديدة.\n\n'
+            'يعتمد المجتمع على المساعدة المتبادلة دون الحكم على أصحاب العمل. باحترام وموضوعية، يزيد RePose من الشفافية في سوق العمل.\n\n'
+            'تحدث مع مواطنيك بلغتك حتى لو لم تتقن اللغة المحلية. يجمع RePose الناس لتبادل الخبرات والمعلومات والفرص.';
+        messages = [
+          ('علي', false, 'مرحباً! رأيت أنك تعمل في مجالي. لقد وصلت للتو وأبحث عن عمل. كيف حال شركتك؟'),
+          ('ليلى', true, 'مرحباً! إنه عمل جيد — الفريق ودود والمواعيد مستقرة. سعيدة برؤيتك هنا! يمكنني ربطك بالوظيفة المتاحة.'),
+          ('علي', false, 'رائع، شكراً جزيلاً!'),
+          ('ليلى', true, 'شيء آخر — إذا كتبت CV باسمي، سأحصل على مكافأة إحالة من الشركة عند توظيف المرشحين.'),
+          ('علي', false, 'ممتاز! وهل سأحصل أنا أيضاً على مكافأة إذا عملت هناك وأحلت شخصاً ما؟'),
+          ('ليلى', true, 'نعم، بالطبع!'),
+          ('علي', false, 'مثالي! شكراً جزيلاً على كل المعلومات.'),
+        ];
+      default:
+        welcomeText =
+            'Welcome to RePose!\n\n'
+            'No one should go into a job "blind." On RePose, whatever you want to know about a company — working conditions, hours, environment, pay — someone else has already experienced it and can guide you. It\'s an anonymous prevention tool that helps you make safe decisions about your career.\n\n'
+            'If you\'re already working, you can share your experience and help others — just as others have helped you. You can also create opportunities:\n'
+            '• If the company you work for is hiring, you can inform the community and benefit from it.\n'
+            '• If you don\'t know anyone, you can find people who speak your language in the city where you are.\n'
+            '• If you suddenly lose your job, log into RePose and instantly find new opportunities from the many available.\n\n'
+            'The community is built on mutual support, without judging employers or targeting companies. With respect, responsibility, and objectivity, RePose increases transparency in the job market and allows every user to move forward with confidence.\n\n'
+            'Talk to fellow nationals in your own language, even if you don\'t speak the local language. RePose brings people together to share experiences, information, and opportunities — building a living job network that works for everyone.';
+        messages = [
+          ('Alex', false, 'Hey! I saw you work in my field. I just arrived and I\'m looking for work. What\'s the company like?'),
+          ('Elena', true, 'Hi! It\'s a good job — the team is friendly and the hours are stable. So glad to see you here! I can connect you about the position.'),
+          ('Alex', false, 'That\'s awesome, thanks a lot!'),
+          ('Elena', true, 'One more thing — if you put together a CV with my name on it, I\'ll earn a referral bonus from the company.'),
+          ('Alex', false, 'Nice! Would I also get a bonus if I work there and refer someone?'),
+          ('Elena', true, 'Yes, of course!'),
+          ('Alex', false, 'Perfect! Thanks so much for all the info.'),
+        ];
+    }
 
     showDialog(
       context: context,
@@ -341,6 +550,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).languageCode;
 
     final authRepo = AuthRepo();
     final user = FirebaseAuth.instance.currentUser;
@@ -375,10 +585,24 @@ class ProfileScreen extends StatelessWidget {
 
         final email = (data?['email'] ?? user.email ?? '').toString();
         final nickname = (data?['nickname'] ?? '').toString();
+        final fullName = (data?['fullName'] ?? '').toString();
         final age = (data?['age'] ?? '').toString();
         final job = (data?['job'] ?? '').toString();
         final country = (data?['country'] ?? '').toString();
+        final residence = (data?['residence'] ?? '').toString();
         final avatar = (data?['avatar'] ?? '').toString();
+        final isBusinessOwner = data?['isBusinessOwner'] == true;
+
+        final createdAtTs = data?['createdAt'];
+        String memberSinceText = '';
+        if (createdAtTs is Timestamp) {
+          final dt = createdAtTs.toDate();
+          final months = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+          ];
+          memberSinceText = '${months[dt.month - 1]} ${dt.year}';
+        }
 
         Widget avatarWidget() {
           if (avatar.startsWith('assets/')) {
@@ -452,15 +676,39 @@ class ProfileScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    nickname.isEmpty ? l10n.userGeneric : nickname,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 18,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          nickname.isEmpty ? l10n.userGeneric : nickname,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 18,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (isBusinessOwner) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFB300),
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: const Text(
+                                            '👑 Ιδιοκτήτης',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                   const SizedBox(height: 8),
                                   ClipRRect(
@@ -484,19 +732,6 @@ class ProfileScreen extends StatelessWidget {
                           ],
                         ),
 
-                        Positioned(
-                          top: -6,
-                          right: -6,
-                          child: IconButton(
-                            icon: const Icon(Icons.settings, color: Colors.white, size: _iconSize),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                              );
-                            },
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -546,7 +781,7 @@ class ProfileScreen extends StatelessWidget {
                                         color: Colors.white, size: 20),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Timer αγγελίας',
+                                      l10n.jobTimerTitle,
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w900,
@@ -586,7 +821,7 @@ class ProfileScreen extends StatelessWidget {
                                           color: Colors.white70, size: 16),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Επόμενη ανανέωση σε ',
+                                        '${l10n.jobTimerRefresh} ',
                                         style: TextStyle(
                                           color: Colors.white.withValues(alpha: 0.75),
                                           fontSize: 13,
@@ -605,7 +840,7 @@ class ProfileScreen extends StatelessWidget {
                                 ] else ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Timer απενεργοποιημένος',
+                                    l10n.jobTimerDisabled,
                                     style: TextStyle(
                                       color: Colors.white.withValues(alpha: 0.55),
                                       fontSize: 13,
@@ -630,12 +865,20 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         rowField(l10n.email, email),
                         rowField(l10n.nickname, nickname),
+                        if (fullName.isNotEmpty)
+                          rowField(l10n.fullName, fullName),
                         rowField(l10n.age, age),
-                        rowField(l10n.jobs, job),
-                        rowField(l10n.country, country),
+                        rowField(l10n.job, LocaleUtils.job(job, locale)),
+                        rowField(l10n.country, LocaleUtils.country(country, locale)),
+                        if (residence.isNotEmpty)
+                          rowField(l10n.filterResidence, LocaleUtils.country(residence, locale)),
                         if (workLine.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           rowField(l10n.work, workLine),
+                        ],
+                        if (memberSinceText.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          rowField(l10n.memberSince, memberSinceText),
                         ]
                       ],
                     ),

@@ -99,6 +99,7 @@ class AppLocalizationsSq extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Hapur për punë';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Hapur për mundësi';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsSq extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'I ri në treg';
 
+  @override
   String get ctaOpenToOpportunities => 'Hapur për mundësi';
 
   @override
@@ -685,6 +687,12 @@ class AppLocalizationsSq extends AppLocalizations {
   String get workModeOnsite => 'Në vend';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Rinovohet në';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsSq extends AppLocalizations {
   @override
   String get reportReasonOther => 'Tjetër';
 
+
+  @override
+  String get memberSince => 'Anëtar që nga';
+
+  @override
+  String get fullName => 'Emri i Plotë';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Pronar Biznesi';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Profili juaj është shënuar si pronar biznesi.';
 }

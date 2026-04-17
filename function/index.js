@@ -592,14 +592,50 @@ exports.onNewUser = onDocumentCreated(
     const nickname = (userData.nickname || "").toString().trim() || "User";
 
     // ── 1) Push notification ──────────────────────────────────
+    const pushLocale = (userData.prefs?.locale || "en").toString().trim().toLowerCase();
+
+    const welcomePushTitles = {
+      el: `👋 Καλώς ήρθες στο RePose, ${nickname}!`,
+      en: `👋 Welcome to RePose, ${nickname}!`,
+      sq: `👋 Mirë se erdhe në RePose, ${nickname}!`,
+      ar: `👋 مرحباً بك في RePose, ${nickname}!`,
+      bg: `👋 Добре дошъл в RePose, ${nickname}!`,
+      de: `👋 Willkommen bei RePose, ${nickname}!`,
+      fr: `👋 Bienvenue sur RePose, ${nickname}!`,
+      it: `👋 Benvenuto su RePose, ${nickname}!`,
+      ro: `👋 Bine ai venit pe RePose, ${nickname}!`,
+      ru: `👋 Добро пожаловать в RePose, ${nickname}!`,
+      es: `👋 ¡Bienvenido a RePose, ${nickname}!`,
+      tr: `👋 RePose'a Hoş Geldin, ${nickname}!`,
+      pt: `👋 Bem-vindo ao RePose, ${nickname}!`,
+      uk: `👋 Ласкаво просимо до RePose, ${nickname}!`,
+    };
+
+    const welcomePushBodies = {
+      el: "Η εγγραφή σου ολοκληρώθηκε! Τώρα μπορείς αμέσως να συνδεθείς με άλλους χρήστες — να ρωτήσεις για δουλειά, να βρεις άτομα ή να ξεκινήσεις μια συνομιλία χωρίς κανένα αίτημα φιλίας.",
+      en: "Registration complete! You can now connect with other users — ask about jobs, find people, or start a conversation without any friend request.",
+      sq: "Regjistrimi u krye! Tani mund të lidhesh me përdorues të tjerë — pyet për punë, gjej njerëz ose fillo një bisedë pa asnjë kërkesë miqësie.",
+      ar: "اكتمل التسجيل! يمكنك الآن التواصل مع مستخدمين آخرين — اسأل عن العمل، ابحث عن أشخاص أو ابدأ محادثة بدون أي طلب صداقة.",
+      bg: "Регистрацията е завършена! Вече можеш да се свържеш с други потребители — питай за работа, намирай хора или започни разговор без покана за приятелство.",
+      de: "Registrierung abgeschlossen! Du kannst dich jetzt mit anderen Nutzern verbinden — frag nach Jobs, finde Menschen oder starte ein Gespräch ohne Freundschaftsanfrage.",
+      fr: "Inscription terminée! Tu peux maintenant te connecter avec d'autres utilisateurs — pose des questions sur les emplois, trouve des personnes ou commence une conversation sans demande d'ami.",
+      it: "Registrazione completata! Ora puoi connetterti con altri utenti — chiedi di lavoro, trova persone o inizia una conversazione senza richieste di amicizia.",
+      ro: "Înregistrare completă! Acum poți să te conectezi cu alți utilizatori — întreabă despre locuri de muncă, găsește oameni sau începe o conversație fără cerere de prietenie.",
+      ru: "Регистрация завершена! Теперь ты можешь общаться с другими пользователями — спрашивай о работе, находи людей или начинай разговор без запроса в друзья.",
+      es: "¡Registro completado! Ahora puedes conectarte con otros usuarios — pregunta sobre empleos, encuentra personas o inicia una conversación sin solicitud de amistad.",
+      tr: "Kayıt tamamlandı! Artık diğer kullanıcılarla bağlantı kurabilirsin — iş hakkında sor, insan bul veya arkadaşlık isteği olmadan sohbet başlat.",
+      pt: "Registo concluído! Agora podes conectar-te com outros utilizadores — pergunta sobre empregos, encontra pessoas ou inicia uma conversa sem pedido de amizade.",
+      uk: "Реєстрація завершена! Тепер ти можеш спілкуватися з іншими користувачами — запитуй про роботу, знаходь людей або починай розмову без запиту в друзі.",
+    };
+
     const token = userData.fcmToken;
     if (token && typeof token === "string" && token.length >= 10) {
       try {
         await admin.messaging().send({
           token,
           notification: {
-            title: `👋 Καλώς ήρθες στο RePose, ${nickname}!`,
-            body: "Η εγγραφή σου ολοκληρώθηκε! Τώρα μπορείς αμέσως να συνδεθείς με άλλους χρήστες — να ρωτήσεις για δουλειά, να βρεις άτομα ή να ξεκινήσεις μια συνομιλία χωρίς κανένα αίτημα φιλίας. Απλά μπες στα profiles και στείλε μήνυμα!",
+            title: welcomePushTitles[pushLocale] || welcomePushTitles["en"],
+            body: welcomePushBodies[pushLocale] || welcomePushBodies["en"],
           },
           data: {
             type: "welcome",
@@ -626,13 +662,110 @@ exports.onNewUser = onDocumentCreated(
       const ids = [SYSTEM_BOT_UID, userId].sort();
       const chatId = `${ids[0]}_${ids[1]}`;
 
-      const welcomeText =
-        "👋 Καλώς ήρθες στο RePose!\n\n" +
-        "Είμαι ο βοηθός της κοινότητας. Εδώ μπορείς να βρεις:\n" +
-        "• Άτομα που μιλούν τη γλώσσα σου\n" +
-        "• Πληροφορίες για δουλειές και εταιρείες\n" +
-        "• Αγγελίες εργασίας (Jobs)\n\n" +
-        "Πήγαινε στην Αρχική για να δεις χρήστες, ή στις Αγγελίες για ευκαιρίες εργασίας. Καλή επιτυχία! 🚀";
+      const locale = (userData.prefs?.locale || "en").toString().trim().toLowerCase();
+
+      const welcomeTexts = {
+        el:
+          "👋 Καλώς ήρθες στο RePose!\n\n" +
+          "Είμαι ο βοηθός της κοινότητας. Εδώ μπορείς να βρεις:\n" +
+          "• Άτομα που μιλούν τη γλώσσα σου\n" +
+          "• Πληροφορίες για δουλειές και εταιρείες\n" +
+          "• Αγγελίες εργασίας (Jobs)\n\n" +
+          "Πήγαινε στην Αρχική για να δεις χρήστες, ή στις Αγγελίες για ευκαιρίες εργασίας. Καλή επιτυχία! 🚀",
+        en:
+          "👋 Welcome to RePose!\n\n" +
+          "I'm the community assistant. Here you can find:\n" +
+          "• People who speak your language\n" +
+          "• Information about jobs and companies\n" +
+          "• Job listings\n\n" +
+          "Go to Home to browse users, or to Jobs for work opportunities. Good luck! 🚀",
+        sq:
+          "👋 Mirë se erdhe në RePose!\n\n" +
+          "Jam asistenti i komunitetit. Këtu mund të gjesh:\n" +
+          "• Njerëz që flasin gjuhën tënde\n" +
+          "• Informacion rreth punëve dhe kompanive\n" +
+          "• Njoftimet e punës\n\n" +
+          "Shko te Kryefaqja për të parë përdoruesit, ose te Punët për mundësi pune. Suksese! 🚀",
+        ar:
+          "👋 مرحباً بك في RePose!\n\n" +
+          "أنا مساعد المجتمع. يمكنك هنا العثور على:\n" +
+          "• أشخاص يتحدثون لغتك\n" +
+          "• معلومات عن الوظائف والشركات\n" +
+          "• إعلانات التوظيف\n\n" +
+          "اذهب إلى الصفحة الرئيسية لتصفح المستخدمين، أو إلى الوظائف للحصول على فرص عمل. حظاً موفقاً! 🚀",
+        bg:
+          "👋 Добре дошъл в RePose!\n\n" +
+          "Аз съм асистентът на общността. Тук можеш да намериш:\n" +
+          "• Хора, говорещи твоя език\n" +
+          "• Информация за работни места и компании\n" +
+          "• Обяви за работа\n\n" +
+          "Отиди в Начало, за да видиш потребители, или в Обяви за работни възможности. Успех! 🚀",
+        de:
+          "👋 Willkommen bei RePose!\n\n" +
+          "Ich bin der Community-Assistent. Hier kannst du finden:\n" +
+          "• Menschen, die deine Sprache sprechen\n" +
+          "• Informationen über Jobs und Unternehmen\n" +
+          "• Stellenanzeigen\n\n" +
+          "Gehe zur Startseite, um Nutzer zu sehen, oder zu Jobs für Arbeitsmöglichkeiten. Viel Erfolg! 🚀",
+        fr:
+          "👋 Bienvenue sur RePose!\n\n" +
+          "Je suis l'assistant de la communauté. Ici tu peux trouver:\n" +
+          "• Des personnes qui parlent ta langue\n" +
+          "• Des informations sur les emplois et les entreprises\n" +
+          "• Des offres d'emploi\n\n" +
+          "Va sur Accueil pour voir les utilisateurs, ou sur Emplois pour des opportunités de travail. Bonne chance! 🚀",
+        it:
+          "👋 Benvenuto su RePose!\n\n" +
+          "Sono l'assistente della comunità. Qui puoi trovare:\n" +
+          "• Persone che parlano la tua lingua\n" +
+          "• Informazioni su lavori e aziende\n" +
+          "• Annunci di lavoro\n\n" +
+          "Vai a Home per vedere gli utenti, o a Lavori per opportunità di lavoro. Buona fortuna! 🚀",
+        ro:
+          "👋 Bine ai venit pe RePose!\n\n" +
+          "Sunt asistentul comunității. Aici poți găsi:\n" +
+          "• Persoane care vorbesc limba ta\n" +
+          "• Informații despre locuri de muncă și companii\n" +
+          "• Anunțuri de angajare\n\n" +
+          "Mergi la Acasă pentru a vedea utilizatorii, sau la Locuri de muncă pentru oportunități. Succes! 🚀",
+        ru:
+          "👋 Добро пожаловать в RePose!\n\n" +
+          "Я помощник сообщества. Здесь ты можешь найти:\n" +
+          "• Людей, говорящих на твоём языке\n" +
+          "• Информацию о работе и компаниях\n" +
+          "• Объявления о вакансиях\n\n" +
+          "Перейди на Главную, чтобы увидеть пользователей, или в Вакансии для поиска работы. Удачи! 🚀",
+        es:
+          "👋 ¡Bienvenido a RePose!\n\n" +
+          "Soy el asistente de la comunidad. Aquí puedes encontrar:\n" +
+          "• Personas que hablan tu idioma\n" +
+          "• Información sobre trabajos y empresas\n" +
+          "• Ofertas de empleo\n\n" +
+          "Ve a Inicio para ver usuarios, o a Empleos para oportunidades de trabajo. ¡Buena suerte! 🚀",
+        tr:
+          "👋 RePose'a Hoş Geldin!\n\n" +
+          "Ben topluluk asistanıyım. Burada şunları bulabilirsin:\n" +
+          "• Senin dilini konuşan insanlar\n" +
+          "• İş ve şirketler hakkında bilgiler\n" +
+          "• İş ilanları\n\n" +
+          "Kullanıcıları görmek için Ana Sayfaya, iş fırsatları için İşler'e git. İyi şanslar! 🚀",
+        pt:
+          "👋 Bem-vindo ao RePose!\n\n" +
+          "Sou o assistente da comunidade. Aqui podes encontrar:\n" +
+          "• Pessoas que falam a tua língua\n" +
+          "• Informações sobre empregos e empresas\n" +
+          "• Anúncios de emprego\n\n" +
+          "Vai para Início para ver utilizadores, ou para Empregos para oportunidades de trabalho. Boa sorte! 🚀",
+        uk:
+          "👋 Ласкаво просимо до RePose!\n\n" +
+          "Я помічник спільноти. Тут ти можеш знайти:\n" +
+          "• Людей, які розмовляють твоєю мовою\n" +
+          "• Інформацію про роботу та компанії\n" +
+          "• Оголошення про вакансії\n\n" +
+          "Перейди на Головну, щоб побачити користувачів, або до Вакансій для можливостей роботи. Удачі! 🚀",
+      };
+
+      const welcomeText = welcomeTexts[locale] || welcomeTexts["en"];
 
       const now = admin.firestore.Timestamp.now();
 

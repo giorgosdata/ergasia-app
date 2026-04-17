@@ -99,6 +99,7 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Deschis la oportunități';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Deschis la oportunități';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Nou pe piață';
 
+  @override
   String get ctaOpenToOpportunities => 'Disponibil pentru oportunități';
 
   @override
@@ -686,6 +688,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get workModeOnsite => 'La fața locului';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Se reînnoiește în';
 
 
@@ -764,4 +772,16 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get reportReasonOther => 'Altele';
 
+
+  @override
+  String get memberSince => 'Membru din';
+
+  @override
+  String get fullName => 'Nume Complet';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Proprietar de Afaceri';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Profilul tău este marcat ca proprietar de afaceri.';
 }

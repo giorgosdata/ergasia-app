@@ -9,6 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
+import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/app/theme.dart';
 
@@ -715,7 +716,10 @@ class _MapScreenState extends State<MapScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           border: Border.all(
-                                            color: Colors.black12,
+                                            color: n.jobPostDoc != null
+                                                ? AppColors.statusHiringFg.withOpacity(0.45)
+                                                : Colors.black12,
+                                            width: n.jobPostDoc != null ? 1.5 : 1.0,
                                           ),
                                           borderRadius: BorderRadius.circular(
                                             14,
@@ -795,6 +799,53 @@ class _MapScreenState extends State<MapScreen> {
                                                 n.statusLine,
                                               ),
                                             ],
+                                            if (n.jobPostDoc != null) ...[
+                                              const SizedBox(height: 6),
+                                              GestureDetector(
+                                                onTap: () {
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) => JobPostDetailsScreen(
+                                                        doc: n.jobPostDoc!,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.statusHiringBg,
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    border: Border.all(
+                                                      color: AppColors.statusHiringFg.withOpacity(0.30),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.work_outline,
+                                                        size: 11,
+                                                        color: AppColors.statusHiringFg,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        _t(context, '📋 Δες αγγελία', '📋 View post'),
+                                                        style: TextStyle(
+                                                          fontSize: 10,
+                                                          fontWeight: FontWeight.w800,
+                                                          color: AppColors.statusHiringFg,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -825,6 +876,21 @@ class _MapScreenState extends State<MapScreen> {
   }) async {
     // ignore: unused_local_variable
     final _ = refreshTick;
+
+    // Φέρνουμε ενεργές αγγελίες για να δείξουμε badge στον χάρτη
+    final jobPostsSnap = await FirebaseFirestore.instance
+        .collection('job_posts')
+        .where('isActive', isEqualTo: true)
+        .limit(500)
+        .get();
+
+    final Map<String, QueryDocumentSnapshot<Map<String, dynamic>>> uidToJobPost = {};
+    for (final jp in jobPostsSnap.docs) {
+      final createdBy = (jp.data()['createdBy'] ?? '').toString();
+      if (createdBy.isNotEmpty && !uidToJobPost.containsKey(createdBy)) {
+        uidToJobPost[createdBy] = jp;
+      }
+    }
 
     final Set<Marker> markers = {};
     final List<_NearbyUser> nearby = [];
@@ -947,6 +1013,7 @@ class _MapScreenState extends State<MapScreen> {
           online: online,
           lastSeenText: lastSeenText,
           locUpdatedText: locUpdatedText,
+          jobPostDoc: uidToJobPost[d.id],
         ),
       );
     }
@@ -973,6 +1040,9 @@ class _NearbyUser {
   final String lastSeenText;
   final String locUpdatedText;
 
+  /// Αγγελία του χρήστη (αν υπάρχει ενεργή)
+  final QueryDocumentSnapshot<Map<String, dynamic>>? jobPostDoc;
+
   _NearbyUser({
     required this.uid,
     required this.name,
@@ -987,6 +1057,7 @@ class _NearbyUser {
     required this.online,
     required this.lastSeenText,
     required this.locUpdatedText,
+    this.jobPostDoc,
   });
 }
 

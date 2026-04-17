@@ -1362,6 +1362,12 @@ abstract class AppLocalizations {
   /// No description provided for @jobTimerRefresh.
   String get jobTimerRefresh;
 
+  /// No description provided for @jobTimerTitle.
+  String get jobTimerTitle;
+
+  /// No description provided for @jobTimerDisabled.
+  String get jobTimerDisabled;
+
   /// No description provided for @msgActionsTitle.
   String get msgActionsTitle;
 
@@ -1436,6 +1442,18 @@ abstract class AppLocalizations {
 
   /// No description provided for @reportReasonOther.
   String get reportReasonOther;
+
+  /// No description provided for @memberSince.
+  String get memberSince;
+
+  /// No description provided for @fullName.
+  String get fullName;
+
+  /// No description provided for @businessOwnerBannerTitle.
+  String get businessOwnerBannerTitle;
+
+  /// No description provided for @businessOwnerBannerSubtitle.
+  String get businessOwnerBannerSubtitle;
 }
 
 class _AppLocalizationsDelegate

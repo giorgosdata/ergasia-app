@@ -3,9 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:mixalis_app/app/theme.dart';
 import 'package:mixalis_app/core/utils/flags.dart';
+import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/utils/profile_icons.dart';
 import 'package:mixalis_app/features/chat/data/chat_repo.dart';
 import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
+import 'package:mixalis_app/l10n/app_localizations.dart';
 
 class UserProfileScreen extends StatelessWidget {
   final String userId;
@@ -44,21 +46,21 @@ class UserProfileScreen extends StatelessWidget {
   }
 
   // -------------------- status line --------------------
-  String statusLineFromMap(Map<String, dynamic>? st) {
+  String statusLineFromMap(Map<String, dynamic>? st, AppLocalizations l10n) {
     if (st == null || st.isEmpty) return '';
 
-    final privacy = (st['privacy'] ?? 'open').toString(); // 'open' | 'private'
+    final privacy = (st['privacy'] ?? 'open').toString();
     final openToWork = st['openToWork'] == true;
     final newInCity = st['newInCityJobMarket'] == true;
     final hiring = st['hiring'] == true;
     final openToopportunities = st['openToOpportunities'] == true;
 
     final parts = <String>[
-      privacy == 'private' ? '🔒 Ιδιωτικός/ή' : '🌍 Ανοιχτός/ή',
-      if (openToWork) '🔍 Open to work',
-      if (openToopportunities) '🚀 Open to opportunities',
-      if (newInCity) '🧭 Νέος/α στην αγορά εργασίας της πόλης',
-      if (hiring) '📢 Ζήτηση προσωπικού στην εταιρεία',
+      privacy == 'private' ? l10n.statusPrivate : l10n.statusOpenShort,
+      if (openToWork) l10n.statusOpenToWork,
+      if (openToopportunities) l10n.statusOpenToOpportunities,
+      if (newInCity) l10n.statusNewInMarket,
+      if (hiring) l10n.statusHiring,
     ];
 
     return parts.join(' • ');
@@ -238,6 +240,8 @@ class UserProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final myUid = FirebaseAuth.instance.currentUser?.uid;
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).languageCode;
 
     return Container(
       decoration: const BoxDecoration(
@@ -249,7 +253,7 @@ class UserProfileScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Προφίλ χρήστη')),
+        appBar: AppBar(title: Text(l10n.profile)),
         body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
               .collection('users')
@@ -260,7 +264,7 @@ class UserProfileScreen extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
             if (!snap.data!.exists) {
-              return const Center(child: Text('Ο χρήστης δεν υπάρχει πλέον.'));
+              return Center(child: Text(l10n.userGeneric));
             }
 
             final u = snap.data!.data() ?? <String, dynamic>{};
@@ -268,16 +272,24 @@ class UserProfileScreen extends StatelessWidget {
             final status = (u['status'] is Map)
                 ? Map<String, dynamic>.from(u['status'] as Map)
                 : null;
-            final statusLine = statusLineFromMap(status);
+            final statusLine = statusLineFromMap(status, l10n);
 
             final nickname = s(u['nickname']).isNotEmpty
                 ? s(u['nickname'])
-                : 'User';
+                : l10n.userGeneric;
+            final isBusinessOwner = u['isBusinessOwner'] == true;
             final age = s(u['age']);
             final country = s(u['country']);
+            final residence = s(u['residence']);
             final job = s(u['job']);
             final gender = s(u['gender']);
             final avatar = s(u['avatar']);
+
+            // Translated display values
+            final jobDisplay = LocaleUtils.job(job, locale);
+            final countryDisplay = LocaleUtils.country(country, locale);
+            final residenceDisplay = LocaleUtils.country(residence, locale);
+            final genderDisplay = LocaleUtils.gender(gender, locale);
 
             final flag = countryToFlagEmoji(country);
 
@@ -392,6 +404,24 @@ class UserProfileScreen extends StatelessWidget {
                               Icon(genderIcon(gender), size: 18),
                             ],
                           ),
+                          if (isBusinessOwner) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFB300),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                l10n.businessOwnerBannerTitle,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
 
                           // Status line
                           if (statusLine.trim().isNotEmpty) ...[
@@ -421,19 +451,25 @@ class UserProfileScreen extends StatelessWidget {
                               if (age.isNotEmpty)
                                 _infoChip(
                                   Icons.cake_outlined,
-                                  'Age: $age',
+                                  '${l10n.age}: $age',
                                   AppColors.deepTeal,
                                 ),
                               if (country.isNotEmpty)
                                 _infoChip(
                                   Icons.flag_outlined,
-                                  country,
+                                  countryDisplay,
                                   AppColors.primaryBlue,
+                                ),
+                              if (residence.isNotEmpty)
+                                _infoChip(
+                                  Icons.home_outlined,
+                                  residenceDisplay,
+                                  AppColors.deepTeal,
                                 ),
                               if (job.isNotEmpty)
                                 _infoChip(
                                   safeJobIcon,
-                                  job,
+                                  jobDisplay,
                                   AppColors.statusHiringFg,
                                 ),
                             ],
@@ -452,25 +488,27 @@ class UserProfileScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 const Divider(),
 
-                // ✅ Work (current only) — όπως θες
+                // ✅ Work (current only)
                 if (workLine.isNotEmpty) ...[
-                  infoRow(Icons.business_center_outlined, 'Work', workLine),
+                  infoRow(Icons.business_center_outlined, l10n.workSection, workLine),
                   const SizedBox(height: 6),
                   const Divider(),
                 ],
 
                 // Main info
-                infoRow(Icons.badge_outlined, 'Job', job),
-                infoRow(Icons.flag_outlined, 'Country', country),
-                infoRow(Icons.cake_outlined, 'Age', age),
-                infoRow(Icons.wc_outlined, 'Gender', gender),
+                infoRow(Icons.badge_outlined, l10n.job, jobDisplay),
+                infoRow(Icons.flag_outlined, l10n.country, countryDisplay),
+                if (residence.isNotEmpty)
+                  infoRow(Icons.home_outlined, l10n.filterResidence, residenceDisplay),
+                infoRow(Icons.cake_outlined, l10n.age, age),
+                infoRow(Icons.wc_outlined, l10n.gender, genderDisplay),
 
                 // Languages (simple)
                 if (langs.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  const Text(
-                    'Languages',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  Text(
+                    l10n.languages,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Wrap(
@@ -483,12 +521,12 @@ class UserProfileScreen extends StatelessWidget {
                   ),
                 ],
 
-                // ✅ Spoken languages + level (ΝΕΟ)
+                // ✅ Spoken languages + level
                 if (spokenLangs.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  const Text(
-                    'Spoken languages',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  Text(
+                    l10n.spokenLanguages,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   ...spokenLangs.take(10).map((m) {
@@ -516,12 +554,26 @@ class UserProfileScreen extends StatelessWidget {
                   }),
                 ],
 
+                // Member since
+                Builder(builder: (_) {
+                  final createdAtTs = u['createdAt'];
+                  if (createdAtTs is! Timestamp) return const SizedBox.shrink();
+                  final dt = createdAtTs.toDate();
+                  final months = locale == 'el'
+                      ? ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαϊ', 'Ιουν',
+                         'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ']
+                      : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                  return infoRow(Icons.calendar_today_outlined, l10n.memberSince,
+                      '${months[dt.month - 1]} ${dt.year}');
+                }),
+
                 // ✅ Past jobs (μέχρι 3)
                 if (pastJobs.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  const Text(
-                    'Past jobs',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  Text(
+                    l10n.pastJobsTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
                   ...pastJobs.take(3).map((p) {
@@ -559,7 +611,7 @@ class UserProfileScreen extends StatelessWidget {
                     height: 48,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.chat_bubble_outline),
-                      label: const Text('Στείλε μήνυμα'),
+                      label: Text(l10n.ctaSendMessage),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryBlue,
                         foregroundColor: Colors.white,

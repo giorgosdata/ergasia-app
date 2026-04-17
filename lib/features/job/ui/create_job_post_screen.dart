@@ -277,7 +277,7 @@ class _CreateJobPostScreenState extends State<CreateJobPostScreen> {
 
               // Work mode (optional)
               DropdownButtonFormField<String?>(
-                value: _workMode,
+                initialValue: _workMode,
                 items: [
                   DropdownMenuItem(value: null, child: Text('— ${l10n.allNeut} —')),
                   DropdownMenuItem(value: 'remote', child: Text(l10n.workModeRemote)),

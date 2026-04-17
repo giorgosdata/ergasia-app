@@ -58,7 +58,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noTitle => '(Nessun titolo)';
 
   @override
-  String get filterCountry => 'Paese d'origine';
+  String get filterCountry => "Paese d'origine";
 
   @override
   String get filterJob => 'Lavoro';
@@ -99,6 +99,7 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Disponibile al lavoro';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Disponibile alle opportunità';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Nuovo nel mercato';
 
+  @override
   String get ctaOpenToOpportunities => 'Disponibile a opportunità';
 
   @override
@@ -159,7 +161,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get age => 'Età';
 
   @override
-  String get country => 'Paese d'origine';
+  String get country => "Paese d'origine";
 
   @override
   String get work => 'Lavoro';
@@ -685,6 +687,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get workModeOnsite => 'In sede';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Si rinnova tra';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get reportReasonOther => 'Altro';
 
+
+  @override
+  String get memberSince => 'Membro da';
+
+  @override
+  String get fullName => 'Nome Completo';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Titolare d\'azienda';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Il tuo profilo è contrassegnato come titolare d\'azienda.';
 }

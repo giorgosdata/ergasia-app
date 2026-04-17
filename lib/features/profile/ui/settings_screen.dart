@@ -216,7 +216,6 @@ class SettingsScreen extends StatelessWidget {
             title: Text(l10n.logout),
             onTap: () async {
               await authRepo.signOut();
-              if (context.mounted) Navigator.pop(context);
             },
           ),
 

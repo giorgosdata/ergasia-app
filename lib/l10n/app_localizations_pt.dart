@@ -99,6 +99,7 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Disponível para trabalhar';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Disponível para oportunidades';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Novo no mercado';
 
+  @override
   String get ctaOpenToOpportunities => 'Aberto a oportunidades';
 
   @override
@@ -685,6 +687,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get workModeOnsite => 'Presencial';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Renova em';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reportReasonOther => 'Outro';
 
+
+  @override
+  String get memberSince => 'Membro desde';
+
+  @override
+  String get fullName => 'Nome Completo';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Proprietário de Negócio';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'O seu perfil está marcado como proprietário de negócio.';
 }

@@ -99,6 +99,7 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Отворен за работа';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Отворен за възможности';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Нов на пазара';
 
+  @override
   String get ctaOpenToOpportunities => 'Отворен за възможности';
 
   @override
@@ -685,6 +687,12 @@ class AppLocalizationsBg extends AppLocalizations {
   String get workModeOnsite => 'На място';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'Подновява се след';
 
 
@@ -763,4 +771,16 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get reportReasonOther => 'Друго';
 
+
+  @override
+  String get memberSince => 'Член от';
+
+  @override
+  String get fullName => 'Пълно Име';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Собственик на бизнес';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Профилът ти е отбелязан като собственик на бизнес.';
 }

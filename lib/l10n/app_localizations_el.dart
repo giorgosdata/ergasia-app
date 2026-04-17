@@ -99,6 +99,7 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 Διαθέσιμος/η για δουλειά';
 
+  @override
   String get statusOpenToOpportunities => '🚀 Διαθέσιμος/η για ευκαιρίες';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'Νέος/α στην αγορά';
 
+  @override
   String get ctaOpenToOpportunities => 'Διαθέσιμος/η για ευκαιρίες';
 
   @override
@@ -159,7 +161,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get age => 'Ηλικία';
 
   @override
-  String get country => 'Χώρα';
+  String get country => 'Χώρα Καταγωγής';
 
   @override
   String get work => 'Εργασία';
@@ -366,13 +368,13 @@ class AppLocalizationsEl extends AppLocalizations {
   String get errCompanyRequired => 'Γράψε εταιρία';
 
   @override
-  String get editProfileTitle => 'Edit Profile';
+  String get editProfileTitle => 'Επεξεργασία Προφίλ';
 
   @override
   String get otherDots => 'Άλλο…';
 
   @override
-  String get customJob => 'Custom job';
+  String get customJob => 'Άλλο επάγγελμα';
 
   @override
   String get customJobHint => 'Γράψε το επάγγελμά σου';
@@ -381,7 +383,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get customJobRequired => 'Γράψε το επάγγελμά σου';
 
   @override
-  String get customCountry => 'Custom country';
+  String get customCountry => 'Άλλη χώρα';
 
   @override
   String get customCountryHint => 'Γράψε τη χώρα σου';
@@ -445,7 +447,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String pastJobsAddCount(int count) {
-    return 'Add ($count/3)';
+    return 'Προσθήκη ($count/3)';
   }
 
   @override
@@ -526,16 +528,16 @@ class AppLocalizationsEl extends AppLocalizations {
   String get jobsCategoryAll => 'Όλα';
 
   @override
-  String get jobCategoryJobs => '💼 Jobs';
+  String get jobCategoryJobs => '💼 Εργασία';
 
   @override
   String get jobCategoryCollaboration => '🤝 Συνεργασία';
 
   @override
-  String get jobCategoryTasks => '✅ Tasks';
+  String get jobCategoryTasks => '✅ Εργασίες';
 
   @override
-  String get jobCategoryMiniJobs => '⚡ Mini Jobs';
+  String get jobCategoryMiniJobs => '⚡ Mini Εργασίες';
 
   @override
   String get jobsEmpty => 'Δεν υπάρχουν αγγελίες ακόμα.';
@@ -686,6 +688,12 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get jobTimerRefresh => 'Ανανεώνεται σε';
 
+  @override
+  String get jobTimerTitle => 'Timer αγγελίας';
+
+  @override
+  String get jobTimerDisabled => 'Timer απενεργοποιημένος';
+
 
   @override
   String get msgActionsTitle => 'Μήνυμα';
@@ -757,9 +765,21 @@ class AppLocalizationsEl extends AppLocalizations {
   String get reportReasonThreat => 'Απειλές/Βία';
 
   @override
-  String get reportReasonFake => 'Fake profile';
+  String get reportReasonFake => 'Ψεύτικο προφίλ';
 
   @override
   String get reportReasonOther => 'Άλλο';
 
+
+  @override
+  String get memberSince => 'Μέλος από';
+
+  @override
+  String get fullName => 'Ονοματεπώνυμο';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 Ιδιοκτήτης Επιχείρησης';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'Εμφανίζεσαι ως ιδιοκτήτης επιχείρησης στην κοινότητα.';
 }

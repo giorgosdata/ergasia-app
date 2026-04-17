@@ -99,6 +99,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get statusOpenToWork => '🔍 متاح للعمل';
 
+  @override
   String get statusOpenToOpportunities => '🚀 متاح لفرص جديدة';
 
   @override
@@ -116,6 +117,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ctaNewInMarket => 'جديد في السوق';
 
+  @override
   String get ctaOpenToOpportunities => 'متاح لفرص جديدة';
 
   @override
@@ -684,6 +686,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workModeOnsite => 'في الموقع';
 
   @override
+  String get jobTimerTitle => 'Job Ad Timer';
+
+  @override
+  String get jobTimerDisabled => 'Timer disabled';
+
+  @override
   String get jobTimerRefresh => 'يتجدد في';
 
 
@@ -762,4 +770,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get reportReasonOther => 'أخرى';
 
+
+  @override
+  String get memberSince => 'عضو منذ';
+
+  @override
+  String get fullName => 'الاسم الكامل';
+
+  @override
+  String get businessOwnerBannerTitle => '👑 صاحب عمل';
+
+  @override
+  String get businessOwnerBannerSubtitle => 'ملفك الشخصي مُصنَّف كصاحب عمل في المجتمع.';
 }
