@@ -2,13 +2,20 @@
 
 set -e
 
-# Install Flutter
-curl -o flutter.zip https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.41.6-stable.zip
-unzip -q flutter.zip
-export PATH="$PWD/flutter/bin:$PATH"
+# Install Homebrew if needed
+which brew || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Get dependencies
+# Install Flutter via git
+git clone https://github.com/flutter/flutter.git --depth 1 --branch 3.29.3 "$HOME/flutter"
+export PATH="$HOME/flutter/bin:$PATH"
+
+# Disable analytics
+flutter config --no-analytics
+
+# Get dependencies (run from repo root)
+cd "$CI_PRIMARY_REPOSITORY_PATH"
 flutter pub get
 
 # Install pods
-cd ios && pod install
+cd ios
+pod install
