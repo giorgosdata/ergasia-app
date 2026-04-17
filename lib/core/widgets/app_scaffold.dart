@@ -244,34 +244,6 @@ class _AppScaffoldState extends State<AppScaffold> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,
-          extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            title: Text(titles[_index]),
-            centerTitle: true,
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            flexibleSpace: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.15),
-                ),
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.settings_outlined, color: Colors.white),
-                tooltip: l10n.settings,
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                },
-              ),
-            ],
-          ),
           body: _pages[_index],
           bottomNavigationBar: ClipRRect(
             borderRadius: const BorderRadius.only(

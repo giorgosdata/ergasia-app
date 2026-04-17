@@ -166,6 +166,72 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // -------------------- Help dialog --------------------
+  void _showFiltersSheet(BuildContext context, AppLocalizations l10n) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Φίλτρα',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      const Spacer(),
+                      if (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _selectedCountry = null;
+                              _selectedJob = null;
+                              _selectedResidence = null;
+                            });
+                            setLocal(() {});
+                          },
+                          child: Text(l10n.clearFilters),
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildCountryFilter(l10n),
+                  const SizedBox(height: 12),
+                  _buildResidenceFilter(l10n),
+                  const SizedBox(height: 12),
+                  _buildJobFilter(l10n),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Εφαρμογή'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _showHelpDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -1066,58 +1132,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                'assets/logo/logo_hex.png',
-                height: 38,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'REPOSE',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-            ),
-          ],
-        ),
-        actions: [
-          GestureDetector(
-            onTap: () => _showHelpDialog(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(Icons.info_outline, size: 18),
-                  Text(
-                    'Οδηγίες χρήσης',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 6.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.map),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MapScreen()),
-              );
-            },
-          ),
-        ],
-      ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('job_posts')
@@ -1206,13 +1220,114 @@ class _HomeScreenState extends State<HomeScreen> {
 
               return Column(
                 children: [
-                  // ✅ Jobs card on top (optional - call it where you want)
-                  // _newJobPostsCard(context),
+                  // -------- Custom Header --------
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              'assets/logo/logo_hex.png',
+                              height: 34,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'REPOSE',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 17,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const Spacer(),
+                          // Filters button
+                          TextButton.icon(
+                            onPressed: () => _showFiltersSheet(context, l10n),
+                            icon: Icon(
+                              Icons.tune,
+                              size: 18,
+                              color: (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
+                                  ? AppColors.accentGreen
+                                  : Colors.white,
+                            ),
+                            label: Text(
+                              l10n.filterJob.contains('Job') ? 'Filters' : 'Φίλτρα',
+                              style: TextStyle(
+                                color: (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
+                                    ? AppColors.accentGreen
+                                    : Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.map, color: Colors.white),
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const MapScreen()),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.info_outline, color: Colors.white),
+                            onPressed: () => _showHelpDialog(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Active filter chips
+                  if (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                      child: Row(
+                        children: [
+                          if (_selectedCountry != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Chip(
+                                label: Text(_selectedCountry!, style: const TextStyle(fontSize: 12)),
+                                deleteIcon: const Icon(Icons.close, size: 14),
+                                onDeleted: () => setState(() => _selectedCountry = null),
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                          if (_selectedResidence != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Chip(
+                                label: Text(_selectedResidence!, style: const TextStyle(fontSize: 12)),
+                                deleteIcon: const Icon(Icons.close, size: 14),
+                                onDeleted: () => setState(() => _selectedResidence = null),
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                          if (_selectedJob != null)
+                            Expanded(
+                              child: Chip(
+                                label: Text(_selectedJob!, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                deleteIcon: const Icon(Icons.close, size: 14),
+                                onDeleted: () => setState(() => _selectedJob = null),
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
 
                   // -------- Jobs promo banner --------
                   if (!_hideJobsBanner)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
                       child: Container(
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
@@ -1321,46 +1436,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
 
-                  // -------- Filters --------
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                    child: Row(
-                      children: [
-                        Expanded(child: _buildCountryFilter(l10n)),
-                        const SizedBox(width: 10),
-                        Expanded(child: _buildResidenceFilter(l10n)),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                    child: _buildJobFilter(l10n),
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                    child: Row(
-                      children: [
-                        if (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
-                          TextButton.icon(
-                            onPressed: () => setState(() {
-                              _selectedCountry = null;
-                              _selectedJob = null;
-                              _selectedResidence = null;
-                            }),
-                            icon: const Icon(Icons.clear),
-                            label: Text(l10n.clearFilters),
-                          ),
-                        const Spacer(),
-                        Text(
-                          l10n.usersCount(users.length),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        l10n.usersCount(users.length),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+                      ),
                     ),
                   ),
 
-                  const Divider(height: 1),
+                  const Divider(height: 1, color: Colors.white24),
 
                   // -------- List --------
                   Expanded(

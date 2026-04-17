@@ -2,20 +2,26 @@
 
 set -e
 
-# Install Homebrew if needed
-which brew || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+# Install Flutter SDK
+FLUTTER_VERSION="3.29.3"
+FLUTTER_HOME="$HOME/flutter"
 
-# Install Flutter via git
-git clone https://github.com/flutter/flutter.git --depth 1 --branch 3.29.3 "$HOME/flutter"
-export PATH="$HOME/flutter/bin:$PATH"
+if [ ! -d "$FLUTTER_HOME" ]; then
+  git clone https://github.com/flutter/flutter.git \
+    --depth 1 \
+    --branch "$FLUTTER_VERSION" \
+    "$FLUTTER_HOME"
+fi
 
-# Disable analytics
+export PATH="$FLUTTER_HOME/bin:$PATH"
+
 flutter config --no-analytics
+flutter precache --ios
 
-# Get dependencies (run from repo root)
+# Dependencies
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 flutter pub get
 
-# Install pods
+# CocoaPods
 cd ios
-pod install
+pod install --repo-update
