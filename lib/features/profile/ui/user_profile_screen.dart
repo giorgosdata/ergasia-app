@@ -17,6 +17,11 @@ class UserProfileScreen extends StatelessWidget {
   // -------------------- helpers --------------------
   String s(dynamic v) => (v ?? '').toString().trim();
 
+  String _maskName(String v) {
+    if (v.length <= 5) return v;
+    return '${v.substring(0, 5)}•••';
+  }
+
   Map<String, dynamic> asMap(dynamic v) {
     if (v is Map) return Map<String, dynamic>.from(v);
     return <String, dynamic>{};
@@ -366,13 +371,13 @@ class UserProfileScreen extends StatelessWidget {
                 : null;
             final statusLine = statusLineFromMap(status, l10n);
 
-            final nickname = s(u['nickname']).isNotEmpty
-                ? s(u['nickname'])
-                : l10n.userGeneric;
+            final rawNick = s(u['nickname']);
+            final nickname = rawNick.isNotEmpty ? _maskName(rawNick) : l10n.userGeneric;
             final isBusinessOwner = u['isBusinessOwner'] == true;
             final age = s(u['age']);
             final country = s(u['country']);
             final residence = s(u['residence']);
+            final city = s(u['city']);
             final job = s(u['job']);
             final gender = s(u['gender']);
             final avatar = s(u['avatar']);
@@ -592,6 +597,8 @@ class UserProfileScreen extends StatelessWidget {
                 infoRow(Icons.flag_outlined, l10n.country, countryDisplay),
                 if (residence.isNotEmpty)
                   infoRow(Icons.home_outlined, l10n.filterResidence, residenceDisplay),
+                if (city.isNotEmpty)
+                  infoRow(Icons.location_city_outlined, locale == 'el' ? 'Πόλη' : 'City', city),
                 infoRow(Icons.cake_outlined, l10n.age, age),
                 infoRow(Icons.wc_outlined, l10n.gender, genderDisplay),
 

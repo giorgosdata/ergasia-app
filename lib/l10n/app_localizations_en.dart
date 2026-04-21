@@ -99,7 +99,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusOpenToWork => '🔍 Open to work';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Open to opportunities';
+  String get statusOpenToOpportunities => '🤝 Open to proposals';
 
   @override
   String get statusNewInMarket => '🧭 New to the job market';
@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memberSince => 'Member since';
 
   @override
-  String get fullName => 'Full Name';
+  String get fullName => 'Username';
 
   @override
   String get businessOwnerBannerTitle => '👑 Business Owner';

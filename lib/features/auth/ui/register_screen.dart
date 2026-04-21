@@ -9,6 +9,7 @@ import '../../../core/widgets/job_search_picker.dart';
 import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/avatars.dart';
+import '../../../core/constants/cities.dart';
 
 // ✅ πρέπει να είναι ΕΞΩ από το State class
 class _DemoMsg {
@@ -37,9 +38,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _customCountryC = TextEditingController();
   final _customJobC = TextEditingController();
 
+  // Residence city (mandatory)
+  String? _selectedResidenceCity;
+
   // Work section (optional)
   bool _works = false;
-  final _workCityC = TextEditingController();
+  String? _workCityVal;
   String? _workCountry;
   final _companyC = TextEditingController();
 
@@ -544,12 +548,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final l10n = AppLocalizations.of(context)!;
 
-    if (_selectedCountry == _other && _customCountryC.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickCountry)));
-      return;
-    }
     if (_selectedJob == null ||
         (_selectedJob == _other && _customJobC.text.trim().isEmpty)) {
       ScaffoldMessenger.of(
@@ -563,10 +561,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ).showSnackBar(SnackBar(content: Text(l10n.errPickResidence)));
       return;
     }
-    if (_gender == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickGender)));
+    if (_selectedResidenceCity == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_isEl ? 'Επιλέξτε πόλη διαμονής' : 'Select city of residence'),
+      ));
       return;
     }
     if (_selectedLanguages.isEmpty) {
@@ -611,7 +609,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         country: _countryToSave(),
         localeCode: _selectedLangCode,
         residence: _selectedResidence!,
-        gender: _gender!,
+        city: _selectedResidenceCity ?? '',
+        gender: _gender ?? '',
         languages: _selectedLanguages,
         status: _statusMapToSave(),
         avatar: _selectedAvatar!,
@@ -619,7 +618,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? {
                 'company': _companyC.text.trim(),
                 'country': _workCountry ?? '',
-                'city': _workCityC.text.trim(),
+                'city': _workCityVal ?? '',
               }
             : {'company': '', 'country': '', 'city': ''},
       );
@@ -641,7 +640,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _customCountryC.dispose();
     _customJobC.dispose();
     _capCtrl.dispose();
-    _workCityC.dispose();
     _companyC.dispose();
     super.dispose();
   }
@@ -1024,16 +1022,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.home_outlined,
                   ),
                   searchHint: l10n.searchCountry,
-                  onChanged: (v) => setState(() => _selectedResidence = v),
+                  onChanged: (v) => setState(() {
+                    _selectedResidence = v;
+                    _selectedResidenceCity = null;
+                  }),
                   validator: (v) => v == null ? l10n.errPickResidence : null,
                 ),
+                const SizedBox(height: 10),
+
+                // ── Πόλη διαμονής (υποχρεωτική, φιλτραρισμένη από χώρα) ──
+                Builder(builder: (ctx) {
+                  final citiesForCountry = _selectedResidence != null
+                      ? (kCitiesByCountry[_selectedResidence] ?? kCities)
+                      : kCities;
+                  final sorted = [...citiesForCountry]..sort();
+                  return JobSearchFormField(
+                    key: ValueKey('residence_city_$_selectedResidence'),
+                    initialValue: _selectedResidenceCity,
+                    items: sorted,
+                    labelBuilder: (c) => c,
+                    decoration: _fieldDeco(
+                      label: _isEl ? 'Πόλη διαμονής *' : 'City of residence *',
+                      icon: Icons.location_city_outlined,
+                    ),
+                    searchHint: _isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
+                    onChanged: (v) => setState(() => _selectedResidenceCity = v),
+                    validator: (v) => v == null
+                        ? (_isEl ? 'Επιλέξτε πόλη' : 'Select city')
+                        : null,
+                  );
+                }),
 
                 const SizedBox(height: 16),
                 const Divider(),
 
                 // ── Φύλο ──
                 Text(
-                  '${l10n.selectGender} *',
+                  l10n.selectGender,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -1192,29 +1217,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 // ── Εργασία (προαιρετικό) ──
                 Text(
-                  _isEl ? 'Εργασία (προαιρετικό)' : 'Work (optional)',
+                  _isEl ? 'Εργάζεστε αυτή τη στιγμή;' : 'Are you currently working?',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontSize: 15,
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.worksNow,
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                  value: _works,
-                  onChanged: (v) => setState(() {
-                    _works = v;
-                    if (!v) {
-                      _companyC.clear();
-                      _workCityC.clear();
-                      _workCountry = null;
-                    }
-                  }),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => setState(() => _works = true),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _works ? Colors.green : null,
+                        foregroundColor: _works ? Colors.white : Colors.green,
+                        side: const BorderSide(color: Colors.green),
+                        minimumSize: const Size(80, 36),
+                      ),
+                      child: Text(_isEl ? '✔ Ναι' : '✔ Yes'),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      onPressed: () => setState(() {
+                        _works = false;
+                        _companyC.clear();
+                        _workCityVal = null;
+                        _workCountry = null;
+                      }),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: !_works ? Colors.red : null,
+                        foregroundColor: !_works ? Colors.white : Colors.red,
+                        side: const BorderSide(color: Colors.red),
+                        minimumSize: const Size(80, 36),
+                      ),
+                      child: Text(_isEl ? '✖ Όχι' : '✖ No'),
+                    ),
+                  ],
                 ),
+                if (!_works) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _isEl ? '— Δεν εργάζεστε αυτή τη στιγμή' : '— Not currently working',
+                    style: const TextStyle(color: Colors.black54, fontSize: 13),
+                  ),
+                ],
                 if (_works) ...[
+                  const SizedBox(height: 10),
                   TextFormField(
                     controller: _companyC,
                     textCapitalization: TextCapitalization.words,
@@ -1240,7 +1288,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       icon: Icons.public,
                     ),
                     searchHint: l10n.searchCountry,
-                    onChanged: (v) => setState(() => _workCountry = v),
+                    onChanged: (v) => setState(() {
+                      _workCountry = v;
+                      _workCityVal = null;
+                    }),
                     validator: (v) {
                       if (!_works) return null;
                       if (v == null) return l10n.errPickWorkCountry;
@@ -1248,20 +1299,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _workCityC,
-                    decoration: _fieldDeco(
-                      label: l10n.workCityOptional,
-                      icon: Icons.location_city,
-                    ),
-                    validator: (v) {
-                      if (!_works) return null;
-                      if ((v ?? '').trim().isEmpty) {
-                        return l10n.errWorkCityRequired;
-                      }
-                      return null;
-                    },
-                  ),
+                  Builder(builder: (ctx) {
+                    final workCities = _workCountry != null
+                        ? (kCitiesByCountry[_workCountry] ?? kCities)
+                        : kCities;
+                    return JobSearchFormField(
+                      key: ValueKey('work_city_$_workCountry'),
+                      initialValue: _workCityVal,
+                      items: [...workCities]..sort(),
+                      labelBuilder: (c) => c,
+                      decoration: _fieldDeco(
+                        label: l10n.workCityOptional,
+                        icon: Icons.location_city,
+                      ),
+                      searchHint: _isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
+                      onChanged: (v) => setState(() => _workCityVal = v),
+                      validator: (v) {
+                        if (!_works) return null;
+                        if ((v ?? '').trim().isEmpty) {
+                          return l10n.errWorkCityRequired;
+                        }
+                        return null;
+                      },
+                    );
+                  }),
                   const SizedBox(height: 10),
                 ],
 

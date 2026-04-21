@@ -100,7 +100,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusOpenToWork => '🔍 Abierto a trabajar';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Abierto a oportunidades';
+  String get statusOpenToOpportunities => '🤝 Abierto a propuestas';
 
   @override
   String get statusNewInMarket => '🧭 Nuevo en el mercado laboral';
@@ -775,7 +775,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get memberSince => 'Miembro desde';
 
   @override
-  String get fullName => 'Nombre Completo';
+  String get fullName => 'Nombre de usuario';
 
   @override
   String get businessOwnerBannerTitle => '👑 Propietario de Negocio';

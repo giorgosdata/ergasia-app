@@ -1,0 +1,13 @@
+/* Camera */
+NSCameraUsageDescription = "The app uses the camera to upload a profile photo.";
+
+/* Photo Library */
+NSPhotoLibraryUsageDescription = "The app needs access to your photos so you can choose a profile photo.";
+
+/* Microphone */
+NSMicrophoneUsageDescription = "The app uses the microphone for video recording.";
+
+/* Location */
+NSLocationWhenInUseUsageDescription = "The app uses your location to show nearby users on the map.";
+NSLocationAlwaysAndWhenInUseUsageDescription = "The app uses your location to show nearby users on the map.";
+NSLocationAlwaysUsageDescription = "The app uses your location to show nearby users on the map.";

@@ -775,7 +775,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get memberSince => 'عضو منذ';
 
   @override
-  String get fullName => 'الاسم الكامل';
+  String get fullName => 'اسم المستخدم';
 
   @override
   String get businessOwnerBannerTitle => '👑 صاحب عمل';

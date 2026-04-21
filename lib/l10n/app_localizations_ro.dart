@@ -100,7 +100,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get statusOpenToWork => '🔍 Deschis la oportunități';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Deschis la oportunități';
+  String get statusOpenToOpportunities => '🤝 Deschis la propuneri';
 
   @override
   String get statusNewInMarket => '🧭 Nou pe piața muncii';
@@ -777,7 +777,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get memberSince => 'Membru din';
 
   @override
-  String get fullName => 'Nume Complet';
+  String get fullName => 'Nume utilizator';
 
   @override
   String get businessOwnerBannerTitle => '👑 Proprietar de Afaceri';

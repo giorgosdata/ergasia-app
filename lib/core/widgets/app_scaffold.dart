@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:mixalis_app/main.dart'; // global presence
 import 'package:mixalis_app/features/home/ui/home_screen.dart';
 import 'package:mixalis_app/features/profile/ui/profile_screen.dart';
-import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/features/job/ui/job_market_screen.dart';
 import 'package:mixalis_app/features/chat/ui/chats_screen.dart';
 import 'package:mixalis_app/features/map/ui/map_screen.dart';

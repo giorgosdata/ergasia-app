@@ -9,6 +9,8 @@ import 'package:mixalis_app/features/chat/data/chat_repo.dart';
 import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
 import 'package:mixalis_app/features/map/ui/map_screen.dart';
 import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
+import 'package:mixalis_app/core/constants/cities.dart';
+import 'package:mixalis_app/core/widgets/job_search_picker.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String? _selectedCountry;
   String? _selectedJob;
+  String? _selectedCity;
 
   // ✅ Κρύβει ΜΟΝΟ το card "Profile ολοκληρωμένο" (UI-only)
   bool _hideCompletionCard = false;
@@ -38,9 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String cleanName(String v) {
     final x = v.trim();
     if (x.isEmpty) return '';
-    // κόβει σκουπίδια τύπου "s" ή 1-2 chars
     if (x.length <= 2) return '';
-    return x;
+    if (x.length <= 5) return x;
+    return '${x.substring(0, 5)}•••';
   }
 
   // -------------------- distance helpers --------------------
@@ -418,11 +421,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? null
                 : normKey(_selectedJob!);
 
+            final city = normKey(s(u['city']));
+            final selectedCityKey = _selectedCity == null
+                ? null
+                : normKey(_selectedCity!);
+
             final okCountry =
                 selectedCountryKey == null || cKey == selectedCountryKey;
             final okJob = selectedJobKey == null || jKey == selectedJobKey;
+            final okCity = selectedCityKey == null || city == selectedCityKey;
 
-            return okCountry && okJob;
+            return okCountry && okJob && okCity;
           }).toList();
 
           return Column(
@@ -530,13 +539,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                child: JobSearchFormField(
+                  initialValue: _selectedCity,
+                  items: [...kCities]..sort(),
+                  labelBuilder: (c) => c,
+                  decoration: InputDecoration(
+                    labelText: 'Πόλη',
+                    labelStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    suffixIcon: _selectedCity != null
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () =>
+                                setState(() => _selectedCity = null),
+                          )
+                        : null,
+                  ),
+                  searchHint: 'Αναζήτηση πόλης…',
+                  onChanged: (v) => setState(() => _selectedCity = v),
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: Row(
                   children: [
-                    if (_selectedCountry != null || _selectedJob != null)
+                    if (_selectedCountry != null || _selectedJob != null || _selectedCity != null)
                       TextButton.icon(
                         onPressed: () => setState(() {
                           _selectedCountry = null;
                           _selectedJob = null;
+                          _selectedCity = null;
                         }),
                         icon: const Icon(Icons.clear),
                         label: const Text('Καθαρισμός'),
@@ -576,6 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                           final age = s(u['age']);
                           final country = s(u['country']);
+                          final city = s(u['city']);
                           final job = s(u['job']);
                           final gender = s(u['gender']);
 
@@ -702,6 +748,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     ],
                                   ),
+                                if (city.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.location_city_outlined, size: 14),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          city,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 if (langsPretty.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),

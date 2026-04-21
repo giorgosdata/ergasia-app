@@ -99,7 +99,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statusOpenToWork => '🔍 Çalışmaya açık';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Fırsatlara açık';
+  String get statusOpenToOpportunities => '🤝 Tekliflere açık';
 
   @override
   String get statusNewInMarket => '🧭 İş pazarında yeni';
@@ -776,7 +776,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get memberSince => 'Üye olma tarihi';
 
   @override
-  String get fullName => 'Tam Ad';
+  String get fullName => 'Kullanıcı adı';
 
   @override
   String get businessOwnerBannerTitle => '👑 İşletme Sahibi';

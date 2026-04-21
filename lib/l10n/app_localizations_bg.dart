@@ -100,7 +100,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get statusOpenToWork => '🔍 Отворен за работа';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Отворен за възможности';
+  String get statusOpenToOpportunities => '🤝 Отворен за предложения';
 
   @override
   String get statusNewInMarket => '🧭 Нов на пазара на труда';
@@ -776,7 +776,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get memberSince => 'Член от';
 
   @override
-  String get fullName => 'Пълно Име';
+  String get fullName => 'Потребителско име';
 
   @override
   String get businessOwnerBannerTitle => '👑 Собственик на бизнес';

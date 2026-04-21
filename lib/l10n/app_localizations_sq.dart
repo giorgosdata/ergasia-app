@@ -100,7 +100,7 @@ class AppLocalizationsSq extends AppLocalizations {
   String get statusOpenToWork => '🔍 Hapur për punë';
 
   @override
-  String get statusOpenToOpportunities => '🚀 Hapur për mundësi';
+  String get statusOpenToOpportunities => '🤝 Hapur për propozime';
 
   @override
   String get statusNewInMarket => '🧭 I ri në tregun e punës';
@@ -776,7 +776,7 @@ class AppLocalizationsSq extends AppLocalizations {
   String get memberSince => 'Anëtar që nga';
 
   @override
-  String get fullName => 'Emri i Plotë';
+  String get fullName => 'Emri i përdoruesit';
 
   @override
   String get businessOwnerBannerTitle => '👑 Pronar Biznesi';

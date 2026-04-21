@@ -4,6 +4,7 @@ import 'package:mixalis_app/features/profile/data/user_repo.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/core/widgets/job_search_picker.dart';
 import 'package:mixalis_app/core/utils/locale_utils.dart';
+import 'package:mixalis_app/core/constants/cities.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -72,7 +73,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _customJob;
   late final TextEditingController _customCountry;
 
-  late final TextEditingController _workCity;
+  String? _workCityVal;
   String? _workCountry;
 
   late final TextEditingController _companyCtrl;
@@ -82,6 +83,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? _selectedJob; // null | one of kJobs | _other
   String? _selectedCountry; // null | one of kCountries | _other
   String? _selectedResidence; // null | one of kCountries | _other
+  String? _selectedCity;     // null | one of kCities
   String? _gender; // 'male' | 'female' | 'other'
   List<String> _languages = [];
 
@@ -625,6 +627,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _selectedResidence = currentResidence;
     }
 
+    final currentCity = s(widget.userData['city']);
+    _selectedCity = currentCity.isEmpty ? null : currentCity;
+
     // gender / languages
     _gender = s(widget.userData['gender']).isEmpty
         ? null
@@ -646,7 +651,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final company = s(workMap['company']);
 
     _workCountry = wc.isEmpty ? null : wc;
-    _workCity = TextEditingController(text: workCity);
+    _workCityVal = workCity.isEmpty ? null : workCity;
 
     _companyCtrl = TextEditingController(text: company);
     _works = company.isNotEmpty;
@@ -663,7 +668,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _age.dispose();
     _customJob.dispose();
     _customCountry.dispose();
-    _workCity.dispose();
     _companyCtrl.dispose();
     super.dispose();
   }
@@ -785,6 +789,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ).showSnackBar(SnackBar(content: Text(l10n.errPickResidence)));
       return;
     }
+    if (_selectedCity == null || _selectedCity!.trim().isEmpty) {
+      final _isElSave = Localizations.localeOf(context).languageCode == 'el';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_isElSave ? 'Επιλέξτε πόλη διαμονής' : 'Select city of residence'),
+      ));
+      return;
+    }
     if (_gender == null) {
       ScaffoldMessenger.of(
         context,
@@ -807,7 +818,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // ✅ save work only if works==true
     final company = _works ? _companyCtrl.text.trim() : '';
     final workCountry = _works ? (_workCountry ?? '').trim() : '';
-    final workCity = _works ? _workCity.text.trim() : '';
+    final workCity = _works ? (_workCityVal ?? '') : '';
 
     await _repo.updateMyProfileEverywhere(nickname: nickname);
 
@@ -822,6 +833,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'country': countryToSave,
       'countryKey': normKey(countryToSave),
       'residence': _residenceValueToSave(),
+      'city': _selectedCity ?? '',
       'gender': _gender,
       'languages': _languages,
 
@@ -983,8 +995,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   icon: Icons.home_outlined,
                 ).copyWith(isDense: true),
                 searchHint: isEl ? 'Αναζήτηση χώρας…' : 'Search country…',
-                onChanged: (v) => setState(() => _selectedResidence = v),
+                onChanged: (v) => setState(() {
+                  _selectedResidence = v;
+                  _selectedCity = null;
+                }),
               ),
+
+              const SizedBox(height: 12),
+
+              // ── City picker (υποχρεωτική, φιλτραρισμένη από χώρα) ──
+              Builder(builder: (ctx) {
+                final citiesForCountry = _selectedResidence != null
+                    ? (kCitiesByCountry[_selectedResidence] ?? kCities)
+                    : kCities;
+                final sorted = [...citiesForCountry]..sort();
+                return JobSearchFormField(
+                  key: ValueKey('res_city_$_selectedResidence'),
+                  initialValue: _selectedCity,
+                  items: sorted,
+                  labelBuilder: (c) => c,
+                  decoration: _niceField(
+                    isEl ? 'Πόλη διαμονής *' : 'City of residence *',
+                    icon: Icons.location_city_outlined,
+                  ).copyWith(isDense: true),
+                  searchHint: isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
+                  onChanged: (v) => setState(() => _selectedCity = v),
+                  validator: (v) => v == null
+                      ? (isEl ? 'Επιλέξτε πόλη' : 'Select city')
+                      : null,
+                );
+              }),
 
               const SizedBox(height: 16),
               const Divider(),
@@ -1129,18 +1169,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 10),
 
-              SwitchListTile(
-                title: Text(l10n.worksNow),
-                value: _works,
-                onChanged: (v) {
-                  setState(() => _works = v);
-                  if (!v) {
-                    _companyCtrl.clear();
-                    _workCity.clear();
-                    _workCountry = null;
-                  }
-                },
+              Text(
+                isEl ? 'Εργάζεστε αυτή τη στιγμή;' : 'Are you currently working?',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: () => setState(() => _works = true),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: _works ? Colors.green : null,
+                      foregroundColor: _works ? Colors.white : Colors.green,
+                      side: const BorderSide(color: Colors.green),
+                      minimumSize: const Size(80, 36),
+                    ),
+                    child: Text(isEl ? '✔ Ναι' : '✔ Yes'),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: () => setState(() {
+                      _works = false;
+                      _companyCtrl.clear();
+                      _workCityVal = null;
+                      _workCountry = null;
+                    }),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: !_works ? Colors.red : null,
+                      foregroundColor: !_works ? Colors.white : Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                      minimumSize: const Size(80, 36),
+                    ),
+                    child: Text(isEl ? '✖ Όχι' : '✖ No'),
+                  ),
+                ],
+              ),
+              if (!_works) ...[
+                const SizedBox(height: 8),
+                Text(
+                  isEl ? '— Δεν εργάζεστε αυτή τη στιγμή' : '— Not currently working',
+                  style: const TextStyle(color: Colors.black54, fontSize: 13),
+                ),
+              ],
 
               // ✅ SHOW WORK FIELDS ONLY IF WORKS == TRUE
               if (_works) ...[
@@ -1171,24 +1241,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     icon: Icons.public,
                   ).copyWith(isDense: true),
                   searchHint: isEl ? 'Αναζήτηση χώρας…' : 'Search country…',
-                  onChanged: (v) => setState(() => _workCountry = v),
+                  onChanged: (v) => setState(() {
+                    _workCountry = v;
+                    _workCityVal = null;
+                  }),
                 ),
                 const SizedBox(height: 10),
 
-                TextFormField(
-                  controller: _workCity,
-                  decoration: _niceField(
-                    l10n.workCityOptional,
-                    icon: Icons.location_city,
-                  ).copyWith(isDense: true),
-                  validator: (v) {
-                    if (!_works) return null;
-                    if ((v ?? '').trim().isEmpty) {
-                      return l10n.errWorkCityRequired;
-                    }
-                    return null;
-                  },
-                ),
+                Builder(builder: (ctx) {
+                  final workCities = _workCountry != null
+                      ? (kCitiesByCountry[_workCountry] ?? kCities)
+                      : kCities;
+                  return JobSearchFormField(
+                    key: ValueKey('work_city_$_workCountry'),
+                    initialValue: _workCityVal,
+                    items: [...workCities]..sort(),
+                    labelBuilder: (c) => c,
+                    decoration: _niceField(
+                      l10n.workCityOptional,
+                      icon: Icons.location_city,
+                    ).copyWith(isDense: true),
+                    searchHint: isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
+                    onChanged: (v) => setState(() => _workCityVal = v),
+                    validator: (v) {
+                      if (!_works) return null;
+                      if ((v ?? '').trim().isEmpty) {
+                        return l10n.errWorkCityRequired;
+                      }
+                      return null;
+                    },
+                  );
+                }),
                 const SizedBox(height: 10),
               ],
 
