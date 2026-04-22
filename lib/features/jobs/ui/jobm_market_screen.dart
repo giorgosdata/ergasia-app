@@ -41,7 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String cleanName(String v) {
     final x = v.trim();
     if (x.isEmpty) return '';
-    if (x.length <= 2) return '';
     if (x.length <= 5) return x;
     return '${x.substring(0, 5)}•••';
   }

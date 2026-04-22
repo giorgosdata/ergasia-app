@@ -889,7 +889,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   fontSize: 16,
                 ),
                 decoration: _niceField(
-                  '${l10n.nickname} *',
+                  'Όνομα / Όνομα χρήστη *',
                   icon: Icons.person,
                 ),
               ),

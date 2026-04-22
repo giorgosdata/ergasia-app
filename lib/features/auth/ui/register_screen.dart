@@ -910,9 +910,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _nicknameC,
                   validator: (v) =>
-                      Validators.requiredField(v, label: l10n.nickname),
+                      Validators.requiredField(v, label: 'Όνομα / Όνομα χρήστη'),
                   decoration: _fieldDeco(
-                    label: '${l10n.nickname} *',
+                    label: 'Όνομα / Όνομα χρήστη *',
                     icon: Icons.person_outline,
                   ),
                 ),

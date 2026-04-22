@@ -18,8 +18,10 @@ class UserProfileScreen extends StatelessWidget {
   String s(dynamic v) => (v ?? '').toString().trim();
 
   String _maskName(String v) {
-    if (v.length <= 5) return v;
-    return '${v.substring(0, 5)}•••';
+    final x = v.trim();
+    if (x.isEmpty) return '';
+    if (x.length <= 5) return x;
+    return '${x.substring(0, 5)}•••';
   }
 
   Map<String, dynamic> asMap(dynamic v) {

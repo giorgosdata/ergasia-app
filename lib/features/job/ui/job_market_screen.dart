@@ -7,6 +7,7 @@ import 'package:mixalis_app/core/utils/flags.dart';
 
 import 'package:mixalis_app/features/job/ui/create_job_post_screen.dart';
 import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
+import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
 import 'package:mixalis_app/app/theme.dart';
 
@@ -168,80 +169,96 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
               setLocal(() {});
             }
 
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.85,
               ),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Text('Φίλτρα', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                      const Spacer(),
-                      if (_hasActiveFilters)
-                        TextButton(
-                          onPressed: () {
-                            pick(() {
-                              _typeFilter = 'all';
-                              _categoryFilter = 'all';
-                              _workModeFilter = 'all';
-                            });
-                          },
-                          child: Text(l10n.clearFilters),
-                        ),
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(l10n.jobsFilterAll, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _chip(label: l10n.jobsFilterAll, selected: _typeFilter == 'all', onTap: () => pick(() => _typeFilter = 'all')),
-                      _chip(label: l10n.jobsFilterHiring, selected: _typeFilter == 'hiring', onTap: () => pick(() => _typeFilter = 'hiring')),
-                      _chip(label: l10n.jobsFilterJobSeek, selected: _typeFilter == 'job_seek', onTap: () => pick(() => _typeFilter = 'job_seek')),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(l10n.jobsCategoryAll, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      _chip(label: l10n.jobsCategoryAll, selected: _categoryFilter == 'all', onTap: () => pick(() => _categoryFilter = 'all')),
-                      _chip(label: l10n.jobCategoryJobs, selected: _categoryFilter == 'job', onTap: () => pick(() => _categoryFilter = 'job')),
-                      _chip(label: l10n.jobCategoryCollaboration, selected: _categoryFilter == 'collaboration', onTap: () => pick(() => _categoryFilter = 'collaboration')),
-                      _chip(label: l10n.jobCategoryTasks, selected: _categoryFilter == 'task', onTap: () => pick(() => _categoryFilter = 'task')),
-                      _chip(label: l10n.jobCategoryMiniJobs, selected: _categoryFilter == 'mini_job', onTap: () => pick(() => _categoryFilter = 'mini_job')),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(l10n.allNeut, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _chip(label: l10n.allNeut, selected: _workModeFilter == 'all', onTap: () => pick(() => _workModeFilter = 'all')),
-                      _chip(label: l10n.workModeRemote, selected: _workModeFilter == 'remote', onTap: () => pick(() => _workModeFilter = 'remote')),
-                      _chip(label: l10n.workModeHybrid, selected: _workModeFilter == 'hybrid', onTap: () => pick(() => _workModeFilter = 'hybrid')),
-                      _chip(label: l10n.workModeOnsite, selected: _workModeFilter == 'onsite', onTap: () => pick(() => _workModeFilter = 'onsite')),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Εφαρμογή'),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text('Φίλτρα', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                        const Spacer(),
+                        if (_hasActiveFilters)
+                          TextButton(
+                            onPressed: () {
+                              pick(() {
+                                _typeFilter = 'all';
+                                _categoryFilter = 'all';
+                                _workModeFilter = 'all';
+                              });
+                            },
+                            child: Text(l10n.clearFilters),
+                          ),
+                        IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                      ],
                     ),
-                  ),
-                ],
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 8),
+                            Text(l10n.jobsFilterAll, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                _chip(label: l10n.jobsFilterAll, selected: _typeFilter == 'all', onTap: () => pick(() => _typeFilter = 'all')),
+                                _chip(label: l10n.jobsFilterHiring, selected: _typeFilter == 'hiring', onTap: () => pick(() => _typeFilter = 'hiring')),
+                                _chip(label: l10n.jobsFilterJobSeek, selected: _typeFilter == 'job_seek', onTap: () => pick(() => _typeFilter = 'job_seek')),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(l10n.jobsCategoryAll, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                _chip(label: l10n.jobsCategoryAll, selected: _categoryFilter == 'all', onTap: () => pick(() => _categoryFilter = 'all')),
+                                _chip(label: l10n.jobCategoryJobs, selected: _categoryFilter == 'job', onTap: () => pick(() => _categoryFilter = 'job')),
+                                _chip(label: l10n.jobCategoryCollaboration, selected: _categoryFilter == 'collaboration', onTap: () => pick(() => _categoryFilter = 'collaboration')),
+                                _chip(label: l10n.jobCategoryTasks, selected: _categoryFilter == 'task', onTap: () => pick(() => _categoryFilter = 'task')),
+                                _chip(label: l10n.jobCategoryMiniJobs, selected: _categoryFilter == 'mini_job', onTap: () => pick(() => _categoryFilter = 'mini_job')),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(l10n.allNeut, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                _chip(label: l10n.allNeut, selected: _workModeFilter == 'all', onTap: () => pick(() => _workModeFilter = 'all')),
+                                _chip(label: l10n.workModeRemote, selected: _workModeFilter == 'remote', onTap: () => pick(() => _workModeFilter = 'remote')),
+                                _chip(label: l10n.workModeHybrid, selected: _workModeFilter == 'hybrid', onTap: () => pick(() => _workModeFilter = 'hybrid')),
+                                _chip(label: l10n.workModeOnsite, selected: _workModeFilter == 'onsite', onTap: () => pick(() => _workModeFilter = 'onsite')),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('Εφαρμογή'),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -341,6 +358,15 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                     ],
                   ),
                 ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.settings_outlined, size: 22),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                ),
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(),
               ),
             ],
           ),

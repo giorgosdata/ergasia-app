@@ -14,6 +14,7 @@ import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
 import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
 import 'package:mixalis_app/core/widgets/job_search_picker.dart';
 import 'package:mixalis_app/app/theme.dart';
+import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 
 // ✅ l10ncta
 import 'package:mixalis_app/l10n/app_localizations.dart';
@@ -49,7 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final x = v.trim();
     if (x.isEmpty) return '';
     if (x.length <= 2) return '';
-    return x;
+    if (x.length <= 5) return x;
+    return '${x.substring(0, 5)}•••';
   }
 
   // -------------------- profile completion --------------------
@@ -174,56 +176,72 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.85,
               ),
-              padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Φίλτρα',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                      ),
-                      const Spacer(),
-                      if (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _selectedCountry = null;
-                              _selectedJob = null;
-                              _selectedResidence = null;
-                            });
-                            setLocal(() {});
-                          },
-                          child: Text(l10n.clearFilters),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'Φίλτρα',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                         ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _buildCountryFilter(l10n),
-                  const SizedBox(height: 12),
-                  _buildResidenceFilter(l10n),
-                  const SizedBox(height: 12),
-                  _buildJobFilter(l10n),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Εφαρμογή'),
+                        const Spacer(),
+                        if (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _selectedCountry = null;
+                                _selectedJob = null;
+                                _selectedResidence = null;
+                              });
+                              setLocal(() {});
+                            },
+                            child: Text(l10n.clearFilters),
+                          ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 12),
+                            _buildCountryFilter(l10n),
+                            const SizedBox(height: 12),
+                            _buildResidenceFilter(l10n),
+                            const SizedBox(height: 12),
+                            _buildJobFilter(l10n),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('Εφαρμογή'),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -1209,13 +1227,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? null
                     : normKey(_selectedResidence!);
 
-                final okCountry =
-                    selectedCountryKey == null || cKey == selectedCountryKey;
                 final okJob = selectedJobKey == null || jKey == selectedJobKey;
-                final okResidence =
-                    selectedResidenceKey == null || rKey == selectedResidenceKey;
 
-                return okCountry && okJob && okResidence;
+                final bool okLocation;
+                if (selectedCountryKey != null && selectedResidenceKey != null) {
+                  // Both selected → OR: show users matching either condition
+                  okLocation = cKey == selectedCountryKey || rKey == selectedResidenceKey;
+                } else {
+                  okLocation =
+                      (selectedCountryKey == null || cKey == selectedCountryKey) &&
+                      (selectedResidenceKey == null || rKey == selectedResidenceKey);
+                }
+
+                return okLocation && okJob;
               }).toList();
 
               return Column(
@@ -1276,6 +1300,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           IconButton(
                             icon: const Icon(Icons.info_outline, color: Colors.white),
                             onPressed: () => _showHelpDialog(context),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.settings_outlined, color: Colors.white),
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                            ),
                           ),
                         ],
                       ),
@@ -1458,6 +1489,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 setState(() => _refreshKey++),
                             child: ListView.separated(
                               key: ValueKey(_refreshKey),
+                              padding: const EdgeInsets.only(bottom: 80),
                               itemCount: users.length,
                               separatorBuilder: (_, _) =>
                                   const Divider(height: 1),
@@ -1480,6 +1512,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 final age = s(u['age']);
                                 final country = s(u['country']);
                                 final residence = s(u['residence']);
+                                final city = s(u['city']);
                                 final job = s(u['job']);
                                 final gender = s(u['gender']);
 
@@ -1688,6 +1721,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                             Expanded(
                                               child: Text(
                                                 '${l10n.filterResidence}: $residenceDisplay',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                      if (city.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.location_city_outlined,
+                                              size: 15,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                city,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
