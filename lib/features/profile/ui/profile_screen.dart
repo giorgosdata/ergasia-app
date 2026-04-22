@@ -868,7 +868,7 @@ class ProfileScreen extends StatelessWidget {
                         rowField(l10n.age, age),
                         rowField(l10n.job, LocaleUtils.job(job, locale)),
                         if (jobSpecialty.isNotEmpty)
-                          rowField(locale == 'el' ? 'Ειδικότητα' : 'Specialty', jobSpecialty),
+                          rowField(locale == 'el' ? 'Ειδικότητα' : 'Specialty', LocaleUtils.specialty(jobSpecialty, locale)),
                         rowField(l10n.country, LocaleUtils.country(country, locale)),
                         if (residence.isNotEmpty)
                           rowField(l10n.filterResidence, LocaleUtils.country(residence, locale)),

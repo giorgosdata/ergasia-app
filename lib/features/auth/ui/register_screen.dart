@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/avatars.dart';
 import '../../../core/constants/cities.dart';
 import '../../../core/constants/job_specialties.dart';
+import '../../../core/utils/locale_utils.dart';
 
 // ✅ πρέπει να είναι ΕΞΩ από το State class
 class _DemoMsg {
@@ -1034,7 +1035,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     key: ValueKey('specialty_$_selectedJob'),
                     initialValue: _selectedSpecialty,
                     items: kJobSpecialties[_selectedJob!]!,
-                    labelBuilder: (s) => s,
+                    labelBuilder: (s) => LocaleUtils.specialty(s, _selectedLangCode),
                     decoration: _fieldDeco(
                       label: _isEl ? 'Ειδικότητα' : 'Specialty',
                       icon: Icons.medical_services_outlined,

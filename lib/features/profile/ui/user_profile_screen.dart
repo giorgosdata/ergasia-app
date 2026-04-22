@@ -599,7 +599,7 @@ class UserProfileScreen extends StatelessWidget {
                 // Main info
                 infoRow(Icons.badge_outlined, l10n.job, jobDisplay),
                 if (jobSpecialty.isNotEmpty)
-                  infoRow(Icons.medical_services_outlined, locale == 'el' ? 'Ειδικότητα' : 'Specialty', jobSpecialty),
+                  infoRow(Icons.medical_services_outlined, locale == 'el' ? 'Ειδικότητα' : 'Specialty', LocaleUtils.specialty(jobSpecialty, locale)),
                 infoRow(Icons.flag_outlined, l10n.country, countryDisplay),
                 if (residence.isNotEmpty)
                   infoRow(Icons.home_outlined, l10n.filterResidence, residenceDisplay),

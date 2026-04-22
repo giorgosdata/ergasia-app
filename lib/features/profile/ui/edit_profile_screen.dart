@@ -974,7 +974,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   key: ValueKey('specialty_$_selectedJob'),
                   initialValue: _selectedSpecialty,
                   items: kJobSpecialties[_selectedJob!]!,
-                  labelBuilder: (s) => s,
+                  labelBuilder: (s) => LocaleUtils.specialty(s, locale),
                   decoration: _niceField(
                     isEl ? 'Ειδικότητα' : 'Specialty',
                     icon: Icons.medical_services_outlined,
