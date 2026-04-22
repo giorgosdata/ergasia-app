@@ -250,6 +250,19 @@ class _PickerSheetState extends State<_PickerSheet> {
                           : null,
                       onTap: () => Navigator.pop(context, ''),
                     ),
+                  if (widget.includeOther) ...[
+                    ListTile(
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(widget.otherLabel),
+                      selected: _isSelected(widget.otherValue),
+                      selectedTileColor: Colors.blue.withOpacity(0.08),
+                      trailing: _isSelected(widget.otherValue)
+                          ? const Icon(Icons.check, color: Colors.blue)
+                          : null,
+                      onTap: () => Navigator.pop(context, widget.otherValue),
+                    ),
+                    const Divider(height: 1),
+                  ],
                   if (_filtered.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(24),
@@ -271,19 +284,6 @@ class _PickerSheetState extends State<_PickerSheet> {
                             : null,
                         onTap: () => Navigator.pop(context, value),
                       ),
-                  if (widget.includeOther) ...[
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.edit_outlined),
-                      title: Text(widget.otherLabel),
-                      selected: _isSelected(widget.otherValue),
-                      selectedTileColor: Colors.blue.withOpacity(0.08),
-                      trailing: _isSelected(widget.otherValue)
-                          ? const Icon(Icons.check, color: Colors.blue)
-                          : null,
-                      onTap: () => Navigator.pop(context, widget.otherValue),
-                    ),
-                  ],
                 ],
               ),
             ),

@@ -986,7 +986,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   includeOther: true,
                   otherValue: _other,
-                  otherLabel: l10n.otherDots,
+                  otherLabel: l10n.customJob,
                   searchHint: l10n.searchJob,
                   onChanged: (v) => setState(() => _selectedJob = v),
                   validator: (v) {
@@ -997,38 +997,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  child: _selectedJob == _other
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0F7FF),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFF2196F3), width: 1.5),
-                            ),
-                            padding: const EdgeInsets.all(12),
-                            child: TextFormField(
-                              controller: _customJobC,
-                              autofocus: true,
-                              decoration: _fieldDeco(
-                                label: l10n.customJobHint,
-                                icon: Icons.edit_outlined,
-                              ),
-                              validator: (v) {
-                                if (_selectedJob == _other && (v ?? '').trim().isEmpty) {
-                                  return l10n.customJobRequired;
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                if (_selectedJob == _other) ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _customJobC,
+                    decoration: _fieldDeco(
+                      label: l10n.customJobHint,
+                      icon: Icons.edit_outlined,
+                    ),
+                    validator: (v) {
+                      if (_selectedJob == _other && (v ?? '').trim().isEmpty) {
+                        return l10n.customJobRequired;
+                      }
+                      return null;
+                    },
+                  ),
+                ],
                 ),
 
                 const SizedBox(height: 10),

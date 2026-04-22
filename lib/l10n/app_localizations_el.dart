@@ -374,7 +374,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get otherDots => 'Άλλο…';
 
   @override
-  String get customJob => 'Άλλο επάγγελμα';
+  String get customJob => 'Αν δεν βρεις το επάγγελμά σου, πληκτρολόγησέ το';
 
   @override
   String get customJobHint => 'Γράψε το επάγγελμά σου';
