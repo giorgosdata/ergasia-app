@@ -314,6 +314,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     {'code': 'es', 'name': 'Spanish', 'flag': '🇪🇸'},
     {'code': 'tr', 'name': 'Turkish', 'flag': '🇹🇷'},
     {'code': 'uk', 'name': 'Ukrainian', 'flag': '🇺🇦'},
+    {'code': 'sy', 'name': 'Syrian Arabic', 'flag': '🇸🇾'},
+    {'code': 'fa', 'name': 'Persian', 'flag': '🇮🇷'},
+    {'code': 'ur', 'name': 'Urdu', 'flag': '🇵🇰'},
   ];
 
   static const int kMaxLanguages = 5;
@@ -920,22 +923,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 searchHint: isEl ? 'Αναζήτηση επαγγέλματος…' : 'Search job…',
                 onChanged: (v) => setState(() => _selectedJob = v),
               ),
-              if (_selectedJob == _other) ...[
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _customJob,
-                  decoration: _niceField(
-                    l10n.customJob,
-                    hint: l10n.customJobHint,
-                    icon: Icons.edit,
-                  ),
-                  validator: (v) {
-                    if (_selectedJob != _other) return null;
-                    if ((v ?? '').trim().isEmpty) return l10n.customJobRequired;
-                    return null;
-                  },
-                ),
-              ],
+              AnimatedSize(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                child: _selectedJob == _other
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0F7FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF2196F3), width: 1.5),
+                          ),
+                          padding: const EdgeInsets.all(12),
+                          child: TextFormField(
+                            controller: _customJob,
+                            autofocus: true,
+                            decoration: _niceField(
+                              l10n.customJob,
+                              hint: l10n.customJobHint,
+                              icon: Icons.edit,
+                            ),
+                            validator: (v) {
+                              if (_selectedJob != _other) return null;
+                              if ((v ?? '').trim().isEmpty) return l10n.customJobRequired;
+                              return null;
+                            },
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
 
               const SizedBox(height: 12),
 

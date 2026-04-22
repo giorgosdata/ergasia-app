@@ -153,6 +153,12 @@ class _HomeScreenState extends State<HomeScreen> {
         return '🇹🇷';
       case 'Ukrainian':
         return '🇺🇦';
+      case 'Syrian Arabic':
+        return '🇸🇾';
+      case 'Persian':
+        return '🇮🇷';
+      case 'Urdu':
+        return '🇵🇰';
       default:
         return '🏳️';
     }
