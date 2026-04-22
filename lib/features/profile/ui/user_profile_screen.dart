@@ -381,6 +381,7 @@ class UserProfileScreen extends StatelessWidget {
             final residence = s(u['residence']);
             final city = s(u['city']);
             final job = s(u['job']);
+            final jobSpecialty = s(u['jobSpecialty']);
             final gender = s(u['gender']);
             final avatar = s(u['avatar']);
 
@@ -597,6 +598,8 @@ class UserProfileScreen extends StatelessWidget {
 
                 // Main info
                 infoRow(Icons.badge_outlined, l10n.job, jobDisplay),
+                if (jobSpecialty.isNotEmpty)
+                  infoRow(Icons.medical_services_outlined, locale == 'el' ? 'Ειδικότητα' : 'Specialty', jobSpecialty),
                 infoRow(Icons.flag_outlined, l10n.country, countryDisplay),
                 if (residence.isNotEmpty)
                   infoRow(Icons.home_outlined, l10n.filterResidence, residenceDisplay),

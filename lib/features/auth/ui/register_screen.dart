@@ -10,6 +10,7 @@ import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/avatars.dart';
 import '../../../core/constants/cities.dart';
+import '../../../core/constants/job_specialties.dart';
 
 // ✅ πρέπει να είναι ΕΞΩ από το State class
 class _DemoMsg {
@@ -37,6 +38,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final _customCountryC = TextEditingController();
   final _customJobC = TextEditingController();
+  String? _selectedSpecialty;
+  final _customSpecialtyC = TextEditingController();
 
   // Residence city (mandatory)
   String? _selectedResidenceCity;
@@ -546,6 +549,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return (_selectedJob ?? '').trim();
   }
 
+  String _specialtyToSave() {
+    if (_selectedSpecialty == null) return '';
+    if (_selectedSpecialty == _other) return _customSpecialtyC.text.trim();
+    return _selectedSpecialty!;
+  }
+
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -609,6 +618,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         nickname: _nicknameC.text.trim(),
         age: age,
         job: _jobToSave(),
+        jobSpecialty: _specialtyToSave(),
         country: _countryToSave(),
         localeCode: _selectedLangCode,
         residence: _selectedResidence!,
@@ -642,6 +652,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _ageC.dispose();
     _customCountryC.dispose();
     _customJobC.dispose();
+    _customSpecialtyC.dispose();
     _capCtrl.dispose();
     _companyC.dispose();
     super.dispose();
@@ -988,7 +999,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   otherValue: _other,
                   otherLabel: l10n.customJob,
                   searchHint: l10n.searchJob,
-                  onChanged: (v) => setState(() => _selectedJob = v),
+                  onChanged: (v) => setState(() {
+                    _selectedJob = v;
+                    _selectedSpecialty = null;
+                    _customSpecialtyC.clear();
+                  }),
                   validator: (v) {
                     if (v == null) return l10n.errPickJob;
                     if (v == _other && _customJobC.text.trim().isEmpty) {
@@ -1012,6 +1027,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
+                ],
+                if (_selectedJob != null && _selectedJob != _other && jobHasSpecialties(_selectedJob!)) ...[
+                  const SizedBox(height: 10),
+                  JobSearchFormField(
+                    key: ValueKey('specialty_$_selectedJob'),
+                    initialValue: _selectedSpecialty,
+                    items: kJobSpecialties[_selectedJob!]!,
+                    labelBuilder: (s) => s,
+                    decoration: _fieldDeco(
+                      label: _isEl ? 'Ειδικότητα' : 'Specialty',
+                      icon: Icons.medical_services_outlined,
+                    ),
+                    includeOther: true,
+                    otherValue: _other,
+                    otherLabel: _isEl ? 'Άλλη ειδικότητα…' : 'Other specialty…',
+                    searchHint: _isEl ? 'Αναζήτηση ειδικότητας…' : 'Search specialty…',
+                    onChanged: (v) => setState(() {
+                      _selectedSpecialty = v;
+                      _customSpecialtyC.clear();
+                    }),
+                  ),
+                  if (_selectedSpecialty == _other) ...[
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _customSpecialtyC,
+                      decoration: _fieldDeco(
+                        label: _isEl ? 'Γράψε την ειδικότητά σου' : 'Enter your specialty',
+                        icon: Icons.edit_outlined,
+                      ),
+                    ),
+                  ],
                 ],
 
                 const SizedBox(height: 10),

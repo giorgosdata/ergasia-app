@@ -587,6 +587,7 @@ class ProfileScreen extends StatelessWidget {
         final nickname = (data?['nickname'] ?? '').toString();
         final age = (data?['age'] ?? '').toString();
         final job = (data?['job'] ?? '').toString();
+        final jobSpecialty = (data?['jobSpecialty'] ?? '').toString();
         final country = (data?['country'] ?? '').toString();
         final residence = (data?['residence'] ?? '').toString();
         final avatar = (data?['avatar'] ?? '').toString();
@@ -866,6 +867,8 @@ class ProfileScreen extends StatelessWidget {
                         rowField(l10n.nickname, nickname),
                         rowField(l10n.age, age),
                         rowField(l10n.job, LocaleUtils.job(job, locale)),
+                        if (jobSpecialty.isNotEmpty)
+                          rowField(locale == 'el' ? 'Ειδικότητα' : 'Specialty', jobSpecialty),
                         rowField(l10n.country, LocaleUtils.country(country, locale)),
                         if (residence.isNotEmpty)
                           rowField(l10n.filterResidence, LocaleUtils.country(residence, locale)),

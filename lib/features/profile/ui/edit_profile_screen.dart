@@ -5,6 +5,7 @@ import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/core/widgets/job_search_picker.dart';
 import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/constants/cities.dart';
+import 'package:mixalis_app/core/constants/job_specialties.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -80,6 +81,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // ---- selections ----
   String? _selectedJob; // null | one of kJobs | _other
+  String? _selectedSpecialty;
+  final _customSpecialtyC = TextEditingController();
   String? _selectedCountry; // null | one of kCountries | _other
   String? _selectedResidence; // null | one of kCountries | _other
   String? _selectedCity;     // null | one of kCities
@@ -367,6 +370,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return base.trim();
   }
 
+  String _specialtyToSave() {
+    if (_selectedSpecialty == null) return '';
+    if (_selectedSpecialty == _other) return _customSpecialtyC.text.trim();
+    return _selectedSpecialty!;
+  }
+
   String _residenceValueToSave() {
     return (_selectedResidence == _other ? '' : (_selectedResidence ?? ''))
         .trim();
@@ -598,6 +607,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _customCountry = TextEditingController();
 
     // job/country selections
+    final currentSpecialty = s(widget.userData['jobSpecialty']);
     final currentJob = s(widget.userData['job']);
     final currentCountry = s(widget.userData['country']);
     final currentResidence = s(widget.userData['residence']);
@@ -609,6 +619,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } else {
       _selectedJob = _other;
       _customJob.text = currentJob;
+    }
+
+    // specialty init
+    if (currentSpecialty.isNotEmpty) {
+      final specs = kJobSpecialties[currentJob] ?? [];
+      if (specs.contains(currentSpecialty)) {
+        _selectedSpecialty = currentSpecialty;
+      } else if (currentSpecialty.isNotEmpty) {
+        _selectedSpecialty = _other;
+        _customSpecialtyC.text = currentSpecialty;
+      }
     }
 
     if (currentCountry.isEmpty) {
@@ -667,6 +688,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nickname.dispose();
     _age.dispose();
     _customJob.dispose();
+    _customSpecialtyC.dispose();
     _customCountry.dispose();
     _companyCtrl.dispose();
     super.dispose();
@@ -829,6 +851,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'age': age,
       'job': jobToSave,
       'jobKey': normKey(jobToSave),
+      'jobSpecialty': _specialtyToSave(),
       'country': countryToSave,
       'countryKey': normKey(countryToSave),
       'residence': _residenceValueToSave(),
@@ -921,7 +944,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 otherValue: _other,
                 otherLabel: l10n.customJob,
                 searchHint: isEl ? 'Αναζήτηση επαγγέλματος…' : 'Search job…',
-                onChanged: (v) => setState(() => _selectedJob = v),
+                onChanged: (v) => setState(() {
+                  _selectedJob = v;
+                  _selectedSpecialty = null;
+                  _customSpecialtyC.clear();
+                }),
               ),
               if (_selectedJob == _other) ...[
                 const SizedBox(height: 10),
@@ -938,6 +965,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     return null;
                   },
                 ),
+              ],
+
+              // ── Specialty picker (only for jobs that have specialties) ──
+              if (_selectedJob != null && _selectedJob != _other && jobHasSpecialties(_selectedJob!)) ...[
+                const SizedBox(height: 10),
+                JobSearchFormField(
+                  key: ValueKey('specialty_$_selectedJob'),
+                  initialValue: _selectedSpecialty,
+                  items: kJobSpecialties[_selectedJob!]!,
+                  labelBuilder: (s) => s,
+                  decoration: _niceField(
+                    isEl ? 'Ειδικότητα' : 'Specialty',
+                    icon: Icons.medical_services_outlined,
+                  ).copyWith(isDense: true),
+                  includeOther: true,
+                  otherValue: _other,
+                  otherLabel: isEl ? 'Άλλη ειδικότητα…' : 'Other specialty…',
+                  searchHint: isEl ? 'Αναζήτηση ειδικότητας…' : 'Search specialty…',
+                  onChanged: (v) => setState(() {
+                    _selectedSpecialty = v;
+                    _customSpecialtyC.clear();
+                  }),
+                ),
+                if (_selectedSpecialty == _other) ...[
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _customSpecialtyC,
+                    decoration: _niceField(
+                      isEl ? 'Γράψε την ειδικότητά σου' : 'Enter your specialty',
+                      icon: Icons.edit,
+                    ),
+                  ),
+                ],
               ],
 
               const SizedBox(height: 12),
