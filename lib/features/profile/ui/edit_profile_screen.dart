@@ -67,7 +67,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // ---- controllers ----
   late final TextEditingController _nickname;
-  late final TextEditingController _fullName;
   late final TextEditingController _age;
 
   late final TextEditingController _customJob;
@@ -588,7 +587,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     // controllers
     _nickname = TextEditingController(text: s(widget.userData['nickname']));
-    _fullName = TextEditingController(text: s(widget.userData['fullName']));
     _age = TextEditingController(
       text: widget.userData['age']?.toString() ?? '',
     );
@@ -664,7 +662,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void dispose() {
     _nickname.dispose();
-    _fullName.dispose();
     _age.dispose();
     _customJob.dispose();
     _customCountry.dispose();
@@ -826,7 +823,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       'status': _statusMapToSave(),
       'isBusinessOwner': _isBusinessOwner,
       'nickname': nickname,
-      'fullName': _fullName.text.trim(),
       'age': age,
       'job': jobToSave,
       'jobKey': normKey(jobToSave),
@@ -853,8 +849,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isEl = Localizations.localeOf(context).languageCode == 'el';
+    final locale = Localizations.localeOf(context).languageCode;
+    final isEl = locale == 'el';
     String countryLabel(String c) => isEl ? (kCountriesEl[c] ?? c) : c;
+    String cityLabel(String c) => LocaleUtils.city(c, locale);
 
     final countriesSorted = [...kCountries]
       ..sort((a, b) => countryLabel(a).compareTo(countryLabel(b)));
@@ -891,16 +889,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 decoration: _niceField(
                   'Όνομα / Όνομα χρήστη *',
                   icon: Icons.person,
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _fullName,
-                textCapitalization: TextCapitalization.words,
-                decoration: _niceField(
-                  l10n.fullName,
-                  hint: 'π.χ. Γιώργος Παπαδόπουλος',
-                  icon: Icons.badge_outlined,
                 ),
               ),
               const SizedBox(height: 10),
@@ -1013,7 +1001,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   key: ValueKey('res_city_$_selectedResidence'),
                   initialValue: _selectedCity,
                   items: sorted,
-                  labelBuilder: (c) => c,
+                  labelBuilder: cityLabel,
                   decoration: _niceField(
                     isEl ? 'Πόλη διαμονής *' : 'City of residence *',
                     icon: Icons.location_city_outlined,

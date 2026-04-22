@@ -374,7 +374,7 @@ class UserProfileScreen extends StatelessWidget {
             final statusLine = statusLineFromMap(status, l10n);
 
             final rawNick = s(u['nickname']);
-            final nickname = rawNick.isNotEmpty ? _maskName(rawNick) : l10n.userGeneric;
+            final nickname = rawNick.isNotEmpty ? rawNick : l10n.userGeneric;
             final isBusinessOwner = u['isBusinessOwner'] == true;
             final age = s(u['age']);
             final country = s(u['country']);
@@ -389,6 +389,7 @@ class UserProfileScreen extends StatelessWidget {
             final countryDisplay = LocaleUtils.country(country, locale);
             final residenceDisplay = LocaleUtils.country(residence, locale);
             final genderDisplay = LocaleUtils.gender(gender, locale);
+            final cityDisplay = LocaleUtils.city(city, locale);
 
             final flag = countryToFlagEmoji(country);
 
@@ -600,7 +601,7 @@ class UserProfileScreen extends StatelessWidget {
                 if (residence.isNotEmpty)
                   infoRow(Icons.home_outlined, l10n.filterResidence, residenceDisplay),
                 if (city.isNotEmpty)
-                  infoRow(Icons.location_city_outlined, locale == 'el' ? 'Πόλη' : 'City', city),
+                  infoRow(Icons.location_city_outlined, locale == 'el' ? 'Πόλη' : 'City', cityDisplay),
                 infoRow(Icons.cake_outlined, l10n.age, age),
                 infoRow(Icons.wc_outlined, l10n.gender, genderDisplay),
 

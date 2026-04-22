@@ -155,7 +155,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get email => 'Email';
 
   @override
-  String get nickname => 'Nickname';
+  String get nickname => 'Όνομα χρήστη';
 
   @override
   String get age => 'Ηλικία';
@@ -296,7 +296,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get maxShort => 'MAX';
 
   @override
-  String get enterNickname => 'Βάλε nickname';
+  String get enterNickname => 'Βάλε όνομα χρήστη';
 
   @override
   String get nicknameTooShort => 'Τουλάχιστον 2 χαρακτήρες';
@@ -314,7 +314,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get ageInvalid => 'Βάλε έγκυρη ηλικία';
 
   @override
-  String get errNicknameRequired => 'Βάλε nickname';
+  String get errNicknameRequired => 'Βάλε όνομα χρήστη';
 
   @override
   String get errNicknameMin2 => 'Τουλάχιστον 2 χαρακτήρες';

@@ -50,8 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final x = v.trim();
     if (x.isEmpty) return '';
     if (x.length <= 2) return '';
-    if (x.length <= 5) return x;
-    return '${x.substring(0, 5)}•••';
+    return x;
   }
 
   // -------------------- profile completion --------------------
@@ -227,16 +226,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             _buildResidenceFilter(l10n),
                             const SizedBox(height: 12),
                             _buildJobFilter(l10n),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: const Text('Εφαρμογή'),
-                              ),
-                            ),
                             const SizedBox(height: 8),
                           ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(0, 12, 0, MediaQuery.of(ctx).padding.bottom + 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Εφαρμογή'),
                         ),
                       ),
                     ),

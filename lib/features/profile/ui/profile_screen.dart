@@ -585,7 +585,6 @@ class ProfileScreen extends StatelessWidget {
 
         final email = (data?['email'] ?? user.email ?? '').toString();
         final nickname = (data?['nickname'] ?? '').toString();
-        final fullName = (data?['fullName'] ?? '').toString();
         final age = (data?['age'] ?? '').toString();
         final job = (data?['job'] ?? '').toString();
         final country = (data?['country'] ?? '').toString();
@@ -865,8 +864,6 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         rowField(l10n.email, email),
                         rowField(l10n.nickname, nickname),
-                        if (fullName.isNotEmpty)
-                          rowField(l10n.fullName, fullName),
                         rowField(l10n.age, age),
                         rowField(l10n.job, LocaleUtils.job(job, locale)),
                         rowField(l10n.country, LocaleUtils.country(country, locale)),

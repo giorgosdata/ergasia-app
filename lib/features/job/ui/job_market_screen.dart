@@ -244,16 +244,19 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                                 _chip(label: l10n.workModeOnsite, selected: _workModeFilter == 'onsite', onTap: () => pick(() => _workModeFilter = 'onsite')),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: const Text('Εφαρμογή'),
-                              ),
-                            ),
                             const SizedBox(height: 8),
                           ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(0, 12, 0, MediaQuery.of(ctx).padding.bottom + 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Εφαρμογή'),
                         ),
                       ),
                     ),
