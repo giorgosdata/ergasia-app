@@ -140,7 +140,10 @@ class _LoginScreenState extends State<LoginScreen> {
     'ro': '🇷🇴 RO',
     'ru': '🇷🇺 RU',
     'sq': '🇦🇱 SQ',
+    'sy': '🇸🇾 SY',
     'tr': '🇹🇷 TR',
+    'fa': '🇮🇷 FA',
+    'ur': '🇵🇰 UR',
   };
 
   @override

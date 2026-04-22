@@ -807,7 +807,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     'ro': '🇷🇴 RO',
     'ru': '🇷🇺 RU',
     'sq': '🇦🇱 SQ',
+    'sy': '🇸🇾 SY',
     'tr': '🇹🇷 TR',
+    'fa': '🇮🇷 FA',
+    'ur': '🇵🇰 UR',
   };
 
   @override

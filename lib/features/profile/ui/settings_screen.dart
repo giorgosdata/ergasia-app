@@ -140,7 +140,10 @@ class SettingsScreen extends StatelessWidget {
       'ro': 'Română',
       'ru': 'Русский',
       'sq': 'Shqip',
+      'sy': 'عربي سوري',
       'tr': 'Türkçe',
+      'fa': 'فارسی',
+      'ur': 'اردو',
     };
 
     return Scaffold(
