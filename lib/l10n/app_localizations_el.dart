@@ -118,7 +118,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get ctaNewInMarket => 'Νέος/α στην αγορά';
 
   @override
-  String get ctaOpenToOpportunities => 'Διαθέσιμος/η για ευκαιρίες';
+  String get ctaOpenToOpportunities => 'Διαθέσιμος/η\nγια ευκαιρίες';
 
   @override
   String get timeJustNow => 'μόλις τώρα';
@@ -778,8 +778,8 @@ class AppLocalizationsEl extends AppLocalizations {
   String get fullName => 'Όνομα χρήστη';
 
   @override
-  String get businessOwnerBannerTitle => '👑 Ιδιοκτήτης Επιχείρησης';
+  String get businessOwnerBannerTitle => '👑 Επιχείρηση';
 
   @override
-  String get businessOwnerBannerSubtitle => 'Εμφανίζεσαι ως ιδιοκτήτης επιχείρησης στην κοινότητα.';
+  String get businessOwnerBannerSubtitle => 'Εμφανίζεσαι ως επιχείρηση στην κοινότητα.';
 }

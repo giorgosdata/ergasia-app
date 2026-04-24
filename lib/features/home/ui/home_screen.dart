@@ -1625,25 +1625,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                       ),
-                                      if (isOwner) ...[
-                                        const SizedBox(width: 4),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFF8E1),
-                                            borderRadius: BorderRadius.circular(5),
-                                            border: Border.all(color: Color(0xFFFFB300), width: 1),
-                                          ),
-                                          child: const Text(
-                                            '👑 Ιδιοκτήτης',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFFE65100),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
                                       const SizedBox(width: 4),
                                       Icon(genderIcon(gender), size: 16),
                                     ],
@@ -1664,6 +1645,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
+                                      if (isOwner) ...[
+                                        const SizedBox(height: 2),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFF8E1),
+                                            borderRadius: BorderRadius.circular(5),
+                                            border: Border.all(color: const Color(0xFFFFB300), width: 1),
+                                          ),
+                                          child: const Text(
+                                            '👑 Επιχείρηση',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFFE65100),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                       if (statusLine.trim().isNotEmpty) ...[
                                         const SizedBox(height: 2),
                                         Text(
@@ -1881,9 +1881,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                             const SizedBox(height: 1),
                                           ],
-                                          SizedBox(
-                                            height: 24,
-                                            child: ElevatedButton(
+                                          ElevatedButton(
                                               onPressed: () async {
                                                 try {
                                                   final chatId = await repo
@@ -1943,11 +1941,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ),
                                               child: Text(
                                                 ctaText,
-                                                maxLines: 1,
+                                                maxLines: 2,
+                                                textAlign: TextAlign.center,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                          ),
                                           if (showJobTimer &&
                                               timerCreatedAt != null) ...[
                                             const SizedBox(height: 1),

@@ -804,7 +804,7 @@ class LocaleUtils {
     'Community Health': 'Κοινοτική Υγεία',
     'Midwifery': 'Μαιευτική',
     'Anesthesia': 'Αναισθησιολογική',
-    'Home Care': 'Κατ' Οίκον Νοσηλεία',
+    'Home Care': "Κατ' Οίκον Νοσηλεία",
     // Dentist
     'General Dentistry': 'Γενική Οδοντιατρική',
     'Orthodontics': 'Ορθοδοντική',

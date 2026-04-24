@@ -1139,7 +1139,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   value: _isBusinessOwner,
                   onChanged: (v) => setState(() => _isBusinessOwner = v),
                   title: const Text(
-                    '👑 Είμαι ιδιοκτήτης / αφεντικό επιχείρησης',
+                    '👑 Έχω επιχείρηση',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: const Text(
