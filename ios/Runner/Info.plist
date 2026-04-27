@@ -42,17 +42,17 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Η εφαρμογή χρησιμοποιεί την κάμερα για να ανεβάσεις φωτογραφία προφίλ.</string>
+	<string>The app uses the camera to upload a profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Η εφαρμογή χρειάζεται πρόσβαση στις φωτογραφίες σου για να επιλέξεις φωτογραφία προφίλ.</string>
+	<string>The app needs access to your photos so you can choose a profile photo.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Η εφαρμογή χρησιμοποιεί το μικρόφωνο για την εγγραφή βίντεο.</string>
+	<string>The app uses the microphone for video recording.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
+	<string>The app uses your location to show nearby users on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
+	<string>The app uses your location to show nearby users on the map.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.</string>
+	<string>The app uses your location to show nearby users on the map.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

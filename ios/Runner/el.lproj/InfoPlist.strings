@@ -1,0 +1,13 @@
+/* Camera */
+NSCameraUsageDescription = "Η εφαρμογή χρησιμοποιεί την κάμερα για να ανεβάσεις φωτογραφία προφίλ.";
+
+/* Photo Library */
+NSPhotoLibraryUsageDescription = "Η εφαρμογή χρειάζεται πρόσβαση στις φωτογραφίες σου για να επιλέξεις φωτογραφία προφίλ.";
+
+/* Microphone */
+NSMicrophoneUsageDescription = "Η εφαρμογή χρησιμοποιεί το μικρόφωνο για την εγγραφή βίντεο.";
+
+/* Location */
+NSLocationWhenInUseUsageDescription = "Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.";
+NSLocationAlwaysAndWhenInUseUsageDescription = "Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.";
+NSLocationAlwaysUsageDescription = "Η εφαρμογή χρησιμοποιεί την τοποθεσία σου για να εμφανίσει χρήστες κοντά σου στον χάρτη.";

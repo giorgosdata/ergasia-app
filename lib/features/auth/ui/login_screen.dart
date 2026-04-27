@@ -359,7 +359,31 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: _loading
+                        ? null
+                        : () async {
+                            setState(() => _loading = true);
+                            try {
+                              await _repo.signInAnonymously();
+                            } catch (e) {
+                              if (mounted) setState(() => _error = e.toString());
+                            } finally {
+                              if (mounted) setState(() => _loading = false);
+                            }
+                          },
+                    child: Text(
+                      'Περιήγηση χωρίς λογαριασμό →',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
               ],
             ),
           ),

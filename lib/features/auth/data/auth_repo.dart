@@ -256,6 +256,11 @@ class AuthRepo {
     await presence.onAuthSignedIn();
   }
 
+  // -------------------- Anonymous (Guest) --------------------
+  Future<void> signInAnonymously() async {
+    await _auth.signInAnonymously();
+  }
+
   // -------------------- Sign Out --------------------
   Future<void> signOut() async {
     await presence.onAuthSignedOut();

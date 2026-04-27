@@ -11,12 +11,14 @@ import 'package:mixalis_app/features/job/ui/job_market_screen.dart';
 import 'package:mixalis_app/features/chat/ui/chats_screen.dart';
 import 'package:mixalis_app/features/map/ui/map_screen.dart';
 import 'package:mixalis_app/services/location_service.dart';
+import 'package:mixalis_app/features/auth/ui/login_screen.dart';
 
 // ✅ l10n
 import 'package:mixalis_app/l10n/app_localizations.dart';
 
 class AppScaffold extends StatefulWidget {
-  const AppScaffold({super.key});
+  const AppScaffold({super.key, this.isGuest = false});
+  final bool isGuest;
 
   @override
   State<AppScaffold> createState() => _AppScaffoldState();
@@ -47,13 +49,56 @@ class _AppScaffoldState extends State<AppScaffold> {
     PushService.init();
   }
 
+  void _showGuestLoginPrompt(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_outline, size: 40, color: Colors.black54),
+            const SizedBox(height: 12),
+            const Text(
+              'Απαιτείται λογαριασμός',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Δημιούργησε λογαριασμό για να αποκτήσεις πρόσβαση σε αυτή τη λειτουργία.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.black54),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await FirebaseAuth.instance.signOut();
+                },
+                child: const Text('Σύνδεση / Εγγραφή'),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Παραμονή ως επισκέπτης'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _markJobsSeen() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    await FirebaseFirestore.instance.collection('users').doc(uid).set(
-      {'lastSeenJobPostsAt': FieldValue.serverTimestamp()},
-      SetOptions(merge: true),
-    );
+    await FirebaseFirestore.instance.collection('users').doc(uid).set({
+      'lastSeenJobPostsAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   Widget _badgeIcon({
@@ -77,7 +122,10 @@ class _AppScaffoldState extends State<AppScaffold> {
           top: showNumber ? -5 : -2,
           child: showNumber
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.red,
                     borderRadius: BorderRadius.circular(999),
@@ -122,19 +170,28 @@ class _AppScaffoldState extends State<AppScaffold> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
     // κρατά design, απλά χωρίς badges αν δεν έχει φορτώσει user
-    if (uid == null) {
+    if (uid == null || widget.isGuest) {
       return _baseScaffold(
         context,
         l10n: l10n,
         titles: titles,
         showJobsBadge: false,
         totalUnread: 0,
-        onSelect: (i) => setState(() => _index = i),
+        onSelect: (i) {
+          // Guest: μόνο home(0) και jobs(2) είναι ελεύθερα
+          if (widget.isGuest && i != 0 && i != 2) {
+            _showGuestLoginPrompt(context);
+            return;
+          }
+          setState(() => _index = i);
+        },
       );
     }
 
-    final userDocStream =
-    FirebaseFirestore.instance.collection('users').doc(uid).snapshots();
+    final userDocStream = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots();
 
     final latestJobStream = FirebaseFirestore.instance
         .collection('job_posts')
@@ -180,7 +237,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                 } else {
                   showJobsBadge =
                       createdAtTs.toDate().isAfter(lastSeenTs.toDate()) &&
-                          createdBy != uid;
+                      createdBy != uid;
                 }
               }
             }
@@ -220,13 +277,13 @@ class _AppScaffoldState extends State<AppScaffold> {
   }
 
   Widget _baseScaffold(
-      BuildContext context, {
-        required AppLocalizations l10n,
-        required List<String> titles,
-        required bool showJobsBadge,
-        required int totalUnread,
-        required ValueChanged<int> onSelect,
-      }) {
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required List<String> titles,
+    required bool showJobsBadge,
+    required int totalUnread,
+    required ValueChanged<int> onSelect,
+  }) {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _touch(),
@@ -243,7 +300,31 @@ class _AppScaffoldState extends State<AppScaffold> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,
-          body: _pages[_index],
+          body: Column(
+            children: [
+              if (widget.isGuest)
+                Material(
+                  color: Colors.orange[800],
+                  child: InkWell(
+                    onTap: () async {
+                      await FirebaseAuth.instance.signOut();
+                    },
+                    child: const SizedBox(
+                      width: double.infinity,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                        child: Text(
+                          'Περιηγείσαι ως επισκέπτης — Πάτα εδώ για σύνδεση / εγγραφή',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Expanded(child: _pages[_index]),
+            ],
+          ),
           bottomNavigationBar: ClipRRect(
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),
@@ -255,7 +336,9 @@ class _AppScaffoldState extends State<AppScaffold> {
                 decoration: BoxDecoration(
                   color: const Color(0x99000000),
                   border: Border(
-                    top: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.10),
+                    ),
                   ),
                 ),
                 child: NavigationBar(

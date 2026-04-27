@@ -32,6 +32,9 @@ class AppRouter extends StatelessWidget {
         final user = snap.data;
         if (user == null) return const LoginScreen();
 
+        // Guest (anonymous) — skip profile completion
+        if (user.isAnonymous) return const AppScaffold(isGuest: true);
+
         // ignore: unawaited_futures
         AnalyticsService.instance.setUser();
 
