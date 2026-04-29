@@ -360,11 +360,21 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
 
                 const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 4),
+                Row(
+                  children: const [
+                    Expanded(child: Divider()),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: Text('ή', style: TextStyle(color: Colors.black45)),
+                    ),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  child: TextButton(
+                  height: 46,
+                  child: OutlinedButton.icon(
                     onPressed: _loading
                         ? null
                         : () async {
@@ -377,9 +387,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               if (mounted) setState(() => _loading = false);
                             }
                           },
-                    child: Text(
-                      'Περιήγηση χωρίς λογαριασμό →',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                    icon: const Icon(Icons.explore_outlined),
+                    label: const Text(
+                      'Browse without an account',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
