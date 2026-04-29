@@ -497,7 +497,26 @@ exports.onNewMessage = onDocumentCreated(
 
     await admin.messaging().send({
       token,
-      android: { priority: "high" },
+      notification: {
+        title: senderName,
+        body: text.length > 80 ? text.substring(0, 80) + "…" : text,
+      },
+      android: {
+        priority: "high",
+        notification: {
+          channelId: "chat_channel",
+          icon: "ic_notification",
+          sound: "default",
+        },
+      },
+      apns: {
+        payload: {
+          aps: {
+            sound: "default",
+            badge: 1,
+          },
+        },
+      },
       data: {
         type: "chat_message",
         chatId: String(chatId),
