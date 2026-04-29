@@ -258,6 +258,38 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
+                const SizedBox(height: 10),
+
+                // ── Browse without account (prominent, above login) ──
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: _loading
+                        ? null
+                        : () async {
+                            setState(() => _loading = true);
+                            try {
+                              await _repo.signInAnonymously();
+                            } catch (e) {
+                              if (mounted) setState(() => _error = e.toString());
+                            } finally {
+                              if (mounted) setState(() => _loading = false);
+                            }
+                          },
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.blueGrey, width: 1.5),
+                      foregroundColor: Colors.blueGrey[700],
+                      backgroundColor: Colors.blueGrey.shade50,
+                    ),
+                    icon: const Icon(Icons.explore_outlined, size: 22),
+                    label: const Text(
+                      'Browse without an account',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                  ),
+                ),
+
                 const SizedBox(height: 16),
 
                 // ✅ Logo
@@ -359,41 +391,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 16),
-                Row(
-                  children: const [
-                    Expanded(child: Divider()),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: Text('ή', style: TextStyle(color: Colors.black45)),
-                    ),
-                    Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: OutlinedButton.icon(
-                    onPressed: _loading
-                        ? null
-                        : () async {
-                            setState(() => _loading = true);
-                            try {
-                              await _repo.signInAnonymously();
-                            } catch (e) {
-                              if (mounted) setState(() => _error = e.toString());
-                            } finally {
-                              if (mounted) setState(() => _loading = false);
-                            }
-                          },
-                    icon: const Icon(Icons.explore_outlined),
-                    label: const Text(
-                      'Browse without an account',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 16),
               ],
             ),
