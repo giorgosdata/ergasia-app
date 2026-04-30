@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
 import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
+import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/app/theme.dart';
 
@@ -273,6 +274,67 @@ class _MapScreenState extends State<MapScreen> {
     return parts.join(' • ');
   }
 
+  // ---------- COUNTRY FLAG HELPERS ----------
+  static const Map<String, String> _countryIso = {
+    'greece': 'GR', 'ελλάδα': 'GR', 'ελλαδα': 'GR',
+    'germany': 'DE', 'γερμανία': 'DE', 'γερμανια': 'DE',
+    'albania': 'AL', 'αλβανία': 'AL', 'αλβανια': 'AL',
+    'bulgaria': 'BG', 'βουλγαρία': 'BG', 'βουλγαρια': 'BG',
+    'romania': 'RO', 'ρουμανία': 'RO', 'ρουμανια': 'RO',
+    'uk': 'GB', 'united kingdom': 'GB', 'αγγλία': 'GB', 'αγγλια': 'GB',
+    'france': 'FR', 'γαλλία': 'FR', 'γαλλια': 'FR',
+    'italy': 'IT', 'ιταλία': 'IT', 'ιταλια': 'IT',
+    'spain': 'ES', 'ισπανία': 'ES', 'ισπανια': 'ES',
+    'portugal': 'PT', 'πορτογαλία': 'PT', 'πορτογαλια': 'PT',
+    'russia': 'RU', 'ρωσία': 'RU', 'ρωσια': 'RU',
+    'ukraine': 'UA', 'ουκρανία': 'UA', 'ουκρανια': 'UA',
+    'turkey': 'TR', 'τουρκία': 'TR', 'τουρκια': 'TR',
+    'syria': 'SY', 'συρία': 'SY', 'συρια': 'SY',
+    'iran': 'IR', 'ιράν': 'IR', 'ιραν': 'IR',
+    'pakistan': 'PK', 'πακιστάν': 'PK', 'παπιστάν': 'PK',
+    'egypt': 'EG', 'αίγυπτος': 'EG', 'αιγυπτος': 'EG',
+    'cyprus': 'CY', 'κύπρος': 'CY', 'κυπρος': 'CY',
+    'usa': 'US', 'united states': 'US', 'ηπα': 'US',
+    'australia': 'AU', 'αυστραλία': 'AU',
+    'canada': 'CA', 'καναδάς': 'CA',
+    'netherlands': 'NL', 'ολλανδία': 'NL',
+    'belgium': 'BE', 'βέλγιο': 'BE',
+    'switzerland': 'CH', 'ελβετία': 'CH',
+    'austria': 'AT', 'αυστρία': 'AT',
+    'poland': 'PL', 'πολωνία': 'PL',
+    'czech republic': 'CZ', 'τσεχία': 'CZ',
+    'hungary': 'HU', 'ουγγαρία': 'HU',
+    'serbia': 'RS', 'σερβία': 'RS',
+    'croatia': 'HR', 'κροατία': 'HR',
+    'north macedonia': 'MK', 'βόρεια μακεδονία': 'MK',
+    'sweden': 'SE', 'σουηδία': 'SE',
+    'norway': 'NO', 'νορβηγία': 'NO',
+    'denmark': 'DK', 'δανία': 'DK',
+    'finland': 'FI', 'φινλανδία': 'FI',
+    'iraq': 'IQ', 'ιράκ': 'IQ',
+    'jordan': 'JO', 'ιορδανία': 'JO',
+    'lebanon': 'LB', 'λίβανος': 'LB',
+    'israel': 'IL', 'ισραήλ': 'IL',
+    'saudi arabia': 'SA', 'σαουδική αραβία': 'SA',
+    'uae': 'AE', 'united arab emirates': 'AE',
+    'morocco': 'MA', 'μαρόκο': 'MA',
+    'india': 'IN', 'ινδία': 'IN',
+    'china': 'CN', 'κίνα': 'CN',
+    'japan': 'JP', 'ιαπωνία': 'JP',
+    'brazil': 'BR', 'βραζιλία': 'BR',
+    'argentina': 'AR', 'αργεντινή': 'AR',
+    'netherlands antilles': 'NL',
+  };
+
+  String _countryFlag(String countryName) {
+    if (countryName.isEmpty) return '';
+    final iso = _countryIso[countryName.toLowerCase().trim()];
+    if (iso == null || iso.length != 2) return '';
+    const base = 0x1F1E6;
+    return String.fromCharCode(iso.codeUnitAt(0) - 65 + base) +
+        String.fromCharCode(iso.codeUnitAt(1) - 65 + base);
+  }
+
   // ---------- MARKER ICONS (CACHE) ----------
   final Map<String, BitmapDescriptor> _markerCache = {};
 
@@ -284,18 +346,16 @@ class _MapScreenState extends State<MapScreen> {
     return '$privacy-$openToWork-$newInCity-$hiring';
   }
 
-  String _markerLabel(Map<String, dynamic> st) {
-    final openToWork = st['openToWork'] == true;
-    final newInCity = st['newInCityJobMarket'] == true;
-    final hiring = st['hiring'] == true;
-    final openToopportunities = st['openToOpportunities'] == true;
+  String _markerLabel(Map<String, dynamic> st, String countryOfOrigin) {
+    final flag = _countryFlag(countryOfOrigin);
+    if (flag.isNotEmpty) return flag;
 
+    // fallback: status icons
     final parts = <String>[];
-    if (openToWork) parts.add('🔍');
-    if (hiring) parts.add('📢');
-    if (newInCity) parts.add('🧭');
-    if (openToopportunities) parts.add('💡');
-
+    if (st['openToWork'] == true) parts.add('🔍');
+    if (st['hiring'] == true) parts.add('📢');
+    if (st['newInCityJobMarket'] == true) parts.add('🧭');
+    if (st['openToOpportunities'] == true) parts.add('💡');
     return parts.join();
   }
 
@@ -315,12 +375,14 @@ class _MapScreenState extends State<MapScreen> {
   Future<BitmapDescriptor> _getMarkerIcon(
     Map<String, dynamic> st, {
     required bool online,
+    required String countryOfOrigin,
   }) async {
-    final key = '${online ? "on" : "off"}-${_statusKey(st)}';
+    final flag = _countryFlag(countryOfOrigin);
+    final key = '${online ? "on" : "off"}-${_statusKey(st)}-$flag';
     final cached = _markerCache[key];
     if (cached != null) return cached;
 
-    final label = _markerLabel(st);
+    final label = _markerLabel(st, countryOfOrigin);
     final color = online ? _markerColor(st) : const Color(0xFF9E9E9E);
 
     final icon = await _buildPinWithEmojiLabel(label: label, color: color);
@@ -492,6 +554,16 @@ class _MapScreenState extends State<MapScreen> {
                         ],
                       ),
                     ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.settings_outlined, size: 22),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(),
                   ),
                 ],
               ),
@@ -777,21 +849,42 @@ class _MapScreenState extends State<MapScreen> {
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              [
-                                                if (n.country.isNotEmpty)
-                                                  n.country,
-                                                if (n.company.isNotEmpty)
-                                                  n.company,
-                                              ].join(' • '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                color: Colors.black54,
+                                            if (n.countryOfOrigin.isNotEmpty) ...[
+                                              const SizedBox(height: 3),
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    _countryFlag(n.countryOfOrigin),
+                                                    style: const TextStyle(fontSize: 14),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Expanded(
+                                                    child: Text(
+                                                      '${_t(context, 'Χώρα καταγωγής', 'Country of origin')}: ${n.countryOfOrigin}',
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.black54,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                            ),
+                                            ],
+                                            if (n.company.isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                n.company,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: Colors.black45,
+                                                ),
+                                              ),
+                                            ],
                                             if (n.statusLine.isNotEmpty) ...[
                                               const SizedBox(height: 4),
                                               _statusBadge(
@@ -938,6 +1031,8 @@ class _MapScreenState extends State<MapScreen> {
           : l10n.userGeneric;
       final job = _s(u['job']);
 
+      final countryOfOrigin = _s(u['country']);
+
       String country = '';
       String company = '';
       final work = u['work'];
@@ -972,7 +1067,7 @@ class _MapScreenState extends State<MapScreen> {
       final realPos = LatLng(otherLat, otherLng);
       final safePos = _jitter(realPos, meters: 200);
 
-      final icon = await _getMarkerIcon(st, online: online);
+      final icon = await _getMarkerIcon(st, online: online, countryOfOrigin: countryOfOrigin);
 
       markers.add(
         Marker(
@@ -1004,6 +1099,7 @@ class _MapScreenState extends State<MapScreen> {
           name: nickname,
           job: job,
           country: country,
+          countryOfOrigin: countryOfOrigin,
           company: company,
           gender: gender,
           language: language,
@@ -1029,6 +1125,7 @@ class _NearbyUser {
   final String name;
   final String job;
   final String country;
+  final String countryOfOrigin;
   final String company;
   final String gender;
   final String language;
@@ -1048,6 +1145,7 @@ class _NearbyUser {
     required this.name,
     required this.job,
     required this.country,
+    required this.countryOfOrigin,
     required this.company,
     required this.gender,
     required this.language,
