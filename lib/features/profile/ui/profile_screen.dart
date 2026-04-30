@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mixalis_app/features/auth/data/auth_repo.dart';
 import 'package:mixalis_app/features/profile/ui/avatar_picker_screen.dart';
 import 'package:mixalis_app/features/profile/ui/edit_profile_screen.dart';
+import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/core/utils/locale_utils.dart';
 import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
@@ -590,6 +591,7 @@ class ProfileScreen extends StatelessWidget {
         final jobSpecialty = (data?['jobSpecialty'] ?? '').toString();
         final country = (data?['country'] ?? '').toString();
         final residence = (data?['residence'] ?? '').toString();
+        final city = (data?['city'] ?? '').toString();
         final avatar = (data?['avatar'] ?? '').toString();
         final isBusinessOwner = data?['isBusinessOwner'] == true;
 
@@ -731,7 +733,6 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-
                       ],
                     ),
                   ),
@@ -872,6 +873,8 @@ class ProfileScreen extends StatelessWidget {
                         rowField(l10n.country, LocaleUtils.country(country, locale)),
                         if (residence.isNotEmpty)
                           rowField(l10n.filterResidence, LocaleUtils.country(residence, locale)),
+                        if (city.isNotEmpty)
+                          rowField('📍 ${locale == 'el' ? 'Πόλη' : 'City'}', city),
                         if (workLine.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           rowField(l10n.work, workLine),
@@ -982,6 +985,24 @@ class ProfileScreen extends StatelessWidget {
                             onPressed: () => _showHowItWorksDialog(context, l10n),
                             icon: const Icon(Icons.info_outline, size: 24),
                             label: Text(l10n.howItWorksBtn),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                            ),
+                            icon: const Icon(Icons.settings_outlined, size: 24),
+                            label: Text(l10n.settings),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.white,
                               side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),

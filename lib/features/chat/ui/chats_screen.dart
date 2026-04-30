@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:mixalis_app/features/chat/data/chat_repo.dart';
 import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
 import 'package:mixalis_app/features/chat/ui/new_chat_screen.dart';
+import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 
 // ✅ l10n
 import 'package:mixalis_app/l10n/app_localizations.dart';
@@ -102,7 +103,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: Stack(
+        children: [
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         key: ValueKey(_refreshKey),
         stream: _repo.myInbox(),
         builder: (context, snapshot) {
@@ -278,7 +281,41 @@ class _ChatsScreenState extends State<ChatsScreen> {
               },
             ),
           );
-        },
+          },
+          ),
+          // -------- Floating header --------
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Text(
+                      l10n.chat,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.settings_outlined, color: Colors.white),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 110),

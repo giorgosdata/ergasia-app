@@ -50,11 +50,20 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
   // Χαρτογράφηση locale → TranslateLanguage
   TranslateLanguage _targetLanguage(String langCode) {
     switch (langCode) {
-      case 'el':
-        return TranslateLanguage.greek;
+      case 'el': return TranslateLanguage.greek;
+      case 'de': return TranslateLanguage.german;
+      case 'fr': return TranslateLanguage.french;
+      case 'it': return TranslateLanguage.italian;
+      case 'es': return TranslateLanguage.spanish;
+      case 'pt': return TranslateLanguage.portuguese;
+      case 'ru': return TranslateLanguage.russian;
+      case 'tr': return TranslateLanguage.turkish;
+      case 'ar': return TranslateLanguage.arabic;
+      case 'sq': return TranslateLanguage.albanian;
+      case 'bg': return TranslateLanguage.bulgarian;
+      case 'ro': return TranslateLanguage.romanian;
       case 'en':
-      default:
-        return TranslateLanguage.english;
+      default:   return TranslateLanguage.english;
     }
   }
 
