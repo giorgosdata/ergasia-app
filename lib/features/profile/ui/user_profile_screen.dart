@@ -471,8 +471,12 @@ class UserProfileScreen extends StatelessWidget {
 
             final safeJobIcon = jobIcon(job);
 
-            return ListView(
-              padding: const EdgeInsets.all(16),
+            final showMsgBtn = myUid != null && myUid != userId;
+
+            return Column(
+              children: [
+              Expanded(child: ListView(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, showMsgBtn ? 0 : 16),
               children: [
                 // Header
                 Row(
@@ -708,12 +712,16 @@ class UserProfileScreen extends StatelessWidget {
                   }),
                 ],
 
-                const SizedBox(height: 20),
-
-                // Message button
-                if (myUid != null && myUid != userId)
-                  SizedBox(
-                    height: 48,
+              ],
+            )),
+            if (showMsgBtn)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: Text(l10n.ctaSendMessage),
@@ -736,8 +744,10 @@ class UserProfileScreen extends StatelessWidget {
                       },
                     ),
                   ),
-              ],
-            );
+                ),
+              ),
+            ],
+          );
           },
         ),
       ),
