@@ -97,6 +97,11 @@ class _CreateJobPostScreenState extends State<CreateJobPostScreen> {
         // ---- CREATE mode ----
         final nickname = await _myNickname();
 
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        final userData = userDoc.data() ?? {};
+        final country = s(userData['country']);
+        final loc = (userData['loc'] is Map) ? Map<String, dynamic>.from(userData['loc']) : null;
+
         final payload = <String, dynamic>{
           'createdBy': uid,
           'authorName': nickname,
@@ -104,15 +109,12 @@ class _CreateJobPostScreenState extends State<CreateJobPostScreen> {
           'title': _titleCtrl.text.trim(),
           'description': _descCtrl.text.trim(),
           'city': _cityCtrl.text.trim(),
+          if (country.isNotEmpty) 'country': country,
           'createdAt': FieldValue.serverTimestamp(),
           'isActive': true,
           'category': _category,
           if (_workMode != null) 'workMode': _workMode,
         };
-
-        final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-        final userData = userDoc.data() ?? {};
-        final loc = (userData['loc'] is Map) ? Map<String, dynamic>.from(userData['loc']) : null;
 
         if (loc != null &&
             loc['lat'] is num &&

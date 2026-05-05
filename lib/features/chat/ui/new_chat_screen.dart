@@ -68,7 +68,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Νέο μήνυμα'),
+        title: Text(l10n.newMessage),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(
@@ -127,7 +127,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
           });
 
           if (filtered.isEmpty) {
-            return const Center(child: Text('Δεν βρέθηκε χρήστης.'));
+            return Center(child: Text(l10n.userNotFound));
           }
 
           return ListView.separated(

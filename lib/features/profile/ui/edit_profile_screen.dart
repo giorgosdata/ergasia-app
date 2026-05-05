@@ -699,9 +699,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final l10n = AppLocalizations.of(context)!;
     final selected = _languages.toSet();
 
+    final screenH = MediaQuery.of(context).size.height;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      constraints: BoxConstraints(maxHeight: screenH * 0.85),
       builder: (ctx) {
         final locale = Localizations.localeOf(context).languageCode;
         final langsSorted = [...kLanguages]
@@ -709,13 +715,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               .compareTo(LocaleUtils.language(b['name'] ?? '', locale)));
 
         return SafeArea(
+          top: false,
           child: StatefulBuilder(
             builder: (ctx, setLocal) {
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Center(
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.black26,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
                     Row(
                       children: [
                         Expanded(
@@ -724,6 +742,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               selected.length,
                               kMaxLanguages,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,

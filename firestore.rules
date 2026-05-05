@@ -1,0 +1,138 @@
+// =====================================================================
+//  Firestore Security Rules — RePose
+// =====================================================================
+//
+//  ⚠️  CRITICAL — READ BEFORE DEPLOYING ⚠️
+//
+//  These rules are a STARTER set written from inspection of the client
+//  code. They have NOT been tested against the live deployed rules.
+//  Deploying them blindly may break the production app.
+//
+//  REQUIRED steps before `firebase deploy --only firestore:rules`:
+//
+//  1. Back up the currently deployed rules:
+//        firebase firestore:rules:get > firestore.rules.backup
+//     Then diff against this file and reconcile any differences.
+//
+//  2. Test in the Firebase Emulator Suite:
+//        firebase emulators:start --only firestore
+//     Run the app against the emulator and exercise: signup, edit
+//     profile, post job, send chat message, report user, block user.
+//
+//  3. If anything fails, fix the rules first, THEN deploy.
+//
+//  Field-name assumptions baked into these rules (verify in Firestore):
+//    - chats/{id}.members  : array of uids
+//    - chats/{id}/messages/{id}.from : sender uid
+//    - job_posts/{id}.createdBy : author uid
+//    - reports/{id}.fromUid : reporter uid
+//
+//  If your live data uses different field names, EDIT before deploying.
+// =====================================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------- helpers --------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isChatMember(chatId) {
+      return isSignedIn() &&
+        request.auth.uid in
+          get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+    }
+
+    // -------- users --------
+    // Profile docs are publicly readable to authed users (so others can
+    // see avatars, nicknames, country flags etc). Only the owner writes.
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isOwner(uid);
+
+      // Per-user notification inbox (private)
+      match /inbox/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Per-user block list (private)
+      match /blocked/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // -------- job posts --------
+    // Anyone signed-in reads. Only the author writes.
+    match /job_posts/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && resource.data.createdBy == request.auth.uid;
+    }
+
+    // -------- chats --------
+    // Only members of a chat can read or write the chat doc.
+    match /chats/{chatId} {
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.members;
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2;
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.members;
+      // Never delete chat documents from the client.
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        allow read: if isChatMember(chatId);
+        allow create: if isChatMember(chatId)
+          && request.resource.data.from == request.auth.uid;
+        allow update, delete: if isChatMember(chatId)
+          && resource.data.from == request.auth.uid;
+      }
+    }
+
+    // -------- reports --------
+    // Users can submit reports but cannot read/modify them. Moderation
+    // happens server-side (Cloud Functions / admin SDK).
+    match /reports/{id} {
+      allow create: if isSignedIn()
+        && request.resource.data.fromUid == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+
+    // -------- ratings --------
+    // Authed users read all; only the rater writes their own row.
+    match /ratings/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.from == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && resource.data.from == request.auth.uid;
+    }
+
+    // -------- server-only collections --------
+    // Cloud Functions write these via admin SDK (which bypasses rules).
+    // Block all client access.
+    match /rate_limits/{document=**} {
+      allow read, write: if false;
+    }
+    match /report_limits/{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------- default deny --------
+    // Anything not matched above is forbidden.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

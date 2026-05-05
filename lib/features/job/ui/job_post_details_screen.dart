@@ -9,6 +9,7 @@ import 'package:mixalis_app/core/widgets/job_timer_widget.dart';
 import 'package:mixalis_app/features/job/ui/create_job_post_screen.dart';
 import 'package:mixalis_app/app/theme.dart';
 import 'package:mixalis_app/core/utils/flags.dart';
+import 'package:mixalis_app/l10n/app_localizations.dart';
 
 class JobPostDetailsScreen extends StatefulWidget {
   final DocumentSnapshot<Map<String, dynamic>> doc;
@@ -33,17 +34,17 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
     return '—';
   }
 
-  String timeAgoFrom(Timestamp? ts) {
+  String timeAgoFrom(Timestamp? ts, AppLocalizations l10n) {
     if (ts == null) return '';
     final dt = ts.toDate();
     final diff = DateTime.now().difference(dt);
 
-    if (diff.inMinutes < 1) return 'μόλις τώρα';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} λεπτά πριν';
-    if (diff.inHours < 24) return '${diff.inHours} ώρες πριν';
-    if (diff.inDays < 7) return '${diff.inDays} μέρες πριν';
+    if (diff.inMinutes < 1) return l10n.timeJustNow;
+    if (diff.inMinutes < 60) return l10n.timeMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.timeHoursAgo(diff.inHours);
+    if (diff.inDays < 7) return l10n.timeDaysAgo(diff.inDays);
     final weeks = (diff.inDays / 7).floor();
-    if (weeks < 5) return '$weeks εβδομάδες πριν';
+    if (weeks < 5) return l10n.timeWeeksAgo(weeks);
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
@@ -134,9 +135,9 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
       if (resolvedSource == targetLang) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Το κείμενο είναι ήδη στη γλώσσα της εφαρμογής.'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.alreadyInAppLanguage),
+              duration: const Duration(seconds: 2),
             ),
           );
           setState(() => _isTranslating = false);
@@ -178,7 +179,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
       if (mounted) {
         setState(() => _isTranslating = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Σφάλμα μετάφρασης: $e')),
+          SnackBar(content: Text('${AppLocalizations.of(context)!.errGeneric}: $e')),
         );
       }
     }
@@ -186,6 +187,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final p = widget.doc.data() ?? {};
 
     final title = s(p['title']);
@@ -214,14 +216,14 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
     Future<void> openChat() async {
       if (createdBy.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Δεν βρέθηκε ο δημιουργός της αγγελίας.')),
+          SnackBar(content: Text(l10n.jobAuthorNotFound)),
         );
         return;
       }
 
       if (isMine) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Αυτή είναι δική σου αγγελία.')),
+          SnackBar(content: Text(l10n.ownPost)),
         );
         return;
       }
@@ -245,17 +247,17 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('Διαγραφή αγγελίας'),
-          content: const Text('Είσαι σίγουρος ότι θέλεις να διαγράψεις αυτή την αγγελία;'),
+          title: Text(l10n.jobDeleteTitle),
+          content: Text(l10n.jobDeleteBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Άκυρο'),
+              child: Text(l10n.cancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Διαγραφή'),
+              child: Text(l10n.delete),
             ),
           ],
         ),
@@ -278,12 +280,12 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
       child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Αγγελία'),
+        title: Text(l10n.jobPost),
         actions: [
           if (isMine) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Επεξεργασία',
+              tooltip: l10n.edit,
               onPressed: () {
                 Navigator.push(
                   context,
@@ -295,7 +297,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Διαγραφή',
+              tooltip: l10n.delete,
               onPressed: deletePost,
             ),
           ],
@@ -321,7 +323,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
               const Spacer(),
               if (createdAt != null)
                 Text(
-                  timeAgoFrom(createdAt),
+                  timeAgoFrom(createdAt, l10n),
                   style: TextStyle(color: Colors.black.withOpacity(0.6)),
                 ),
             ],
@@ -340,9 +342,13 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
                 children: [
                   const Icon(Icons.timer_outlined, color: Colors.white, size: 18),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Επόμενη ανανέωση σε ',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  Flexible(
+                    child: Text(
+                      'Επόμενη ανανέωση σε ',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
                   ),
                   JobTimerWidget(
                     createdAt: createdAt,
@@ -388,11 +394,15 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
                   Text(countryToFlagEmoji(country), style: const TextStyle(fontSize: 18)),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  'Από: $authorName',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black.withOpacity(0.75),
+                Expanded(
+                  child: Text(
+                    l10n.jobsByAuthor(authorName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black.withOpacity(0.75),
+                    ),
                   ),
                 ),
               ],
@@ -408,6 +418,8 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
                 Expanded(
                   child: Text(
                     company,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -421,7 +433,14 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
               children: [
                 const Icon(Icons.location_on_outlined, size: 18),
                 const SizedBox(width: 8),
-                Expanded(child: Text(location, style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(
+                  child: Text(
+                    location,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ],
             ),
           ],
@@ -454,7 +473,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
                       Icon(Icons.translate, size: 14, color: AppColors.deepTeal),
                       const SizedBox(width: 4),
                       Text(
-                        'Μετάφραση',
+                        l10n.translate,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -479,16 +498,16 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: _isTranslating
-                  ? const Row(
+                  ? Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(
+                        const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
-                        SizedBox(width: 8),
-                        Text('Μετάφραση…', style: TextStyle(fontSize: 13)),
+                        const SizedBox(width: 8),
+                        Text(l10n.translating, style: const TextStyle(fontSize: 13)),
                       ],
                     )
                   : FilledButton.icon(
@@ -503,7 +522,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
                         size: 16,
                       ),
                       label: Text(
-                        _showTranslation ? 'Πρωτότυπο' : 'Μετάφραση',
+                        _showTranslation ? l10n.original : l10n.translate,
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),

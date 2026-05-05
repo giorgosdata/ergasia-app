@@ -373,5 +373,47 @@
   "reportReasonSexual": "Sexual content",
   "reportReasonThreat": "Threats/Violence",
   "reportReasonFake": "Fake profile",
-  "reportReasonOther": "Other"
+  "reportReasonOther": "Other",
+  "filters": "Filters",
+  "apply": "Apply",
+  "newMessage": "New message",
+  "userNotFound": "User not found.",
+  "jobPost": "Job Post",
+  "jobPostNoLongerExists": "This job post no longer exists.",
+  "translate": "Translate",
+  "translating": "Translating…",
+  "original": "Original",
+  "alreadyInAppLanguage": "Text is already in the app language.",
+  "jobAuthorNotFound": "Could not find the post creator.",
+  "ownPost": "This is your own post.",
+  "usageInstructions": "Usage Instructions",
+  "iconsGuide": "Icons guide",
+  "errEmailRequired": "Enter email",
+  "errEmailInvalid": "Invalid email",
+  "errPasswordRequired": "Enter password",
+  "errPasswordMin6": "At least 6 characters",
+  "errFieldRequired": "Fill in: {label}",
+  "@errFieldRequired": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "helpUsersListTitle": "User list",
+  "helpUsersListBody": "You can see all registered users. Tap on a user to see their full profile.",
+  "helpFiltersTitle": "Search filters",
+  "helpFiltersBody": "Use the filters (country / job) at the top of the list to quickly find what you're looking for.",
+  "helpNewBadgeTitle": "NEW badge",
+  "helpNewBadgeBody": "The red \"NEW\" appears next to the contact button when the user has an active hiring post.",
+  "helpTimerTitle": "Post timer",
+  "helpTimerBody": "A 1-hour countdown timer appears below the contact button for Hiring posts — shows how long until the next renewal.",
+  "helpSendMsgTitle": "Send message",
+  "helpSendMsgBody": "Tap the button next to any user to send them a message. A red dot on the Chat tab means you have unread messages.",
+  "helpJobPostsTitle": "Job posts",
+  "helpJobPostsBody": "From the Job Posts tab you can see all active posts or publish your own. A red dot on the tab means a new post.",
+  "helpMapTitle": "Map",
+  "helpMapBody": "From the Map tab you can see nearby users geographically.",
+  "helpProfileTitle": "Profile & Settings",
+  "helpProfileBody": "From the Profile tab you can edit your info, publish a post (Hiring / Job Seeking), enable or disable the timer, and change your settings."
 }

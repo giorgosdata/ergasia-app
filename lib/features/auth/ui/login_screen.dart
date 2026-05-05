@@ -308,14 +308,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 TextFormField(
                   controller: _emailC,
-                  validator: Validators.email,
+                  validator: Validators.email(context),
                   decoration: const InputDecoration(labelText: 'Email'),
                 ),
                 const SizedBox(height: 10),
 
                 TextFormField(
                   controller: _passC,
-                  validator: Validators.password,
+                  validator: Validators.password(context),
                   obscureText: true,
                   decoration: InputDecoration(labelText: l10n.password),
                 ),

@@ -161,10 +161,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final l10n = AppLocalizations.of(context)!;
     if (e is FirebaseException) {
       if (e.code == 'already-exists') {
-        return e.message ?? l10n.errAlreadyReported;
+        return l10n.errAlreadyReported;
       }
       if (e.code == 'resource-exhausted') {
-        return e.message ?? l10n.errReportLimit;
+        return l10n.errReportLimit;
       }
       if (e.code == 'permission-denied') {
         return l10n.errPermissionDenied;

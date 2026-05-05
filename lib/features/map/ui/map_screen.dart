@@ -209,22 +209,16 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   String _timeAgo(BuildContext context, DateTime dt) {
+    final l10n = AppLocalizations.of(context)!;
     final d = DateTime.now().difference(dt);
 
-    if (d.inSeconds < 60) return _t(context, 'μόλις τώρα', 'just now');
+    if (d.inSeconds < 60) return l10n.timeJustNow;
 
-    if (d.inMinutes < 60) {
-      final m = d.inMinutes;
-      return _t(context, 'πριν από $mλ', '${m}m ago');
-    }
+    if (d.inMinutes < 60) return l10n.timeMinutesAgo(d.inMinutes);
 
-    if (d.inHours < 48) {
-      final h = d.inHours;
-      return _t(context, 'πριν από $hω', '${h}h ago');
-    }
+    if (d.inHours < 48) return l10n.timeHoursAgo(d.inHours);
 
-    final days = d.inDays;
-    return _t(context, 'πριν από $daysμ', '${days}d ago');
+    return l10n.timeDaysAgo(d.inDays);
   }
 
   // ✅ ONLINE window (online/idle + lastActiveAt within 2m)
@@ -582,11 +576,11 @@ class _MapScreenState extends State<MapScreen> {
     final navPad =
         kBottomNavigationBarHeight + MediaQuery.of(context).padding.bottom;
 
-    // labels localized (EL/EN)
-    final onlineLabel = _t(context, 'Σε σύνδεση', 'Online');
-    final offlineLabel = _t(context, 'Εκτός σύνδεσης', 'Offline');
-    final lastSeenLabel = _t(context, 'Τελευταία σύνδεση', 'Last seen');
-    final locLabel = _t(context, 'Τοποθεσία', 'Loc');
+    // labels localized
+    final onlineLabel = l10n.onlineStatus;
+    final offlineLabel = l10n.offlineStatus;
+    final lastSeenLabel = l10n.lastSeenLabel;
+    final locLabel = l10n.locationShort;
 
     return Scaffold(
       body: _myLatLng == null
@@ -860,7 +854,7 @@ class _MapScreenState extends State<MapScreen> {
                                                   const SizedBox(width: 4),
                                                   Expanded(
                                                     child: Text(
-                                                      '${_t(context, 'Χώρα καταγωγής', 'Country of origin')}: ${n.countryOfOrigin}',
+                                                      '${AppLocalizations.of(context)!.filterCountry}: ${n.countryOfOrigin}',
                                                       maxLines: 1,
                                                       overflow: TextOverflow.ellipsis,
                                                       style: const TextStyle(
@@ -927,7 +921,7 @@ class _MapScreenState extends State<MapScreen> {
                                                       ),
                                                       const SizedBox(width: 4),
                                                       Text(
-                                                        _t(context, '📋 Δες αγγελία', '📋 View post'),
+                                                        AppLocalizations.of(context)!.viewPost,
                                                         style: TextStyle(
                                                           fontSize: 10,
                                                           fontWeight: FontWeight.w800,

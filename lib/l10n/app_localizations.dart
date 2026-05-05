@@ -1460,6 +1460,47 @@ abstract class AppLocalizations {
 
   /// No description provided for @businessOwnerBannerSubtitle.
   String get businessOwnerBannerSubtitle;
+
+  String get filters;
+  String get apply;
+  String get onlineStatus;
+  String get offlineStatus;
+  String get lastSeenLabel;
+  String get locationShort;
+  String get viewPost;
+  String get newMessage;
+  String get userNotFound;
+  String get jobPost;
+  String get jobPostNoLongerExists;
+  String get translate;
+  String get translating;
+  String get original;
+  String get alreadyInAppLanguage;
+  String get jobAuthorNotFound;
+  String get ownPost;
+  String get usageInstructions;
+  String get iconsGuide;
+  String get errEmailRequired;
+  String get errEmailInvalid;
+  String get errPasswordRequired;
+  String get errPasswordMin6;
+  String errFieldRequired(String label);
+  String get helpUsersListTitle;
+  String get helpUsersListBody;
+  String get helpFiltersTitle;
+  String get helpFiltersBody;
+  String get helpNewBadgeTitle;
+  String get helpNewBadgeBody;
+  String get helpTimerTitle;
+  String get helpTimerBody;
+  String get helpSendMsgTitle;
+  String get helpSendMsgBody;
+  String get helpJobPostsTitle;
+  String get helpJobPostsBody;
+  String get helpMapTitle;
+  String get helpMapBody;
+  String get helpProfileTitle;
+  String get helpProfileBody;
 }
 
 class _AppLocalizationsDelegate

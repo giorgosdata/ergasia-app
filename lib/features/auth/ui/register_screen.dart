@@ -34,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final _emailC = TextEditingController();
   final _passC = TextEditingController();
+  final _pass2C = TextEditingController();
   final _nicknameC = TextEditingController();
   final _ageC = TextEditingController();
 
@@ -122,19 +123,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _pickLanguages(AppLocalizations l10n) async {
     final selected = _selectedLanguages.toSet();
+    final screenH = MediaQuery.of(context).size.height;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      constraints: BoxConstraints(maxHeight: screenH * 0.85),
       builder: (ctx) {
         final sorted = [...kLanguages]
           ..sort((a, b) => (a['name'] ?? '').compareTo(b['name'] ?? ''));
         return SafeArea(
+          top: false,
           child: StatefulBuilder(
             builder: (ctx, setLocal) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                   Row(
                     children: [
                       Expanded(
@@ -143,6 +162,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             selected.length,
                             kMaxLanguages,
                           ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -655,6 +676,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _emailC.dispose();
     _passC.dispose();
+    _pass2C.dispose();
     _nicknameC.dispose();
     _ageC.dispose();
     _customCountryC.dispose();
@@ -821,8 +843,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final countriesSorted = [...kCountries]..sort();
-    final jobsSorted = [...kJobs]..sort();
+    // Sort by the localized label so the picker order matches what the
+    // user actually reads on screen.
+    final countriesSorted = [...kCountries]..sort(
+      (a, b) => LocaleUtils.country(a, _selectedLangCode)
+          .compareTo(LocaleUtils.country(b, _selectedLangCode)),
+    );
+    final jobsSorted = [...kJobs]..sort(
+      (a, b) => LocaleUtils.job(a, _selectedLangCode)
+          .compareTo(LocaleUtils.job(b, _selectedLangCode)),
+    );
     final localeCtrl = context.watch<LocaleController>();
     final currentLang = localeCtrl.locale?.languageCode ?? 'el';
     final l10n = AppLocalizations.of(context)!;
@@ -912,7 +942,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 TextFormField(
                   controller: _emailC,
-                  validator: Validators.email,
+                  validator: Validators.email(context),
                   decoration: _fieldDeco(
                     label: '${l10n.email} *',
                     icon: Icons.email_outlined,
@@ -922,7 +952,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 TextFormField(
                   controller: _passC,
-                  validator: Validators.password,
+                  validator: Validators.password(context),
                   obscureText: true,
                   decoration: _fieldDeco(
                     label: '${l10n.password} *',
@@ -932,9 +962,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 10),
 
                 TextFormField(
+                  controller: _pass2C,
+                  obscureText: true,
+                  validator: (v) {
+                    if ((v ?? '').isEmpty) return l10n.errPasswordRequired;
+                    if (v != _passC.text) {
+                      return t(
+                        'Οι κωδικοί δεν ταιριάζουν',
+                        "Passwords don't match",
+                      );
+                    }
+                    return null;
+                  },
+                  decoration: _fieldDeco(
+                    label: t(
+                      'Επιβεβαίωση κωδικού *',
+                      'Confirm password *',
+                    ),
+                    icon: Icons.lock_outline,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                TextFormField(
                   controller: _nicknameC,
-                  validator: (v) =>
-                      Validators.requiredField(v, label: 'Όνομα / Όνομα χρήστη'),
+                  validator: Validators.requiredField(context),
                   decoration: _fieldDeco(
                     label: 'Όνομα / Όνομα χρήστη *',
                     icon: Icons.person_outline,
@@ -963,6 +1015,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 JobSearchFormField(
                   initialValue: _selectedCountry,
                   items: countriesSorted,
+                  labelBuilder: (s) => LocaleUtils.country(s, _selectedLangCode),
                   decoration: _fieldDeco(
                     label: '${l10n.country} *',
                     icon: Icons.public,
@@ -1002,6 +1055,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 JobSearchFormField(
                   initialValue: _selectedJob,
                   items: jobsSorted,
+                  labelBuilder: (s) => LocaleUtils.job(s, _selectedLangCode),
                   decoration: _fieldDeco(
                     label: '${l10n.filterJob} *',
                     icon: Icons.work_outline,
@@ -1077,6 +1131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 JobSearchFormField(
                   initialValue: _selectedResidence,
                   items: countriesSorted,
+                  labelBuilder: (s) => LocaleUtils.country(s, _selectedLangCode),
                   decoration: _fieldDeco(
                     label: _isEl ? 'Χώρα διαμονής *' : 'Country of residence *',
                     icon: Icons.home_outlined,
@@ -1343,6 +1398,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   JobSearchFormField(
                     initialValue: _workCountry,
                     items: countriesSorted,
+                    labelBuilder: (s) => LocaleUtils.country(s, _selectedLangCode),
                     decoration: _fieldDeco(
                       label: l10n.workCountryOptional,
                       icon: Icons.public,

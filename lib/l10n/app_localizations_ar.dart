@@ -782,4 +782,132 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get businessOwnerBannerSubtitle => 'ملفك الشخصي مُصنَّف كصاحب عمل في المجتمع.';
+
+  @override
+  String get filters => 'Filters';
+
+  @override
+  String get apply => 'Apply';
+  @override
+  String get onlineStatus => 'Online';
+
+  @override
+  String get offlineStatus => 'Offline';
+
+  @override
+  String get lastSeenLabel => 'Last seen';
+
+  @override
+  String get locationShort => 'Loc';
+
+  @override
+  String get viewPost => '📋 View post';
+
+
+  @override
+  String get newMessage => 'New message';
+
+  @override
+  String get userNotFound => 'User not found.';
+
+  @override
+  String get jobPost => 'Job Post';
+
+  @override
+  String get jobPostNoLongerExists => 'This job post no longer exists.';
+
+  @override
+  String get translate => 'Translate';
+
+  @override
+  String get translating => 'Translating…';
+
+  @override
+  String get original => 'Original';
+
+  @override
+  String get alreadyInAppLanguage => 'Text is already in the app language.';
+
+  @override
+  String get jobAuthorNotFound => 'Could not find the post creator.';
+
+  @override
+  String get ownPost => 'This is your own post.';
+
+  @override
+  String get usageInstructions => 'Usage Instructions';
+
+  @override
+  String get iconsGuide => 'Icons guide';
+
+  @override
+  String get errEmailRequired => 'Enter email';
+
+  @override
+  String get errEmailInvalid => 'Invalid email';
+
+  @override
+  String get errPasswordRequired => 'Enter password';
+
+  @override
+  String get errPasswordMin6 => 'At least 6 characters';
+
+  @override
+  String errFieldRequired(String label) => 'Fill in: \$label';
+
+  @override
+  String get helpUsersListTitle => 'User list';
+
+  @override
+  String get helpUsersListBody =>
+      'You can see all registered users. Tap on a user to see their full profile.';
+
+  @override
+  String get helpFiltersTitle => 'Search filters';
+
+  @override
+  String get helpFiltersBody =>
+      'Use the filters (country / job) at the top of the list to quickly find what you\'re looking for.';
+
+  @override
+  String get helpNewBadgeTitle => 'NEW badge';
+
+  @override
+  String get helpNewBadgeBody =>
+      'The red "NEW" appears next to the contact button when the user has an active hiring post.';
+
+  @override
+  String get helpTimerTitle => 'Post timer';
+
+  @override
+  String get helpTimerBody =>
+      'A 1-hour countdown timer appears below the contact button for Hiring posts — shows how long until the next renewal.';
+
+  @override
+  String get helpSendMsgTitle => 'Send message';
+
+  @override
+  String get helpSendMsgBody =>
+      'Tap the button next to any user to send them a message. A red dot on the Chat tab means you have unread messages.';
+
+  @override
+  String get helpJobPostsTitle => 'Job posts';
+
+  @override
+  String get helpJobPostsBody =>
+      'From the Job Posts tab you can see all active posts or publish your own. A red dot on the tab means a new post.';
+
+  @override
+  String get helpMapTitle => 'Map';
+
+  @override
+  String get helpMapBody =>
+      'From the Map tab you can see nearby users geographically.';
+
+  @override
+  String get helpProfileTitle => 'Profile & Settings';
+
+  @override
+  String get helpProfileBody =>
+      'From the Profile tab you can edit your info, publish a post (Hiring / Job Seeking), enable or disable the timer, and change your settings.';
 }

@@ -71,6 +71,12 @@ class AuthRepo {
     final user = cred.user;
     if (user == null) throw Exception('No user returned');
 
+    // Fire-and-forget verification email. Non-blocking on purpose:
+    // a network blip on send shouldn't fail the whole signup.
+    try {
+      await user.sendEmailVerification();
+    } catch (_) {}
+
     final uid = user.uid;
     final token = await FirebaseMessaging.instance.getToken();
 

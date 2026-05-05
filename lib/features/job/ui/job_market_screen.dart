@@ -26,6 +26,25 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
   String _categoryFilter = 'all'; // all | job | collaboration | task | mini_job
   String _workModeFilter = 'all'; // all | remote | hybrid | onsite
 
+  // Cache user lookups so each createdBy is fetched at most once per session.
+  // Used as fallback when an old job_post doc is missing `country` / `authorName`.
+  final Map<String, Future<Map<String, dynamic>>> _userCache = {};
+
+  Future<Map<String, dynamic>> _userMini(String uid) {
+    if (uid.isEmpty) return Future.value(const {});
+    return _userCache.putIfAbsent(uid, () async {
+      try {
+        final d = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
+        return d.data() ?? const {};
+      } catch (_) {
+        return const {};
+      }
+    });
+  }
+
   String s(dynamic v) => (v ?? '').toString().trim();
 
   String normType(dynamic v) {
@@ -185,7 +204,7 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                   children: [
                     Row(
                       children: [
-                        const Text('Φίλτρα', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                        Text(l10n.filters, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                         const Spacer(),
                         if (_hasActiveFilters)
                           TextButton(
@@ -256,7 +275,7 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Εφαρμογή'),
+                          child: Text(l10n.apply),
                         ),
                       ),
                     ),
@@ -321,7 +340,7 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                       Icon(Icons.tune, size: 16, color: _hasActiveFilters ? AppColors.primaryBlue : Colors.black87),
                       const SizedBox(width: 6),
                       Text(
-                        'Φίλτρα',
+                        l10n.filters,
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: _hasActiveFilters ? AppColors.primaryBlue : Colors.black87,
@@ -510,20 +529,25 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                // Title on its own line so chips can never
+                                // squeeze it down to "W…".
+                                Text(
+                                  title.isEmpty ? l10n.noTitle : title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                // Chips + owner actions wrap to a new line
+                                // automatically when the row gets crowded.
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        title.isEmpty ? l10n.noTitle : title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
@@ -543,7 +567,6 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
@@ -576,10 +599,15 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                                       ),
                                     ),
                                     if (isMine) ...[
-                                      const SizedBox(width: 6),
                                       IconButton(
-                                        icon: const Icon(Icons.edit_outlined),
-                                        tooltip: 'Επεξεργασία',
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        icon: const Icon(Icons.edit_outlined, size: 20),
+                                        tooltip: l10n.edit,
                                         onPressed: () {
                                           Navigator.push(
                                             context,
@@ -591,8 +619,15 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                                         },
                                       ),
                                       IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
                                         icon: const Icon(
                                           Icons.remove_circle_outline,
+                                          size: 20,
                                         ),
                                         tooltip: l10n.delete,
                                         onPressed: () =>
@@ -604,39 +639,55 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
 
                                 const SizedBox(height: 8),
 
-                                Row(
-                                  children: [
-                                    if (countryToFlagEmoji(
-                                      country,
-                                    ).isNotEmpty) ...[
-                                      Text(
-                                        countryToFlagEmoji(country),
-                                        style: const TextStyle(fontSize: 15),
-                                      ),
-                                      const SizedBox(width: 6),
-                                    ],
-                                    Expanded(
-                                      child: Text(
-                                        authorName.isNotEmpty
-                                            ? l10n.jobsByAuthor(authorName)
-                                            : l10n.jobsByAuthor(l10n.dash),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.black.withOpacity(0.75),
+                                FutureBuilder<Map<String, dynamic>>(
+                                  // Only hit Firestore if the post is missing data.
+                                  future: (country.isEmpty || authorName.isEmpty)
+                                      ? _userMini(createdBy)
+                                      : Future.value(const {}),
+                                  builder: (context, userSnap) {
+                                    final u = userSnap.data ?? const {};
+                                    final effCountry = country.isNotEmpty
+                                        ? country
+                                        : s(u['country']);
+                                    final nick = s(u['nickname']);
+                                    final fullName = s(u['name']);
+                                    final effName = authorName.isNotEmpty
+                                        ? authorName
+                                        : (nick.isNotEmpty ? nick : fullName);
+
+                                    return Row(
+                                      children: [
+                                        if (effCountry.isNotEmpty) ...[
+                                          Text(
+                                            countryToFlagEmoji(effCountry),
+                                            style: const TextStyle(fontSize: 15),
+                                          ),
+                                          const SizedBox(width: 6),
+                                        ],
+                                        Expanded(
+                                          child: Text(
+                                            effName.isNotEmpty
+                                                ? l10n.jobsByAuthor(effName)
+                                                : l10n.jobsByAuthor(l10n.dash),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.black.withOpacity(0.75),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      timeAgoFrom(createdAt, l10n),
-                                      style: TextStyle(
-                                        color: Colors.black.withOpacity(0.55),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          timeAgoFrom(createdAt, l10n),
+                                          style: TextStyle(
+                                            color: Colors.black.withOpacity(0.55),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
 
                                 if (company.isNotEmpty) ...[
@@ -736,6 +787,8 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                                   const SizedBox(height: 10),
                                   Text(
                                     preview,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 13.5,
                                       height: 1.25,

@@ -29,6 +29,16 @@ class MyApp extends StatelessWidget {
       home: const AppRouter(),
       navigatorObservers: [FirebaseAnalyticsObserver(analytics: analytics)],
 
+      // Freeze the system text scale so device font-size settings can't break
+      // the layout. Every screen renders at scale 1.0 regardless of OS setting.
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: const TextScaler.linear(1.0)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+
       // ✅ Language (from controller)
       locale: locale,
 

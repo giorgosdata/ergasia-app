@@ -51,7 +51,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'already-exists',
-          message: 'Έχεις κάνει ήδη report αυτόν τον χρήστη σήμερα.',
+          message: 'Already reported this user today.',
         );
       }
 
@@ -67,7 +67,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'already-exists',
-          message: 'Έχεις κάνει ήδη report αυτόν τον στόχο σήμερα.',
+          message: 'Already reported this target today.',
         );
       }
 
@@ -76,7 +76,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'resource-exhausted',
-          message: 'Έχεις φτάσει το όριο 3 reports για σήμερα.',
+          message: 'Report limit (3) reached for today.',
         );
       }
 
@@ -133,7 +133,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'already-exists',
-          message: 'Έχεις κάνει ήδη report αυτό το μήνυμα.',
+          message: 'Already reported this message.',
         );
       }
 
@@ -149,7 +149,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'already-exists',
-          message: 'Έχεις κάνει ήδη report αυτό το μήνυμα σήμερα.',
+          message: 'Already reported this message today.',
         );
       }
 
@@ -158,7 +158,7 @@ class ReportRepo {
         throw FirebaseException(
           plugin: 'cloud_firestore',
           code: 'resource-exhausted',
-          message: 'Έχεις φτάσει το όριο 3 reports για σήμερα.',
+          message: 'Report limit (3) reached for today.',
         );
       }
 

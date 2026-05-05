@@ -198,7 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       children: [
                         Text(
-                          'Φίλτρα',
+                          l10n.filters,
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                         ),
                         const Spacer(),
@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Εφαρμογή'),
+                          child: Text(l10n.apply),
                         ),
                       ),
                     ),
@@ -259,6 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showHelpDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -279,9 +280,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Οδηγίες χρήσης',
-                        style: TextStyle(
+                      Text(
+                        l10n.usageInstructions,
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                         ),
@@ -290,73 +291,57 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       _helpSection(
                         icon: Icons.people_outline,
-                        title: 'Λίστα χρηστών',
-                        body:
-                            'Βλέπεις όλους τους εγγεγραμμένους χρήστες. '
-                            'Πάτα πάνω σε έναν χρήστη για να δεις το πλήρες προφίλ του.',
+                        title: l10n.helpUsersListTitle,
+                        body: l10n.helpUsersListBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.filter_list,
-                        title: 'Φίλτρα αναζήτησης',
-                        body:
-                            'Χρησιμοποίησε τα φίλτρα (χώρα / επάγγελμα) στην κορυφή της λίστας '
-                            'για να βρεις γρήγορα αυτό που ψάχνεις.',
+                        title: l10n.helpFiltersTitle,
+                        body: l10n.helpFiltersBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.fiber_new,
-                        title: 'NEW badge',
-                        body:
-                            'Το κόκκινο "NEW" εμφανίζεται δίπλα στο κουμπί επικοινωνίας '
-                            'όταν ο χρήστης έχει ενεργή αγγελία ζήτησης προσωπικού (Hiring).',
+                        title: l10n.helpNewBadgeTitle,
+                        body: l10n.helpNewBadgeBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.timer_outlined,
-                        title: 'Χρονόμετρο αγγελίας',
-                        body:
-                            'Κάτω από το κουμπί επικοινωνίας εμφανίζεται χρονόμετρο countdown 1 ώρας '
-                            'για αγγελίες Hiring — δείχνει πόσο απομένει μέχρι την επόμενη ανανέωση.',
+                        title: l10n.helpTimerTitle,
+                        body: l10n.helpTimerBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.chat_bubble_outline,
-                        title: 'Αποστολή μηνύματος',
-                        body:
-                            'Πάτα το κουμπί δίπλα σε κάθε χρήστη για να του στείλεις μήνυμα. '
-                            'Κόκκινο dot στην καρτέλα "Chat" σημαίνει ότι έχεις αδιάβαστα μηνύματα.',
+                        title: l10n.helpSendMsgTitle,
+                        body: l10n.helpSendMsgBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.work_outline,
-                        title: 'Αγγελίες εργασίας',
-                        body:
-                            'Από την καρτέλα "Αγγελίες" βλέπεις όλες τις ενεργές αγγελίες '
-                            'ή δημοσιεύεις τη δική σου. Κόκκινο dot στην καρτέλα σημαίνει νέα αγγελία.',
+                        title: l10n.helpJobPostsTitle,
+                        body: l10n.helpJobPostsBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.map_outlined,
-                        title: 'Χάρτης',
-                        body:
-                            'Από την καρτέλα "Χάρτης" βλέπεις τους χρήστες γεωγραφικά γύρω σου.',
+                        title: l10n.helpMapTitle,
+                        body: l10n.helpMapBody,
                       ),
                       const SizedBox(height: 12),
 
                       _helpSection(
                         icon: Icons.person_outline,
-                        title: 'Προφίλ & Ρυθμίσεις',
-                        body:
-                            'Από την καρτέλα "Προφίλ" μπορείς να επεξεργαστείς τα στοιχεία σου, '
-                            'να δημοσιεύσεις αγγελία (Hiring / Job Seeking), να ενεργοποιήσεις '
-                            'ή απενεργοποιήσεις το χρονόμετρο και να αλλάξεις τις ρυθμίσεις σου.',
+                        title: l10n.helpProfileTitle,
+                        body: l10n.helpProfileBody,
                       ),
 
                       const SizedBox(height: 12),
@@ -370,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _showIconsLegend(context);
                           },
                           icon: const Icon(Icons.emoji_symbols_outlined),
-                          label: const Text('Οδηγός εικονιδίων'),
+                          label: Text(l10n.iconsGuide),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -394,6 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showIconsLegend(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final sections = [
       {
         'title': 'Αγγελίες & Status',
@@ -548,9 +534,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Οδηγός εικονιδίων',
-                      style: TextStyle(
+                    Text(
+                      l10n.iconsGuide,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
@@ -1288,7 +1274,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   : Colors.white,
                             ),
                             label: Text(
-                              l10n.filterJob.contains('Job') ? 'Filters' : 'Φίλτρα',
+                              l10n.filters,
                               style: TextStyle(
                                 color: (_selectedCountry != null || _selectedJob != null || _selectedResidence != null)
                                     ? AppColors.accentGreen

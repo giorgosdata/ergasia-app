@@ -782,4 +782,132 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get businessOwnerBannerSubtitle => 'Εμφανίζεσαι ως επιχείρηση στην κοινότητα.';
+
+  @override
+  String get filters => 'Φίλτρα';
+
+  @override
+  String get apply => 'Εφαρμογή';
+
+  @override
+  String get onlineStatus => 'Σε σύνδεση';
+
+  @override
+  String get offlineStatus => 'Εκτός σύνδεσης';
+
+  @override
+  String get lastSeenLabel => 'Τελευταία σύνδεση';
+
+  @override
+  String get locationShort => 'Τοποθεσία';
+
+  @override
+  String get viewPost => '📋 Δες αγγελία';
+
+  @override
+  String get newMessage => 'Νέο μήνυμα';
+
+  @override
+  String get userNotFound => 'Δεν βρέθηκε χρήστης.';
+
+  @override
+  String get jobPost => 'Αγγελία';
+
+  @override
+  String get jobPostNoLongerExists => 'Η αγγελία δεν υπάρχει πλέον.';
+
+  @override
+  String get translate => 'Μετάφραση';
+
+  @override
+  String get translating => 'Μετάφραση…';
+
+  @override
+  String get original => 'Πρωτότυπο';
+
+  @override
+  String get alreadyInAppLanguage => 'Το κείμενο είναι ήδη στη γλώσσα της εφαρμογής.';
+
+  @override
+  String get jobAuthorNotFound => 'Δεν βρέθηκε ο δημιουργός της αγγελίας.';
+
+  @override
+  String get ownPost => 'Αυτή είναι δική σου αγγελία.';
+
+  @override
+  String get usageInstructions => 'Οδηγίες χρήσης';
+
+  @override
+  String get iconsGuide => 'Οδηγός εικονιδίων';
+
+  @override
+  String get errEmailRequired => 'Βάλε email';
+
+  @override
+  String get errEmailInvalid => 'Μη έγκυρο email';
+
+  @override
+  String get errPasswordRequired => 'Βάλε κωδικό';
+
+  @override
+  String get errPasswordMin6 => 'Τουλάχιστον 6 χαρακτήρες';
+
+  @override
+  String errFieldRequired(String label) => 'Συμπλήρωσε: $label';
+
+  @override
+  String get helpUsersListTitle => 'Λίστα χρηστών';
+
+  @override
+  String get helpUsersListBody =>
+      'Βλέπεις όλους τους εγγεγραμμένους χρήστες. Πάτα πάνω σε έναν χρήστη για να δεις το πλήρες προφίλ του.';
+
+  @override
+  String get helpFiltersTitle => 'Φίλτρα αναζήτησης';
+
+  @override
+  String get helpFiltersBody =>
+      'Χρησιμοποίησε τα φίλτρα (χώρα / επάγγελμα) στην κορυφή της λίστας για να βρεις γρήγορα αυτό που ψάχνεις.';
+
+  @override
+  String get helpNewBadgeTitle => 'NEW badge';
+
+  @override
+  String get helpNewBadgeBody =>
+      'Το κόκκινο "NEW" εμφανίζεται δίπλα στο κουμπί επικοινωνίας όταν ο χρήστης έχει ενεργή αγγελία ζήτησης προσωπικού (Hiring).';
+
+  @override
+  String get helpTimerTitle => 'Χρονόμετρο αγγελίας';
+
+  @override
+  String get helpTimerBody =>
+      'Κάτω από το κουμπί επικοινωνίας εμφανίζεται χρονόμετρο countdown 1 ώρας για αγγελίες Hiring — δείχνει πόσο απομένει μέχρι την επόμενη ανανέωση.';
+
+  @override
+  String get helpSendMsgTitle => 'Αποστολή μηνύματος';
+
+  @override
+  String get helpSendMsgBody =>
+      'Πάτα το κουμπί δίπλα σε κάθε χρήστη για να του στείλεις μήνυμα. Κόκκινο dot στην καρτέλα "Chat" σημαίνει ότι έχεις αδιάβαστα μηνύματα.';
+
+  @override
+  String get helpJobPostsTitle => 'Αγγελίες εργασίας';
+
+  @override
+  String get helpJobPostsBody =>
+      'Από την καρτέλα "Αγγελίες" βλέπεις όλες τις ενεργές αγγελίες ή δημοσιεύεις τη δική σου. Κόκκινο dot στην καρτέλα σημαίνει νέα αγγελία.';
+
+  @override
+  String get helpMapTitle => 'Χάρτης';
+
+  @override
+  String get helpMapBody =>
+      'Από την καρτέλα "Χάρτης" βλέπεις τους χρήστες γεωγραφικά γύρω σου.';
+
+  @override
+  String get helpProfileTitle => 'Προφίλ & Ρυθμίσεις';
+
+  @override
+  String get helpProfileBody =>
+      'Από την καρτέλα "Προφίλ" μπορείς να επεξεργαστείς τα στοιχεία σου, να δημοσιεύσεις αγγελία (Hiring / Job Seeking), να ενεργοποιήσεις ή απενεργοποιήσεις το χρονόμετρο και να αλλάξεις τις ρυθμίσεις σου.';
 }

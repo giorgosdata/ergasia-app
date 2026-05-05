@@ -2,7 +2,7 @@ name: mixalis_app
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.0.9+119
+version: 1.0.11+122
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -36,6 +36,9 @@ dependencies:
   firebase_analytics: ^12.1.2
   firebase_crashlytics: ^5.0.7
   firebase_performance: ^0.11.1+4
+
+  # ✅ Anti-abuse: only your real apps can hit Firebase backends
+  firebase_app_check: ^0.4.1
 
   # Nearby / Map
   geolocator: ^14.0.2

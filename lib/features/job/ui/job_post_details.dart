@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:mixalis_app/l10n/app_localizations.dart';
 
 class JobPostDetailsScreen extends StatelessWidget {
   final String postId;
@@ -14,26 +15,27 @@ class JobPostDetailsScreen extends StatelessWidget {
     return '—';
   }
 
-  String timeAgoFrom(Timestamp? ts) {
+  String timeAgoFrom(Timestamp? ts, AppLocalizations l10n) {
     if (ts == null) return '';
     final dt = ts.toDate();
     final diff = DateTime.now().difference(dt);
 
-    if (diff.inMinutes < 1) return 'μόλις τώρα';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} λεπτά πριν';
-    if (diff.inHours < 24) return '${diff.inHours} ώρες πριν';
-    if (diff.inDays < 7) return '${diff.inDays} μέρες πριν';
+    if (diff.inMinutes < 1) return l10n.timeJustNow;
+    if (diff.inMinutes < 60) return l10n.timeMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.timeHoursAgo(diff.inHours);
+    if (diff.inDays < 7) return l10n.timeDaysAgo(diff.inDays);
     final weeks = (diff.inDays / 7).floor();
-    if (weeks < 5) return '$weeks εβδομάδες πριν';
+    if (weeks < 5) return l10n.timeWeeksAgo(weeks);
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final ref = FirebaseFirestore.instance.collection('job_posts').doc(postId);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Αγγελία')),
+      appBar: AppBar(title: Text(l10n.jobPost)),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: ref.snapshots(),
         builder: (context, snap) {
@@ -41,7 +43,7 @@ class JobPostDetailsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snap.hasData || !snap.data!.exists) {
-            return const Center(child: Text('Η αγγελία δεν υπάρχει πλέον.'));
+            return Center(child: Text(l10n.jobPostNoLongerExists));
           }
 
           final p = snap.data!.data() ?? {};
@@ -85,7 +87,7 @@ class JobPostDetailsScreen extends StatelessWidget {
                   const Spacer(),
                   if (createdAt != null)
                     Text(
-                      timeAgoFrom(createdAt),
+                      timeAgoFrom(createdAt, l10n),
                       style: TextStyle(color: Colors.black.withOpacity(0.6)),
                     ),
                 ],
@@ -105,7 +107,7 @@ class JobPostDetailsScreen extends StatelessWidget {
 
               if (authorName.isNotEmpty)
                 Text(
-                  'Από: $authorName',
+                  l10n.jobsByAuthor(authorName),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: Colors.black.withOpacity(0.75),

@@ -50,6 +50,41 @@ class AppRouter extends StatelessWidget {
               );
             }
 
+            // Don't kick the user back to onboarding on a transient
+            // Firestore error (offline, permission-denied during token
+            // refresh). Show a retry screen and stay logged in.
+            if (profileSnap.hasError) {
+              return Scaffold(
+                body: SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off, size: 56),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Connection problem',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${profileSnap.error}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.black54),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
             final data = profileSnap.data?.data() ?? {};
             if (!_profileComplete(data)) {
               return const CompleteProfileScreen();
@@ -61,7 +96,7 @@ class AppRouter extends StatelessWidget {
               return const AvatarPickerScreen(mandatory: true);
             }
 
-            return const _EulaGate();
+            return const _EmailVerifyWrapper(child: _EulaGate());
           },
         );
       },
@@ -167,6 +202,106 @@ class _EulaGateState extends State<_EulaGate> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Soft email-verification banner. Shown above the main UI for email/password
+// users whose email isn't verified yet. Does NOT block usage — user can dismiss
+// it for the current session. Existing users won't lose access.
+class _EmailVerifyWrapper extends StatefulWidget {
+  final Widget child;
+  const _EmailVerifyWrapper({required this.child});
+
+  @override
+  State<_EmailVerifyWrapper> createState() => _EmailVerifyWrapperState();
+}
+
+class _EmailVerifyWrapperState extends State<_EmailVerifyWrapper> {
+  bool _dismissed = false;
+  bool _sending = false;
+
+  Future<void> _resend() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    setState(() => _sending = true);
+    try {
+      await user.sendEmailVerification();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Verification email sent')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await user.reload();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final hasPasswordProvider = user?.providerData.any(
+          (p) => p.providerId == 'password',
+        ) ??
+        false;
+    final needsVerify =
+        user != null && hasPasswordProvider && !user.emailVerified;
+
+    if (!needsVerify || _dismissed) return widget.child;
+
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
+
+    return Column(
+      children: [
+        Material(
+          color: const Color(0xFFFFF7E0),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.mark_email_unread_outlined, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isEl
+                          ? 'Επιβεβαίωσε το email σου για ασφάλεια.'
+                          : 'Please verify your email for security.',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _sending ? null : _resend,
+                    child: Text(isEl ? 'Αποστολή' : 'Resend'),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh, size: 20),
+                    tooltip: isEl ? 'Έλεγχος' : 'Check',
+                    onPressed: _refresh,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () => setState(() => _dismissed = true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: widget.child),
+      ],
     );
   }
 }
