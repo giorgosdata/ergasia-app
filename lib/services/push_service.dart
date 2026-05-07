@@ -5,6 +5,11 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'notification_services.dart';
 
 class PushService {
+  // Single global topic for new job posts. Clients toggle membership via
+  // their notifyJobPosts pref (see syncJobPostsTopic). Server-side fan-out
+  // is one messaging().send() call regardless of user count.
+  static const String topicJobPosts = 'job_posts';
+
   static bool _inited = false;
 
   static Future<void> init() async {
@@ -28,6 +33,9 @@ class PushService {
       await _saveToken(user.uid, token);
     }
 
+    // Sync topic subscription with the user's current notifyJobPosts pref.
+    await syncJobPostsTopic(user.uid);
+
     // Token refresh
     fm.onTokenRefresh.listen((newToken) async {
       final u = FirebaseAuth.instance.currentUser;
@@ -41,6 +49,12 @@ class PushService {
       final type = data['type'] ?? '';
 
       if (type == 'new_job_post') {
+        // Topic fan-out reaches the post's author too. Suppress in
+        // foreground so they don't get pinged about their own post.
+        final myUid = FirebaseAuth.instance.currentUser?.uid;
+        final createdBy = (data['createdBy'] ?? '').toString();
+        if (createdBy.isNotEmpty && createdBy == myUid) return;
+
         final postId = data['postId'] ?? '';
         final title = message.notification?.title ?? 'Νέα αγγελία';
         final body = message.notification?.body ?? '';
@@ -54,5 +68,23 @@ class PushService {
       {'fcmToken': token},
       SetOptions(merge: true),
     );
+  }
+
+  /// Subscribe or unsubscribe the current device to the job_posts topic
+  /// based on the user's notifyJobPosts pref (defaults to true).
+  static Future<void> syncJobPostsTopic(String uid) async {
+    final fm = FirebaseMessaging.instance;
+    try {
+      final snap =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final notify = snap.data()?['notifyJobPosts'] != false;
+      if (notify) {
+        await fm.subscribeToTopic(topicJobPosts);
+      } else {
+        await fm.unsubscribeFromTopic(topicJobPosts);
+      }
+    } catch (_) {
+      // Best-effort. If this fails the user can re-toggle from profile.
+    }
   }
 }

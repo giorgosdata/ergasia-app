@@ -20,10 +20,34 @@ class _NewChatScreenState extends State<NewChatScreen> {
   final _search = TextEditingController();
   String _q = '';
 
+  // Pagination — without this we'd stream up to 200 user docs on every open
+  // (full read at any user count above the limit). At 100k MAU this dominates
+  // both cost and cold-start time.
+  static const int _pageSize = 50;
+  int _pageLimit = _pageSize;
+  bool _hasMoreLikely = true;
+  late final ScrollController _scroll;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll = ScrollController()..addListener(_onScroll);
+  }
+
   @override
   void dispose() {
     _search.dispose();
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients || !_hasMoreLikely) return;
+    final pos = _scroll.position;
+    if (pos.pixels >= pos.maxScrollExtent - 600) {
+      if (mounted) setState(() => _pageLimit += _pageSize);
+    }
   }
 
   String _cleanAvatar(dynamic v) {
@@ -95,14 +119,19 @@ class _NewChatScreenState extends State<NewChatScreen> {
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('users')
-            // ✅ για να φαίνεται σαν __name__ και να είναι “clean”
             .orderBy(FieldPath.documentId)
-            // ✅ να περνάει τα rules που ζητάνε limit <= 200
-            .limit(200)
+            .limit(_pageLimit)
             .snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
+
+          // Stop expanding the page once Firestore returns less than asked for.
+          if (snapshot.data!.docs.length < _pageLimit) {
+            _hasMoreLikely = false;
+          } else {
+            _hasMoreLikely = true;
           }
 
           final all = snapshot.data!.docs
@@ -131,11 +160,23 @@ class _NewChatScreenState extends State<NewChatScreen> {
           }
 
           return ListView.separated(
-            // ✅ αυτό είναι που “σώζει” αν υπάρχει bottom nav / safe area
+            controller: _scroll,
             padding: EdgeInsets.only(bottom: bottomPad),
-            itemCount: filtered.length,
+            itemCount: filtered.length + (_hasMoreLikely ? 1 : 0),
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
+              if (i >= filtered.length) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                );
+              }
               final u = filtered[i];
               final uid = u['uid'] as String;
 

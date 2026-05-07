@@ -26,9 +26,45 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
   String _categoryFilter = 'all'; // all | job | collaboration | task | mini_job
   String _workModeFilter = 'all'; // all | remote | hybrid | onsite
 
+  // Pagination — start with one page and grow on scroll. Without this the
+  // stream would load every job post ever created, which detonates at scale.
+  static const int _pageSize = 50;
+  int _pageLimit = _pageSize;
+  bool _hasMoreLikely = true;
+  late final ScrollController _scroll;
+
   // Cache user lookups so each createdBy is fetched at most once per session.
   // Used as fallback when an old job_post doc is missing `country` / `authorName`.
   final Map<String, Future<Map<String, dynamic>>> _userCache = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll = ScrollController()..addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    if (!_hasMoreLikely) return;
+    final pos = _scroll.position;
+    // 600px before the end — start fetching the next page early so the user
+    // doesn't see a stall.
+    if (pos.pixels >= pos.maxScrollExtent - 600) {
+      if (mounted) setState(() => _pageLimit += _pageSize);
+    }
+  }
+
+  void _resetPagination() {
+    _pageLimit = _pageSize;
+    _hasMoreLikely = true;
+  }
 
   Future<Map<String, dynamic>> _userMini(String uid) {
     if (uid.isEmpty) return Future.value(const {});
@@ -184,7 +220,12 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             void pick(VoidCallback fn) {
-              setState(fn);
+              setState(() {
+                fn();
+                // Filter changed — clear pagination cursor and start fresh,
+                // otherwise _hasMoreLikely could be stale for the new query.
+                _resetPagination();
+              });
               setLocal(() {});
             }
 
@@ -414,6 +455,10 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
       q = q.where('workMode', isEqualTo: _workModeFilter);
     }
 
+    // Cap the stream — grows on scroll via _onScroll. Without .limit() this
+    // streams every job post ever created.
+    q = q.limit(_pageLimit);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
@@ -434,6 +479,13 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
         builder: (context, snap) {
           final docs = snap.data?.docs ?? [];
           final count = snap.hasData ? docs.length : -1;
+          // If we got back fewer than asked for, the next page is empty —
+          // stop bumping _pageLimit on scroll.
+          if (snap.hasData && docs.length < _pageLimit) {
+            _hasMoreLikely = false;
+          } else if (snap.hasData) {
+            _hasMoreLikely = true;
+          }
 
           return Column(
             children: [
@@ -471,10 +523,24 @@ class _JobMarketScreenState extends State<JobMarketScreen> {
                     final bottomPad = bottomInset + navHeight + fabSize + extra;
 
                     return ListView.separated(
+                      controller: _scroll,
                       padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad),
-                      itemCount: docs.length,
+                      itemCount: docs.length + (_hasMoreLikely ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
+                        // Loading footer at the end while paginating.
+                        if (i >= docs.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                          );
+                        }
                         final d = docs[i];
                         final p = d.data();
 

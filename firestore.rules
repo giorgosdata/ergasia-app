@@ -109,6 +109,16 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // -------- presence --------
+    // Lightweight live-state docs (online/idle/offline + lastActiveAt).
+    // Split out from users/{uid}.presence so frequent presence writes
+    // (~every 10s while active) don't churn the user profile docs.
+    // Anyone signed-in reads, only the owner writes.
+    match /presence/{uid} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isOwner(uid);
+    }
+
     // -------- ratings --------
     // Authed users read all; only the rater writes their own row.
     match /ratings/{id} {

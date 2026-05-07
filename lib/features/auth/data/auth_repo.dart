@@ -16,6 +16,17 @@ class AuthRepo {
   String _normKey(String v) =>
       v.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
+  // On iOS, FirebaseMessaging.getToken() throws if APNS hasn't responded
+  // yet. We don't want to fail the whole signup/login flow because of that
+  // — the token will arrive shortly after via onTokenRefresh.
+  Future<String?> _safeFcmToken() async {
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ============================================================
   // ✅ Locale (multi-device): read from Firestore + apply to app
   // ============================================================
@@ -78,7 +89,7 @@ class AuthRepo {
     } catch (_) {}
 
     final uid = user.uid;
-    final token = await FirebaseMessaging.instance.getToken();
+    final token = await _safeFcmToken();
 
     await _db.collection('users').doc(uid).set({
       'email': email,
@@ -96,7 +107,7 @@ class AuthRepo {
       'status': status,
       'avatar': avatar,
       'work': work,
-      'fcmToken': token,
+      if (token != null && token.isNotEmpty) 'fcmToken': token,
       'presence': {
         'state': 'online',
         'lastActiveAt': FieldValue.serverTimestamp(),
@@ -115,10 +126,10 @@ class AuthRepo {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
 
     final uid = _auth.currentUser!.uid;
-    final token = await FirebaseMessaging.instance.getToken();
+    final token = await _safeFcmToken();
 
     await _db.collection('users').doc(uid).set({
-      'fcmToken': token,
+      if (token != null && token.isNotEmpty) 'fcmToken': token,
       'presence': {
         'state': 'online',
         'lastActiveAt': FieldValue.serverTimestamp(),
@@ -149,7 +160,7 @@ class AuthRepo {
     }
 
     final uid = user.uid;
-    final token = await FirebaseMessaging.instance.getToken();
+    final token = await _safeFcmToken();
 
     final docRef = _db.collection('users').doc(uid);
     final snap = await docRef.get();
@@ -167,7 +178,7 @@ class AuthRepo {
         'country': '',
         'countryKey': '',
         'avatar': user.photoURL ?? '',
-        'fcmToken': token,
+        if (token != null && token.isNotEmpty) 'fcmToken': token,
         'presence': {
           'state': 'online',
           'lastActiveAt': FieldValue.serverTimestamp(),
@@ -189,7 +200,7 @@ class AuthRepo {
           prefs['locale'] is String && (prefs['locale'] as String).isNotEmpty;
 
       await docRef.set({
-        'fcmToken': token,
+        if (token != null && token.isNotEmpty) 'fcmToken': token,
         'presence': {
           'state': 'online',
           'lastActiveAt': FieldValue.serverTimestamp(),
@@ -223,7 +234,7 @@ class AuthRepo {
     }
 
     final uid = user.uid;
-    final token = await FirebaseMessaging.instance.getToken();
+    final token = await _safeFcmToken();
     final docRef = _db.collection('users').doc(uid);
     final snap = await docRef.get();
 
@@ -241,7 +252,7 @@ class AuthRepo {
         'country': '',
         'countryKey': '',
         'avatar': '',
-        'fcmToken': token,
+        if (token != null && token.isNotEmpty) 'fcmToken': token,
         'presence': {
           'state': 'online',
           'lastActiveAt': FieldValue.serverTimestamp(),
@@ -251,7 +262,7 @@ class AuthRepo {
       }, SetOptions(merge: true));
     } else {
       await docRef.set({
-        'fcmToken': token,
+        if (token != null && token.isNotEmpty) 'fcmToken': token,
         'presence': {
           'state': 'online',
           'lastActiveAt': FieldValue.serverTimestamp(),
@@ -265,6 +276,73 @@ class AuthRepo {
   // -------------------- Anonymous (Guest) --------------------
   Future<void> signInAnonymously() async {
     await _auth.signInAnonymously();
+  }
+
+  // -------------------- Reauthentication --------------------
+  // Used before destructive ops (account deletion) so that we don't half-delete
+  // Firestore data and then fail at FirebaseAuth.delete() with
+  // requires-recent-login — leaving a zombie Auth account that blocks future
+  // re-registration with the same email.
+
+  String? primaryProviderId() {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+    final ids = user.providerData.map((p) => p.providerId).toSet();
+    for (final p in const ['password', 'google.com', 'apple.com']) {
+      if (ids.contains(p)) return p;
+    }
+    return ids.isEmpty ? null : ids.first;
+  }
+
+  Future<void> reauthenticateWithPassword(String password) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-user', message: 'No user');
+    }
+    final email = user.email;
+    if (email == null || email.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'no-email',
+        message: 'No email on account',
+      );
+    }
+    final cred = EmailAuthProvider.credential(email: email, password: password);
+    await user.reauthenticateWithCredential(cred);
+  }
+
+  // Returns false if the user canceled the Google sheet.
+  Future<bool> reauthenticateWithGoogle() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-user', message: 'No user');
+    }
+    final googleUser = await GoogleSignIn().signIn();
+    if (googleUser == null) return false;
+    final googleAuth = await googleUser.authentication;
+    final cred = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+    await user.reauthenticateWithCredential(cred);
+    return true;
+  }
+
+  Future<void> reauthenticateWithApple() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-user', message: 'No user');
+    }
+    final appleCredential = await SignInWithApple.getAppleIDCredential(
+      scopes: [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+    );
+    final cred = OAuthProvider('apple.com').credential(
+      idToken: appleCredential.identityToken,
+      accessToken: appleCredential.authorizationCode,
+    );
+    await user.reauthenticateWithCredential(cred);
   }
 
   // -------------------- Sign Out --------------------

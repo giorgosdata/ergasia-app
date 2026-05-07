@@ -81,12 +81,20 @@ class ChatRepo {
     return _db.collection('chats').doc(chatId).snapshots();
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> messages(String chatId) {
+  // Returns the most-recent `limit` messages (newest first). The screen
+  // reverses them client-side to render in chronological order. Without a
+  // limit this stream pulls EVERY message of the chat on every snapshot —
+  // a hot chat with thousands of messages would dominate read costs.
+  Stream<QuerySnapshot<Map<String, dynamic>>> messages(
+    String chatId, {
+    int limit = 50,
+  }) {
     return _db
         .collection('chats')
         .doc(chatId)
         .collection('messages')
-        .orderBy('createdAt')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots();
   }
 

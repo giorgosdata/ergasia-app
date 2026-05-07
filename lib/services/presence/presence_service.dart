@@ -24,8 +24,14 @@ class PresenceService with WidgetsBindingObserver {
 
   String? get _uid => _auth.currentUser?.uid;
 
+  // Presence is written to a dedicated `presence/{uid}` collection rather
+  // than embedded in `users/{uid}.presence`. The user doc was being churned
+  // every ~10s by setOnline/setIdle, which fanned out to every listener
+  // that subscribed to it (router root, profile screen, lists, etc.) — at
+  // 100k MAU this was the dominant write+read cost. Splitting also unlocks
+  // a future migration to RTDB for native onDisconnect support.
   DocumentReference<Map<String, dynamic>> _meRef(String uid) =>
-      _db.collection('users').doc(uid);
+      _db.collection('presence').doc(uid);
 
   Future<void> start() async {
     if (_started) return;
@@ -77,19 +83,20 @@ class PresenceService with WidgetsBindingObserver {
     return false;
   }
 
+  // Doc shape inside presence/{uid} is FLAT (no nested 'presence' map).
+  // Consumers can either read the doc directly or wrap it as
+  // `{ 'presence': data }` to keep the existing presenceColor() helper
+  // signature happy.
+
   Future<void> setOnline({bool force = false}) async {
     final uid = _uid;
     if (uid == null) return;
     if (!_canWriteNow(force: force)) return;
 
     await _meRef(uid).set({
-      'presence': {
-        'state': 'online',
-        // ✅ lastActiveAt = τελευταία φορά που ήταν ενεργός
-        'lastActiveAt': FieldValue.serverTimestamp(),
-        // (προαιρετικά) καθάρισε offlineAt
-        'offlineAt': FieldValue.delete(),
-      },
+      'state': 'online',
+      'lastActiveAt': FieldValue.serverTimestamp(),
+      'offlineAt': FieldValue.delete(),
     }, SetOptions(merge: true));
   }
 
@@ -99,12 +106,9 @@ class PresenceService with WidgetsBindingObserver {
     if (!_canWriteNow(force: force)) return;
 
     await _meRef(uid).set({
-      'presence': {
-        'state': 'idle',
-        // ✅ idle = ακόμα “recently active”, κρατάμε lastActiveAt updated
-        'lastActiveAt': FieldValue.serverTimestamp(),
-        'offlineAt': FieldValue.delete(),
-      },
+      'state': 'idle',
+      'lastActiveAt': FieldValue.serverTimestamp(),
+      'offlineAt': FieldValue.delete(),
     }, SetOptions(merge: true));
   }
 
@@ -112,14 +116,11 @@ class PresenceService with WidgetsBindingObserver {
     final uid = _uid;
     if (uid == null) return;
 
-    // ✅ ΜΗΝ ενημερώνεις lastActiveAt εδώ
-    // Θέλουμε να μείνει η τελευταία "active" στιγμή.
+    // ΜΗΝ ενημερώνεις lastActiveAt εδώ — θέλουμε να μείνει η τελευταία
+    // "active" στιγμή για το "last seen" UI.
     await _meRef(uid).set({
-      'presence': {
-        'state': 'offline',
-        // (προαιρετικά) για debugging/λογική
-        'offlineAt': FieldValue.serverTimestamp(),
-      },
+      'state': 'offline',
+      'offlineAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 

@@ -2,7 +2,7 @@ name: mixalis_app
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.0.11+122
+version: 1.0.12+124
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -47,6 +47,10 @@ dependencies:
   http: 1.6.0
   image_picker: ^1.0.7
   in_app_update: ^4.2.3
+
+  # Avatar caching — without this every list rebuild re-downloads the same
+  # avatar URL, which is brutal at scale.
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:

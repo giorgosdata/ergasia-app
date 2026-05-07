@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,34 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedJob;
   int _refreshKey = 0;
   bool _hideJobsBanner = false;
+
+  // Pagination — without this we'd stream every user matching the limit
+  // bound, which is expensive at scale. Grows on scroll via _onScroll.
+  static const int _userPageSize = 50;
+  int _userPageLimit = _userPageSize;
+  bool _userHasMoreLikely = true;
+  late final ScrollController _userScroll;
+
+  @override
+  void initState() {
+    super.initState();
+    _userScroll = ScrollController()..addListener(_onUserScroll);
+  }
+
+  @override
+  void dispose() {
+    _userScroll.removeListener(_onUserScroll);
+    _userScroll.dispose();
+    super.dispose();
+  }
+
+  void _onUserScroll() {
+    if (!_userScroll.hasClients || !_userHasMoreLikely) return;
+    final pos = _userScroll.position;
+    if (pos.pixels >= pos.maxScrollExtent - 800) {
+      if (mounted) setState(() => _userPageLimit += _userPageSize);
+    }
+  }
 
   // -------------------- helpers --------------------
   String s(dynamic v) => (v ?? '').toString().trim();
@@ -1144,30 +1173,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('job_posts')
-            .orderBy('createdAt', descending: true)
-            .snapshots(),
-        builder: (context, jobSnap) {
-          // Build a map: userId → most recent job post doc
-          final jobMap =
-              <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-          if (jobSnap.hasData) {
-            for (final jDoc in jobSnap.data!.docs) {
-              final createdBy = (jDoc.data()['createdBy'] ?? '')
-                  .toString()
-                  .trim();
-              if (createdBy.isNotEmpty && !jobMap.containsKey(createdBy)) {
-                jobMap[createdBy] = jDoc;
-              }
-            }
-          }
-
+      // The previous implementation streamed the entire job_posts collection
+      // just to build a userId→latestPost map. Replaced by the denormalized
+      // `latestJobPost` field on each user doc (kept in sync by the
+      // onNewJobPost / onJobPostDeleted Cloud Functions in functions/index.js).
+      body: Builder(
+        builder: (context) {
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('users')
-                .limit(200)
+                .limit(_userPageLimit)
                 .snapshots(),
             builder: (context, snap) {
               if (!snap.hasData) {
@@ -1175,6 +1190,11 @@ class _HomeScreenState extends State<HomeScreen> {
               }
 
               final docs = snap.data!.docs;
+              if (docs.length < _userPageLimit) {
+                _userHasMoreLikely = false;
+              } else {
+                _userHasMoreLikely = true;
+              }
 
               // --- My data ---
               final myDoc = docs.where((d) => d.id == myUid).toList();
@@ -1483,11 +1503,27 @@ class _HomeScreenState extends State<HomeScreen> {
                                 setState(() => _refreshKey++),
                             child: ListView.separated(
                               key: ValueKey(_refreshKey),
+                              controller: _userScroll,
                               padding: const EdgeInsets.only(bottom: 80),
-                              itemCount: users.length,
+                              itemCount: users.length +
+                                  (_userHasMoreLikely ? 1 : 0),
                               separatorBuilder: (_, _) =>
                                   const Divider(height: 1),
                               itemBuilder: (context, i) {
+                                if (i >= users.length) {
+                                  return const Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(vertical: 16),
+                                    child: Center(
+                                      child: SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      ),
+                                    ),
+                                  );
+                                }
                                 final doc = users[i];
                                 final u = doc.data();
                                 final userId = doc.id;
@@ -1542,7 +1578,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   }
                                   if (avatar.startsWith('http')) {
                                     return CircleAvatar(
-                                      backgroundImage: NetworkImage(avatar),
+                                      backgroundImage:
+                                          CachedNetworkImageProvider(avatar),
                                     );
                                   }
                                   // auto avatar based on job + gender
@@ -1814,19 +1851,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                       final isHiringStatus =
                                           st['hiring'] == true;
-                                      final jobDoc = jobMap[userId];
+                                      // Read denormalized latest job post from
+                                      // the user doc (written by Cloud
+                                      // Function onNewJobPost / cleared by
+                                      // onJobPostDeleted).
+                                      final ljp = u['latestJobPost'];
                                       Timestamp? timerCreatedAt;
                                       bool showJobTimer = false;
-                                      if (jobDoc != null) {
-                                        final jd = jobDoc.data();
+                                      if (ljp is Map) {
                                         final timerEnabled =
-                                            jd['timerEnabled'] != false;
+                                            ljp['timerEnabled'] != false;
                                         final jCreatedAt =
-                                            jd['createdAt'] is Timestamp
-                                            ? jd['createdAt'] as Timestamp
+                                            ljp['createdAt'] is Timestamp
+                                            ? ljp['createdAt'] as Timestamp
                                             : null;
                                         showJobTimer =
-                                            jd['type']
+                                            ljp['type']
                                                     ?.toString()
                                                     .toLowerCase() ==
                                                 'hiring' &&

@@ -1,7 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:mixalis_app/features/auth/data/auth_repo.dart';
+import 'package:mixalis_app/services/push_service.dart';
 import 'package:mixalis_app/features/profile/ui/avatar_picker_screen.dart';
 import 'package:mixalis_app/features/profile/ui/edit_profile_screen.dart';
 import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
@@ -611,7 +614,10 @@ class ProfileScreen extends StatelessWidget {
             return CircleAvatar(radius: 34, backgroundImage: AssetImage(avatar));
           }
           if (avatar.startsWith('http')) {
-            return CircleAvatar(radius: 34, backgroundImage: NetworkImage(avatar));
+            return CircleAvatar(
+              radius: 34,
+              backgroundImage: CachedNetworkImageProvider(avatar),
+            );
           }
           return const CircleAvatar(radius: 34, child: Icon(Icons.person));
         }
@@ -968,6 +974,16 @@ class ProfileScreen extends StatelessWidget {
                                           .collection('users')
                                           .doc(uid)
                                           .set({'notifyJobPosts': val}, SetOptions(merge: true));
+                                      // Keep the FCM topic subscription in sync
+                                      // immediately — otherwise toggling off
+                                      // wouldn't take effect until the next app
+                                      // launch.
+                                      final fm = FirebaseMessaging.instance;
+                                      if (val) {
+                                        await fm.subscribeToTopic(PushService.topicJobPosts);
+                                      } else {
+                                        await fm.unsubscribeFromTopic(PushService.topicJobPosts);
+                                      }
                                     },
                                   ),
                                 ],

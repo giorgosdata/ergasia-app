@@ -316,7 +316,9 @@ const BAN_7D = 10;      // 10 reports in 7 days -> temp ban
 
 const now = () => admin.firestore.Timestamp.now();
 
-exports.onNewReport = onDocumentCreated("reports/{reportId}", async (event) => {
+exports.onNewReport = onDocumentCreated(
+  { document: "reports/{reportId}", region: "europe-west1" },
+  async (event) => {
   const reportId = event.params.reportId;
   const report = event.data?.data();
   if (!report) return;
@@ -435,7 +437,7 @@ exports.onNewReport = onDocumentCreated("reports/{reportId}", async (event) => {
 // ============================================================
 
 exports.onNewMessage = onDocumentCreated(
-  "chats/{chatId}/messages/{messageId}",
+  { document: "chats/{chatId}/messages/{messageId}", region: "europe-west1" },
   async (event) => {
     const { chatId } = event.params;
     const message = event.data?.data();
@@ -484,9 +486,14 @@ exports.onNewMessage = onDocumentCreated(
       .doc(chatId)
       .set(recipientInbox, { merge: true });
 
-    // 2) Push notification (αν υπάρχει token)
-    const userSnap = await db.collection("users").doc(recipientId).get();
-    const token = userSnap.data()?.fcmToken;
+    // 2) Push notification — read recipient token from chat.memberMeta
+    // first (denormalized by onChatCreated / onUserMetaChanged). Fall back
+    // to the user doc only for legacy chats that don't have memberMeta yet.
+    let token = chatData.memberMeta?.[recipientId]?.fcmToken || "";
+    if (!token) {
+      const userSnap = await db.collection("users").doc(recipientId).get();
+      token = userSnap.data()?.fcmToken || "";
+    }
     if (!token) return;
 
     let senderName = chatData.memberMeta?.[senderId]?.nickname || "";
@@ -541,26 +548,16 @@ exports.onNewJobPost = onDocumentCreated(
     const title = (post.title || "Νέα αγγελία").toString().trim();
     const city = (post.city || "").toString().trim();
 
-    const db = admin.firestore();
-
-    // Fetch all users (filter in code — notifyJobPosts defaults to true)
-    const allUsersSnap = await db.collection("users").get();
-
-    const tokens = [];
-    for (const doc of allUsersSnap.docs) {
-      const uid = doc.id;
-      const data = doc.data() || {};
-
-      if (uid === createdBy) continue;
-      if (data.notifyJobPosts === false) continue;
-
-      const token = data.fcmToken;
-      if (token && typeof token === "string" && token.length > 10) {
-        tokens.push(token);
-      }
-    }
-
-    if (tokens.length === 0) return;
+    // Topic-based fan-out. The client subscribes/unsubscribes to the
+    // "job_posts" topic based on the user's notifyJobPosts pref (see
+    // PushService.syncJobPostsTopic). Single FCM call instead of an O(N)
+    // scan over the users collection — this is what makes the app survive
+    // at 100k+ MAU.
+    //
+    // Side-effect: the post creator also receives the push because they're
+    // subscribed too. Foreground handler suppresses that case via the
+    // createdBy field below; backgrounded creators may briefly see their
+    // own post — acceptable tradeoff for the cost savings.
 
     const notifTitle =
       type === "hiring"
@@ -570,26 +567,104 @@ exports.onNewJobPost = onDocumentCreated(
       ? `Τοποθεσία: ${city} — Δες τη στο RePose`
       : "Νέα αγγελία δημοσιεύτηκε στο RePose";
 
-    const CHUNK = 500;
-    for (let i = 0; i < tokens.length; i += CHUNK) {
-      const batch = tokens.slice(i, i + CHUNK);
+    try {
+      await admin.messaging().send({
+        topic: "job_posts",
+        notification: { title: notifTitle, body: notifBody },
+        data: {
+          type: "new_job_post",
+          postId: String(postId),
+          jobType: type,
+          createdBy: createdBy,
+        },
+        android: {
+          priority: "normal",
+          notification: { channelId: "job_posts_channel" },
+        },
+      });
+    } catch (e) {
+      console.error("onNewJobPost topic send error:", e);
+    }
+
+    // Denormalize this post onto the user doc so the home screen doesn't
+    // have to stream the entire job_posts collection just to find each
+    // user's latest post. Cuts the home query from O(allPosts) to O(0).
+    if (createdBy) {
       try {
-        await admin.messaging().sendEachForMulticast({
-          tokens: batch,
-          notification: { title: notifTitle, body: notifBody },
-          data: {
-            type: "new_job_post",
-            postId: String(postId),
-            jobType: type,
+        const db = admin.firestore();
+        await db.collection("users").doc(createdBy).set(
+          {
+            latestJobPost: {
+              postId: String(postId),
+              type: type,
+              timerEnabled: post.timerEnabled !== false,
+              createdAt: post.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+            },
           },
-          android: {
-            priority: "normal",
-            notification: { channelId: "job_posts_channel" },
+          { merge: true }
+        );
+      } catch (e) {
+        console.error("onNewJobPost: failed to denormalize latestJobPost:", e);
+      }
+    }
+  }
+);
+
+// ============================================================
+// ✅ JOB POST DELETED -> recompute latestJobPost on the user doc
+// ============================================================
+//
+// Without this, deleting your most recent post leaves the denormalized
+// pointer on users/{uid}.latestJobPost stale, so the home screen would
+// keep showing a NEW badge / timer for a post that no longer exists.
+
+const { onDocumentDeleted } = require("firebase-functions/v2/firestore");
+
+exports.onJobPostDeleted = onDocumentDeleted(
+  { document: "job_posts/{postId}", region: "europe-west1" },
+  async (event) => {
+    const postId = event.params.postId;
+    const post = event.data?.data();
+    if (!post) return;
+
+    const createdBy = (post.createdBy || "").toString();
+    if (!createdBy) return;
+
+    const db = admin.firestore();
+    try {
+      const userRef = db.collection("users").doc(createdBy);
+      const userSnap = await userRef.get();
+      const current = userSnap.data()?.latestJobPost;
+
+      // Only act if the deleted post is the one we have denormalized.
+      // (If they deleted an older post, the latestJobPost is still valid.)
+      if (!current || current.postId !== postId) return;
+
+      const next = await db
+        .collection("job_posts")
+        .where("createdBy", "==", createdBy)
+        .orderBy("createdAt", "desc")
+        .limit(1)
+        .get();
+
+      if (next.empty) {
+        await userRef.update({
+          latestJobPost: admin.firestore.FieldValue.delete(),
+        });
+      } else {
+        const np = next.docs[0];
+        const npData = np.data();
+        await userRef.update({
+          latestJobPost: {
+            postId: np.id,
+            type: (npData.type || "").toString().toLowerCase(),
+            timerEnabled: npData.timerEnabled !== false,
+            createdAt: npData.createdAt || null,
           },
         });
-      } catch (e) {
-        console.error("onNewJobPost sendEachForMulticast error:", e);
       }
+    } catch (e) {
+      console.error(`onJobPostDeleted recompute failed for uid=${createdBy}:`, e);
     }
   }
 );
@@ -949,7 +1024,11 @@ exports.onNewUser = onDocumentCreated(
 
 // ── Scheduled: send day-2 follow-up message ──────────────────────────────────
 exports.sendFollowUpMessages = onSchedule(
-  { schedule: "every 1 hours", region: "europe-west1" },
+  // Cadence sized for the 100k MAU target. Old config (1h × limit 100)
+  // capped at ~2.4k follow-ups/day, which would back up during onboarding
+  // spikes. 15min × limit 500 lifts the ceiling to ~48k/day with the same
+  // per-run cost profile.
+  { schedule: "every 15 minutes", region: "europe-west1" },
   async () => {
     const db = admin.firestore();
     const now = admin.firestore.Timestamp.now();
@@ -959,7 +1038,7 @@ exports.sendFollowUpMessages = onSchedule(
       .collection("users")
       .where("followUpSent", "==", false)
       .where("followUpAt", "<=", now)
-      .limit(100)
+      .limit(500)
       .get();
 
     if (snap.empty) return;
@@ -1189,5 +1268,242 @@ exports.sendFollowUpMessages = onSchedule(
     }
 
     await Promise.all(promises);
+  }
+);
+// =====================================================================
+// onUserDeleted — Firestore cleanup when a Firebase Auth user is deleted
+// =====================================================================
+//
+// Why a function (instead of doing the cleanup on the client):
+//   If the client deletes Firestore data first and then user.delete()
+//   throws (e.g. requires-recent-login, network drop), we end up with a
+//   "zombie" Auth account that blocks re-registration with the same
+//   email. Doing it the other way — Auth-delete first, Firestore via
+//   this trigger — guarantees the Auth side is always cleared first.
+//   `failurePolicy: true` enables built-in retries (up to 7 days) so
+//   transient Firestore errors don't leak orphan data.
+
+const functionsV1 = require("firebase-functions/v1");
+
+exports.onUserDeleted = functionsV1
+  .runWith({ failurePolicy: true })
+  .region("europe-west1")
+  .auth.user()
+  .onDelete(async (user) => {
+    const uid = user.uid;
+    const db = admin.firestore();
+
+    async function deleteQuery(query) {
+      while (true) {
+        const snap = await query.limit(400).get();
+        if (snap.empty) break;
+        const batch = db.batch();
+        snap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        if (snap.size < 400) break;
+      }
+    }
+
+    async function deleteSubcollection(parentRef, subName) {
+      while (true) {
+        const snap = await parentRef.collection(subName).limit(400).get();
+        if (snap.empty) break;
+        const batch = db.batch();
+        snap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        if (snap.size < 400) break;
+      }
+    }
+
+    try {
+      // 1) job posts created by this user
+      await deleteQuery(
+        db.collection("job_posts").where("createdBy", "==", uid)
+      );
+
+      // 2) chats where the user was a member, plus messages subcollections
+      const chats = await db
+        .collection("chats")
+        .where("members", "array-contains", uid)
+        .get();
+      for (const chatDoc of chats.docs) {
+        await deleteSubcollection(chatDoc.ref, "messages");
+        await chatDoc.ref.delete();
+      }
+
+      // 3) per-user subcollections on the user doc
+      const userRef = db.collection("users").doc(uid);
+      await deleteSubcollection(userRef, "inbox");
+      await deleteSubcollection(userRef, "blocked");
+
+      // 4) ratings authored by the user
+      await deleteQuery(
+        db.collection("ratings").where("fromUid", "==", uid)
+      );
+
+      // 5) the user document itself
+      await userRef.delete();
+
+      console.log(`onUserDeleted: cleaned up uid=${uid}`);
+    } catch (e) {
+      console.error(`onUserDeleted failed for uid=${uid}:`, e);
+      throw e; // re-throw so failurePolicy retries
+    }
+  });
+
+// =====================================================================
+// CHAT META DENORMALIZATION — inbox docs cache the other user's
+// nickname/avatar/status so the chats screen doesn't have to open one
+// users/{otherUid}.snapshots() listener per row (an N+1 that explodes
+// with both chat count and concurrent users at scale).
+// =====================================================================
+
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+
+const _CHAT_META_FIELDS = ["nickname", "avatar", "status"];
+
+function _pickChatMeta(userData) {
+  const u = userData || {};
+  return {
+    otherNickname: (u.nickname || "").toString(),
+    otherAvatar: (u.avatar || "").toString(),
+    otherStatus: u.status || null,
+  };
+}
+
+// 1) When an inbox doc is created (first chat with someone), backfill the
+// cached meta from that user's profile.
+exports.onInboxCreated = onDocumentCreated(
+  { document: "users/{ownerUid}/inbox/{chatId}", region: "europe-west1" },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const otherUid = (data.otherUid || "").toString();
+    if (!otherUid) return;
+
+    const db = admin.firestore();
+    try {
+      const otherSnap = await db.collection("users").doc(otherUid).get();
+      if (!otherSnap.exists) return;
+      await event.data.ref.set(_pickChatMeta(otherSnap.data()), { merge: true });
+    } catch (e) {
+      console.error(`onInboxCreated meta backfill failed (uid=${otherUid}):`, e);
+    }
+  }
+);
+
+// Fields that, when changed on the user doc, must be propagated to the
+// chat doc's memberMeta map (read by onNewMessage to avoid a per-message
+// users.get() round-trip).
+const _CHAT_MEMBER_META_FIELDS = ["nickname", "avatar", "fcmToken"];
+
+// 2) When a user's nickname/avatar/status/fcmToken changes, propagate to
+//    (a) every inbox doc that points at them (chats list display)
+//    (b) every chat doc memberMeta map they're a member of (push routing)
+//
+// Uses a collection group query on `otherUid` for (a) — requires the
+// matching index in firestore.indexes.json.
+//
+// Skips presence-only writes (which fire every 10s) so we don't fan out a
+// background write storm.
+exports.onUserMetaChanged = onDocumentUpdated(
+  { document: "users/{userId}", region: "europe-west1" },
+  async (event) => {
+    const before = event.data?.before?.data() || {};
+    const after = event.data?.after?.data() || {};
+
+    const inboxChanged = _CHAT_META_FIELDS.some(
+      (f) => JSON.stringify(before[f]) !== JSON.stringify(after[f])
+    );
+    const memberMetaChanged = _CHAT_MEMBER_META_FIELDS.some(
+      (f) => JSON.stringify(before[f]) !== JSON.stringify(after[f])
+    );
+    if (!inboxChanged && !memberMetaChanged) return;
+
+    const userId = event.params.userId;
+    const db = admin.firestore();
+
+    if (inboxChanged) {
+      try {
+        const targets = await db
+          .collectionGroup("inbox")
+          .where("otherUid", "==", userId)
+          .get();
+        if (!targets.empty) {
+          const meta = _pickChatMeta(after);
+          const docs = targets.docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const slice = docs.slice(i, i + 400);
+            const batch = db.batch();
+            for (const d of slice) batch.set(d.ref, meta, { merge: true });
+            await batch.commit();
+          }
+        }
+      } catch (e) {
+        console.error(`onUserMetaChanged inbox propagate failed (uid=${userId}):`, e);
+      }
+    }
+
+    if (memberMetaChanged) {
+      try {
+        const chats = await db
+          .collection("chats")
+          .where("members", "array-contains", userId)
+          .get();
+        if (!chats.empty) {
+          const memberPatch = {
+            [`memberMeta.${userId}.nickname`]: (after.nickname || "").toString(),
+            [`memberMeta.${userId}.avatar`]: (after.avatar || "").toString(),
+            [`memberMeta.${userId}.fcmToken`]: (after.fcmToken || "").toString(),
+          };
+          const docs = chats.docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const slice = docs.slice(i, i + 400);
+            const batch = db.batch();
+            for (const d of slice) batch.update(d.ref, memberPatch);
+            await batch.commit();
+          }
+        }
+      } catch (e) {
+        console.error(`onUserMetaChanged memberMeta propagate failed (uid=${userId}):`, e);
+      }
+    }
+  }
+);
+
+// 3) When a chat is created, seed memberMeta from both members' user docs
+//    so onNewMessage doesn't have to fetch them on the very first message.
+exports.onChatCreated = onDocumentCreated(
+  { document: "chats/{chatId}", region: "europe-west1" },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const members = Array.isArray(data.members) ? data.members : [];
+    if (members.length === 0) return;
+
+    const db = admin.firestore();
+    try {
+      const snaps = await Promise.all(
+        members.map((uid) => db.collection("users").doc(uid).get())
+      );
+
+      const memberMeta = {};
+      for (const snap of snaps) {
+        if (!snap.exists) continue;
+        const u = snap.data() || {};
+        memberMeta[snap.id] = {
+          nickname: (u.nickname || "").toString(),
+          avatar: (u.avatar || "").toString(),
+          fcmToken: (u.fcmToken || "").toString(),
+        };
+      }
+      if (Object.keys(memberMeta).length === 0) return;
+
+      await event.data.ref.set({ memberMeta }, { merge: true });
+    } catch (e) {
+      console.error(`onChatCreated memberMeta seed failed (chatId=${event.params.chatId}):`, e);
+    }
   }
 );

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
 import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
+import 'package:mixalis_app/geo_helpers.dart';
 import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/app/theme.dart';
@@ -582,14 +583,30 @@ class _MapScreenState extends State<MapScreen> {
     final lastSeenLabel = l10n.lastSeenLabel;
     final locLabel = l10n.locationShort;
 
+    // Geohash-bucketed query: only fetch users in the same geohash cell
+    // around the viewer. Cell precision picked to safely contain the
+    // current radius (see geohashPrecisionForRadiusKm). Without this we'd
+    // return the same arbitrary 100 docids regardless of position.
+    final ghPrefix = _myLatLng == null
+        ? null
+        : encodeGeohash(
+            _myLatLng!.latitude,
+            _myLatLng!.longitude,
+            precision: geohashPrecisionForRadiusKm(_radiusKm),
+          );
+
     return Scaffold(
       body: _myLatLng == null
           ? const Center(child: CircularProgressIndicator())
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('users')
-                  .orderBy(FieldPath.documentId)
-                  .limit(200)
+                  .where('loc.geohash',
+                      isGreaterThanOrEqualTo: ghPrefix)
+                  .where('loc.geohash',
+                      isLessThan: '$ghPrefix')
+                  .orderBy('loc.geohash')
+                  .limit(500)
                   .snapshots(),
               builder: (context, snap) {
                 if (!snap.hasData) {
@@ -964,12 +981,27 @@ class _MapScreenState extends State<MapScreen> {
     // ignore: unused_local_variable
     final _ = refreshTick;
 
-    // Φέρνουμε ενεργές αγγελίες για να δείξουμε badge στον χάρτη
-    final jobPostsSnap = await FirebaseFirestore.instance
+    // Φέρνουμε ενεργές αγγελίες για να δείξουμε badge στον χάρτη.
+    // Geohash-bucketed: only posts whose loc.geohash starts with the
+    // viewer's prefix at a precision sized to the current radius. The
+    // pre-existing global fetch returned 500 arbitrary posts at any scale.
+    Query<Map<String, dynamic>> jpq = FirebaseFirestore.instance
         .collection('job_posts')
-        .where('isActive', isEqualTo: true)
-        .limit(500)
-        .get();
+        .where('isActive', isEqualTo: true);
+
+    if (_myLatLng != null) {
+      final ghPrefix = encodeGeohash(
+        _myLatLng!.latitude,
+        _myLatLng!.longitude,
+        precision: geohashPrecisionForRadiusKm(_radiusKm),
+      );
+      jpq = jpq
+          .where('loc.geohash', isGreaterThanOrEqualTo: ghPrefix)
+          .where('loc.geohash', isLessThan: '$ghPrefix')
+          .orderBy('loc.geohash');
+    }
+
+    final jobPostsSnap = await jpq.limit(500).get();
 
     final Map<String, QueryDocumentSnapshot<Map<String, dynamic>>> uidToJobPost = {};
     for (final jp in jobPostsSnap.docs) {

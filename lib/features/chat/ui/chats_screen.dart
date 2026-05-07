@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -176,53 +177,35 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   timeText = DateFormat('HH:mm').format(ts.toDate().toLocal());
                 }
 
-                // ✅ user card (might fail if permissions / doc missing)
-                return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                  stream: FirebaseFirestore.instance.collection('users').doc(otherUid).snapshots(),
-                  builder: (context, userSnap) {
-                    Map<String, dynamic> otherData = {};
-                    if (userSnap.hasData && userSnap.data != null) {
-                      otherData = userSnap.data!.data() ?? {};
-                    }
+                // Read other-user meta from the inbox doc itself (denormalized
+                // by Cloud Functions onInboxCreated / onUserMetaChanged in
+                // functions/index.js). The previous implementation opened
+                // one users/{otherUid}.snapshots() listener PER chat row —
+                // a 50-chat user would hold 50 live listeners on top of
+                // every other thing the app does. This trade-off drops the
+                // realtime presence dot from the list (presence is still
+                // shown inside the chat room itself).
+                {
+                  final nickname = (data['otherNickname'] ?? '').toString().trim();
+                  final title = nickname.isNotEmpty
+                      ? nickname
+                      : l10n.userGeneric;
 
-                    final nickname = (otherData['nickname'] ?? '').toString().trim();
-                    final email = (otherData['email'] ?? '').toString().trim();
-                    final title = nickname.isNotEmpty
-                        ? nickname
-                        : (email.isNotEmpty ? email : l10n.userGeneric);
+                  final avatar = (data['otherAvatar'] ?? '').toString().trim();
+                  ImageProvider? avatarProvider;
+                  if (avatar.startsWith('assets/')) {
+                    avatarProvider = AssetImage(avatar);
+                  } else if (avatar.startsWith('http')) {
+                    avatarProvider = CachedNetworkImageProvider(avatar);
+                  }
 
-                    final dotColor = presenceColor(otherData);
-                    final avatar = (otherData['avatar'] ?? '').toString().trim();
-
-                    ImageProvider? avatarProvider;
-                    if (avatar.startsWith('assets/')) {
-                      avatarProvider = AssetImage(avatar);
-                    } else if (avatar.startsWith('http')) {
-                      avatarProvider = NetworkImage(avatar);
-                    }
-
-                    return ListTile(
-                      leading: Stack(
-                        children: [
-                          CircleAvatar(
-                            backgroundImage: avatarProvider,
-                            child: avatarProvider == null ? const Icon(Icons.person) : null,
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              width: 12,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                color: dotColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundImage: avatarProvider,
+                      child: avatarProvider == null
+                          ? const Icon(Icons.person)
+                          : null,
+                    ),
                       title: Row(
                         children: [
                           Expanded(
@@ -276,8 +259,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         await _confirmDeleteChat(context, realChatId);
                       },
                     );
-                  },
-                );
+                }
               },
             ),
           );

@@ -208,7 +208,9 @@ class _EulaGateState extends State<_EulaGate> {
 
 // Soft email-verification banner. Shown above the main UI for email/password
 // users whose email isn't verified yet. Does NOT block usage — user can dismiss
-// it for the current session. Existing users won't lose access.
+// it (persists for 24h) so it doesn't keep slapping them on every restart.
+// Auto-reloads on app resume so verifying via email link makes the banner
+// disappear without manual refresh.
 class _EmailVerifyWrapper extends StatefulWidget {
   final Widget child;
   const _EmailVerifyWrapper({required this.child});
@@ -217,35 +219,133 @@ class _EmailVerifyWrapper extends StatefulWidget {
   State<_EmailVerifyWrapper> createState() => _EmailVerifyWrapperState();
 }
 
-class _EmailVerifyWrapperState extends State<_EmailVerifyWrapper> {
+class _EmailVerifyWrapperState extends State<_EmailVerifyWrapper>
+    with WidgetsBindingObserver {
+  static const _dismissPrefix = 'email_verify_dismissed_at_';
+  static const Duration _dismissTtl = Duration(hours: 24);
+
   bool _dismissed = false;
   bool _sending = false;
+  bool _checkedDismiss = false;
+
+  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+  String get _dismissKey => '$_dismissPrefix${_uid ?? ''}';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadDismissState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
+  }
+
+  Future<void> _loadDismissState() async {
+    final uid = _uid;
+    if (uid == null) {
+      if (mounted) setState(() => _checkedDismiss = true);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final ts = prefs.getInt(_dismissKey);
+    final stillDismissed = ts != null &&
+        DateTime.now().millisecondsSinceEpoch - ts < _dismissTtl.inMilliseconds;
+    if (mounted) {
+      setState(() {
+        _dismissed = stillDismissed;
+        _checkedDismiss = true;
+      });
+    }
+  }
+
+  Future<void> _persistDismiss() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_dismissKey, DateTime.now().millisecondsSinceEpoch);
+  }
 
   Future<void> _resend() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
     setState(() => _sending = true);
+
+    String? errorMsg;
     try {
       await user.sendEmailVerification();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Verification email sent')),
-      );
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'too-many-requests') {
+        errorMsg = isEl
+            ? 'Έχεις ζητήσει πολλά email πρόσφατα. Δοκίμασε ξανά σε λίγα λεπτά.'
+            : 'Too many requests recently. Try again in a few minutes.';
+      } else {
+        errorMsg = e.message ?? e.code;
+      }
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not send: $e')),
-      );
+      errorMsg = e.toString();
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+
+    if (!mounted) return;
+
+    final email = user.email ?? '';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          errorMsg == null
+              ? (isEl ? 'Email στάλθηκε' : 'Email sent')
+              : (isEl ? 'Σφάλμα αποστολής' : 'Send failed'),
+        ),
+        content: Text(
+          errorMsg ??
+              (isEl
+                  ? 'Στείλαμε email επιβεβαίωσης στο:\n\n$email\n\n'
+                      '1. Άνοιξε το email σου (έλεγξε και τον φάκελο spam).\n'
+                      '2. Πάτα τον σύνδεσμο επιβεβαίωσης.\n'
+                      '3. Γύρισε εδώ — το banner θα φύγει αυτόματα.'
+                  : 'We sent a verification email to:\n\n$email\n\n'
+                      '1. Open your inbox (check the spam folder too).\n'
+                      '2. Tap the verification link.\n'
+                      '3. Come back here — the banner will disappear automatically.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isEl ? 'Εντάξει' : 'OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _refresh() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
-    await user.reload();
+    try {
+      await user.reload();
+    } catch (_) {
+      // network blip — ignore, user can press refresh again
+    }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _dismiss() async {
+    await _persistDismiss();
+    if (mounted) setState(() => _dismissed = true);
   }
 
   @override
@@ -258,7 +358,7 @@ class _EmailVerifyWrapperState extends State<_EmailVerifyWrapper> {
     final needsVerify =
         user != null && hasPasswordProvider && !user.emailVerified;
 
-    if (!needsVerify || _dismissed) return widget.child;
+    if (!needsVerify || _dismissed || !_checkedDismiss) return widget.child;
 
     final isEl = Localizations.localeOf(context).languageCode == 'el';
 
@@ -293,7 +393,7 @@ class _EmailVerifyWrapperState extends State<_EmailVerifyWrapper> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, size: 18),
-                    onPressed: () => setState(() => _dismissed = true),
+                    onPressed: _dismiss,
                   ),
                 ],
               ),

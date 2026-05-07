@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mixalis_app/features/profile/ui/terms_of_service_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/services/locale/locale_controller.dart';
@@ -13,8 +12,56 @@ import 'package:mixalis_app/features/profile/ui/support_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  Future<String?> _askPassword(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
+    final ctrl = TextEditingController();
+    try {
+      return await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          title: Text(isEl ? 'Επιβεβαίωση κωδικού' : 'Confirm password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isEl
+                    ? 'Για ασφάλεια, βάλε ξανά τον κωδικό σου πριν διαγραφεί ο λογαριασμός.'
+                    : 'For security, re-enter your password before deleting the account.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                obscureText: true,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: isEl ? 'Κωδικός' : 'Password',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, null),
+              child: Text(l10n.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, ctrl.text),
+              child: Text(l10n.ok),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      ctrl.dispose();
+    }
+  }
+
   Future<void> _deleteAccountFlow(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
@@ -38,53 +85,59 @@ class SettingsScreen extends StatelessWidget {
 
     if (ok != true) return;
 
+    // Reauthenticate FIRST. If this fails or is canceled, abort with no
+    // Firestore writes — otherwise we'd half-delete the user data and then
+    // fail at user.delete() with requires-recent-login, leaving an orphan
+    // Auth account that blocks future re-registration with the same email.
+    final repo = AuthRepo();
+    final providerId = repo.primaryProviderId();
     try {
-      final uid = user.uid;
-      final db = FirebaseFirestore.instance;
-
-      // Helper: διαγράφει όλα τα docs ενός query σε batches
-      Future<void> deleteQuery(Query query) async {
-        while (true) {
-          final snap = await query.limit(400).get();
-          if (snap.docs.isEmpty) break;
-          final batch = db.batch();
-          for (final d in snap.docs) {
-            batch.delete(d.reference);
-          }
-          await batch.commit();
-        }
+      if (providerId == 'password') {
+        if (!context.mounted) return;
+        final pwd = await _askPassword(context);
+        if (pwd == null || pwd.isEmpty) return;
+        await repo.reauthenticateWithPassword(pwd);
+      } else if (providerId == 'google.com') {
+        final didReauth = await repo.reauthenticateWithGoogle();
+        if (!didReauth) return; // user canceled the Google sheet
+      } else if (providerId == 'apple.com') {
+        await repo.reauthenticateWithApple();
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isEl
+                  ? 'Δεν υποστηρίζεται διαγραφή για αυτόν τον τύπο λογαριασμού. Επικοινώνησε με υποστήριξη.'
+                  : 'Account type not supported for deletion. Contact support.',
+            ),
+          ),
+        );
+        return;
       }
-
-      // 1) Διαγραφή αγγελιών (job_posts)
-      await deleteQuery(
-        db.collection('job_posts').where('createdBy', isEqualTo: uid),
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      final msg = e.code == 'wrong-password'
+          ? (isEl ? 'Λάθος κωδικός.' : 'Wrong password.')
+          : (e.message ?? e.code);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.error}: $msg')),
       );
-
-      // 2) Διαγραφή chats & messages
-      final chats = await db
-          .collection('chats')
-          .where('members', arrayContains: uid)
-          .get();
-
-      for (final chatDoc in chats.docs) {
-        await deleteQuery(chatDoc.reference.collection('messages'));
-        await chatDoc.reference.delete();
-      }
-
-      // 3) Διαγραφή inbox subcollection
-      await deleteQuery(
-        db.collection('users').doc(uid).collection('inbox'),
+      return;
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.error}: $e')),
       );
+      return;
+    }
 
-      // 4) Διαγραφή ratings που έδωσε ο χρήστης
-      await deleteQuery(
-        db.collection('ratings').where('fromUid', isEqualTo: uid),
-      );
-
-      // 5) Διαγραφή user document
-      await db.collection('users').doc(uid).delete();
-
-      // 6) Διαγραφή Firebase Auth account
+    try {
+      // Auth-delete only. The onUserDeleted Cloud Function (functions/index.js)
+      // takes care of cleaning up job_posts, chats, messages, inbox, blocked,
+      // ratings and the user document. Doing it in this order means even if
+      // the function is delayed/retried, the Auth account is gone first — no
+      // zombie Auth accounts blocking future re-registration.
       await user.delete();
 
       if (context.mounted) {

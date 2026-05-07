@@ -45,6 +45,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _didInitialMarkSeen = false;
   int _refreshKey = 0;
 
+  // Pagination — start with the most recent 50 messages, grow when the user
+  // scrolls to the oldest end. Without this we'd stream every message of
+  // the chat, ever.
+  static const int _msgPageSize = 50;
+  int _msgLimit = _msgPageSize;
+  bool _msgHasMoreLikely = true;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +66,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     NotificationService.cancelChat(widget.chatId);
 
     _controller.addListener(_onTypingChanged);
+    _scroll.addListener(_onMsgScroll);
+  }
+
+  void _onMsgScroll() {
+    if (!_scroll.hasClients || !_msgHasMoreLikely) return;
+    // ListView is reverse:true, so scrolling UP through old messages
+    // increases pixels toward maxScrollExtent (the "oldest" end).
+    final pos = _scroll.position;
+    if (pos.pixels >= pos.maxScrollExtent - 600) {
+      if (mounted) setState(() => _msgLimit += _msgPageSize);
+    }
   }
 
   @override
@@ -148,6 +166,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _controller.removeListener(_onTypingChanged);
     _controller.dispose();
     _focusNode.dispose();
+    _scroll.removeListener(_onMsgScroll);
     _scroll.dispose();
     super.dispose();
   }
@@ -437,35 +456,53 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ? nickname
                     : (email.isNotEmpty ? email : 'User');
 
-                final statusText = lastSeenText(otherUser, l10n);
-                final dotColor = presenceColor(otherUser);
+                // Presence lives in its own top-level `presence/{uid}`
+                // collection (split out so user profile docs don't churn
+                // on every 10s presence write). We layer the live presence
+                // into a synthetic { 'presence': data } map so the existing
+                // presenceColor()/lastSeenText() helpers keep working.
+                return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('presence')
+                      .doc(otherUid)
+                      .snapshots(),
+                  builder: (context, presenceSnap) {
+                    final presenceData = presenceSnap.data?.data();
+                    final mergedForHelpers = <String, dynamic>{
+                      ...?otherUser,
+                      if (presenceData != null) 'presence': presenceData,
+                    };
 
-                return Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+                    final statusText = lastSeenText(mergedForHelpers, l10n);
+                    final dotColor = presenceColor(mergedForHelpers);
+                    return Row(
                       children: [
-                        Text(title, style: const TextStyle(fontSize: 16)),
-                        Text(
-                          otherTyping ? l10n.chatTyping : statusText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(title, style: const TextStyle(fontSize: 16)),
+                            Text(
+                              otherTyping ? l10n.chatTyping : statusText,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 );
               },
             );
@@ -482,10 +519,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               },
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               key: ValueKey(_refreshKey),
-              stream: _repo.messages(widget.chatId),
+              stream: _repo.messages(widget.chatId, limit: _msgLimit),
               builder: (context, snap) {
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
+                }
+
+                // Stream returns descending (newest first); track whether
+                // there are likely more older messages to fetch on scroll.
+                if (snap.data!.docs.length < _msgLimit) {
+                  _msgHasMoreLikely = false;
+                } else {
+                  _msgHasMoreLikely = true;
                 }
 
                 // ✅ Mark seen once when messages first load
@@ -500,8 +545,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   });
                 }
 
+                // Stream is descending — reverse to chronological order so
+                // the rest of the rendering logic (date headers, "previous"
+                // lookups) keeps working unchanged.
+                final ascending = snap.data!.docs.reversed.toList();
+
                 // hide deleted-for-me
-                final filtered = snap.data!.docs.where((d) {
+                final filtered = ascending.where((d) {
                   final data = d.data();
                   final del = asMap(data['deletedFor']);
                   return del[_uid] != true;
