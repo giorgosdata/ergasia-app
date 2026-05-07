@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +13,9 @@ import '../../../core/constants/avatars.dart';
 import '../../../core/constants/cities.dart';
 import '../../../core/constants/job_specialties.dart';
 import '../../../core/utils/locale_utils.dart';
+import '../../profile/ui/privacy_policy_screen.dart';
+import '../../profile/ui/terms_of_service_screen.dart';
+import '../../../services/iubenda/iubenda_config.dart';
 
 // ✅ πρέπει να είναι ΕΞΩ από το State class
 class _DemoMsg {
@@ -57,6 +61,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _loading = false;
   String? _error;
+
+  // GDPR consent — must be true before account creation is allowed.
+  bool _acceptedTerms = false;
 
   // CAPTCHA
   late int _capA;
@@ -627,6 +634,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ).showSnackBar(SnackBar(content: Text(l10n.errPickWorkCountry)));
       return;
     }
+    if (!_acceptedTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t(
+          'Πρέπει να αποδεχτείτε τους Όρους Χρήσης και την Πολιτική Απορρήτου',
+          'You must accept the Terms of Service and Privacy Policy',
+        )),
+      ));
+      return;
+    }
 
     setState(() {
       _loading = true;
@@ -662,6 +678,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 'city': _workCityVal ?? '',
               }
             : {'company': '', 'country': '', 'city': ''},
+        consent: {
+          'acceptedTerms': true,
+          'acceptedPrivacy': true,
+          'tosVersion': IubendaConfig.termsVersion,
+          'ppVersion': IubendaConfig.privacyPolicyVersion,
+          'tosId': IubendaConfig.termsId,
+          'ppId': IubendaConfig.privacyPolicyId,
+          'locale': _selectedLangCode,
+        },
       );
 
       if (mounted) Navigator.pop(context);
@@ -1476,6 +1501,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
 
                 const SizedBox(height: 12),
+
+                // GDPR consent — required to register.
+                _ConsentCheckbox(
+                  value: _acceptedTerms,
+                  onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
+                  isEl: _isEl,
+                  onTapTerms: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TermsOfServiceScreen(),
+                    ),
+                  ),
+                  onTapPrivacy: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyScreen(),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
                 if (_error != null)
                   Text(_error!, style: const TextStyle(color: Colors.red)),
                 const SizedBox(height: 12),
@@ -1499,6 +1545,71 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ConsentCheckbox extends StatelessWidget {
+  const _ConsentCheckbox({
+    required this.value,
+    required this.onChanged,
+    required this.isEl,
+    required this.onTapTerms,
+    required this.onTapPrivacy,
+  });
+
+  final bool value;
+  final ValueChanged<bool?> onChanged;
+  final bool isEl;
+  final VoidCallback onTapTerms;
+  final VoidCallback onTapPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    final linkStyle = TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+    );
+    final base = const TextStyle(fontSize: 13.5, height: 1.35);
+
+    final intro = isEl ? 'Συμφωνώ με τους ' : 'I agree to the ';
+    final mid = isEl ? ' και την ' : ' and the ';
+    final terms = isEl ? 'Όρους Χρήσης' : 'Terms of Service';
+    final privacy = isEl ? 'Πολιτική Απορρήτου' : 'Privacy Policy';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          value: value,
+          onChanged: onChanged,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  TextSpan(text: intro),
+                  TextSpan(
+                    text: terms,
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()..onTap = onTapTerms,
+                  ),
+                  TextSpan(text: mid),
+                  TextSpan(
+                    text: privacy,
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()..onTap = onTapPrivacy,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

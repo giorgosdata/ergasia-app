@@ -2,7 +2,7 @@ name: mixalis_app
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.0.12+124
+version: 1.0.13+125
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -51,6 +51,11 @@ dependencies:
   # Avatar caching — without this every list rebuild re-downloads the same
   # avatar URL, which is brutal at scale.
   cached_network_image: ^3.4.1
+
+  # GDPR / Iubenda — in-app display of hosted Privacy Policy & Terms,
+  # plus url_launcher fallback for opening externally if WebView fails.
+  webview_flutter: ^4.7.0
+  url_launcher: ^6.2.5
 
 dev_dependencies:
   flutter_test:

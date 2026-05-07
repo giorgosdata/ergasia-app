@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:mixalis_app/app/theme.dart';
 import 'package:mixalis_app/app/router.dart';
+import 'package:mixalis_app/core/widgets/analytics_consent_gate.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/services/locale/locale_controller.dart';
 
@@ -26,7 +27,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       scrollBehavior: _SmoothScrollBehavior(),
-      home: const AppRouter(),
+      home: const AnalyticsConsentGate(child: AppRouter()),
       navigatorObservers: [FirebaseAnalyticsObserver(analytics: analytics)],
 
       // Freeze the system text scale so device font-size settings can't break

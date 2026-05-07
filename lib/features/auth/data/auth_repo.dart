@@ -73,6 +73,7 @@ class AuthRepo {
         required Map<String, dynamic> status,
         required String avatar,
         required Map<String, dynamic> work,
+        required Map<String, dynamic> consent,
       }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email,
@@ -107,6 +108,10 @@ class AuthRepo {
       'status': status,
       'avatar': avatar,
       'work': work,
+      'consent': {
+        ...consent,
+        'acceptedAt': FieldValue.serverTimestamp(),
+      },
       if (token != null && token.isNotEmpty) 'fcmToken': token,
       'presence': {
         'state': 'online',

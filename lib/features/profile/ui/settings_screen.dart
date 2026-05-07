@@ -8,6 +8,7 @@ import 'package:mixalis_app/services/locale/locale_controller.dart';
 import 'package:mixalis_app/features/auth/data/auth_repo.dart';
 import 'package:mixalis_app/features/profile/ui/privacy_policy_screen.dart';
 import 'package:mixalis_app/features/profile/ui/support_screen.dart';
+import 'package:mixalis_app/services/consent/consent_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -250,6 +251,7 @@ class SettingsScreen extends StatelessWidget {
               );
             },
           ),
+          const _AnalyticsConsentTile(),
           const Divider(),
 
           // ✅ Help / Support
@@ -289,6 +291,37 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AnalyticsConsentTile extends StatefulWidget {
+  const _AnalyticsConsentTile();
+
+  @override
+  State<_AnalyticsConsentTile> createState() => _AnalyticsConsentTileState();
+}
+
+class _AnalyticsConsentTileState extends State<_AnalyticsConsentTile> {
+  bool _value = ConsentService.instance.optedIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
+    return SwitchListTile(
+      secondary: const Icon(Icons.analytics_outlined),
+      title: Text(isEl ? 'Στατιστικά & Σφάλματα' : 'Analytics & Crash Reports'),
+      subtitle: Text(
+        isEl
+            ? 'Ανώνυμα δεδομένα για βελτίωση της εφαρμογής'
+            : 'Anonymous data to help improve the app',
+        style: const TextStyle(fontSize: 12),
+      ),
+      value: _value,
+      onChanged: (v) async {
+        setState(() => _value = v);
+        await ConsentService.instance.setOptIn(v);
+      },
     );
   }
 }

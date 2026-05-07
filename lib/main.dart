@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:provider/provider.dart';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_performance/firebase_performance.dart';
 
+import 'package:mixalis_app/services/consent/consent_service.dart';
 import 'package:mixalis_app/services/notification_services.dart';
 import 'firebase_options.dart';
 import 'services/presence/presence_service.dart';
@@ -61,6 +64,15 @@ Future<void> main() async {
         ? AppleProvider.appAttest
         : AppleProvider.debug,
   );
+
+  // GDPR — disable analytics/crashlytics/performance by default. The
+  // ConsentService.apply() call below re-enables them only if the user
+  // has previously opted in. The first-launch banner (shown by AppRoot)
+  // captures the decision for new users.
+  await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
+  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+  await FirebasePerformance.instance.setPerformanceCollectionEnabled(false);
+  await ConsentService.instance.apply();
 
   // ✅ Ζήτα άδεια ειδοποιήσεων (Android 13+ / iOS)
   await FirebaseMessaging.instance.requestPermission();

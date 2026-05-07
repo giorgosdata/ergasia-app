@@ -1,9 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:mixalis_app/app/theme.dart';
 import 'package:mixalis_app/core/widgets/job_search_picker.dart';
+import 'package:mixalis_app/features/profile/ui/privacy_policy_screen.dart';
+import 'package:mixalis_app/features/profile/ui/terms_of_service_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:mixalis_app/services/iubenda/iubenda_config.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -20,6 +24,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   String? _selectedJob;
   bool _loading = false;
   String? _error;
+
+  // GDPR consent — required for new social-auth users finishing setup.
+  bool _acceptedTerms = false;
 
   static const _other = '__other__';
 
@@ -89,6 +96,14 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!_acceptedTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(Localizations.localeOf(context).languageCode == 'el'
+            ? 'Πρέπει να αποδεχτείτε τους Όρους Χρήσης και την Πολιτική Απορρήτου'
+            : 'You must accept the Terms of Service and Privacy Policy'),
+      ));
+      return;
+    }
     setState(() { _loading = true; _error = null; });
 
     try {
@@ -96,6 +111,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       final age = int.tryParse(_ageC.text.trim());
       final country = _selectedCountry == _other ? '' : (_selectedCountry ?? '');
       final job = _selectedJob == _other ? '' : (_selectedJob ?? '');
+      final locale = Localizations.localeOf(context).languageCode;
 
       String normKey(String v) =>
           v.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -106,6 +122,16 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         'countryKey': normKey(country),
         'job': job,
         'jobKey': normKey(job),
+        'consent': {
+          'acceptedTerms': true,
+          'acceptedPrivacy': true,
+          'tosVersion': IubendaConfig.termsVersion,
+          'ppVersion': IubendaConfig.privacyPolicyVersion,
+          'tosId': IubendaConfig.termsId,
+          'ppId': IubendaConfig.privacyPolicyId,
+          'locale': locale,
+          'acceptedAt': FieldValue.serverTimestamp(),
+        },
       }, SetOptions(merge: true));
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -232,6 +258,22 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
                   const SizedBox(height: 20),
 
+                  _ConsentRow(
+                    value: _acceptedTerms,
+                    onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
+                    isEl: Localizations.localeOf(context).languageCode == 'el',
+                    onTapTerms: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TermsOfServiceScreen()),
+                    ),
+                    onTapPrivacy: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   if (_error != null) ...[
                     Text(_error!, style: const TextStyle(color: Colors.red)),
                     const SizedBox(height: 10),
@@ -269,6 +311,68 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ConsentRow extends StatelessWidget {
+  const _ConsentRow({
+    required this.value,
+    required this.onChanged,
+    required this.isEl,
+    required this.onTapTerms,
+    required this.onTapPrivacy,
+  });
+
+  final bool value;
+  final ValueChanged<bool?> onChanged;
+  final bool isEl;
+  final VoidCallback onTapTerms;
+  final VoidCallback onTapPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    final linkStyle = TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+    );
+    const base = TextStyle(fontSize: 13.5, height: 1.35);
+
+    final intro = isEl ? 'Συμφωνώ με τους ' : 'I agree to the ';
+    final mid = isEl ? ' και την ' : ' and the ';
+    final terms = isEl ? 'Όρους Χρήσης' : 'Terms of Service';
+    final privacy = isEl ? 'Πολιτική Απορρήτου' : 'Privacy Policy';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(value: value, onChanged: onChanged),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  TextSpan(text: intro),
+                  TextSpan(
+                    text: terms,
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()..onTap = onTapTerms,
+                  ),
+                  TextSpan(text: mid),
+                  TextSpan(
+                    text: privacy,
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()..onTap = onTapPrivacy,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
