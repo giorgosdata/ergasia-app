@@ -1182,6 +1182,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('users')
+                .orderBy('createdAt', descending: true)
                 .limit(_userPageLimit)
                 .snapshots(),
             builder: (context, snap) {
@@ -1485,10 +1486,28 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: Text(
-                        l10n.usersCount(users.length),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-                      ),
+                      child: Builder(builder: (ctx) {
+                        final isEl =
+                            Localizations.localeOf(ctx).languageCode == 'el';
+                        final visible = users.length;
+                        final loaded = docs.length;
+                        // If everyone in the loaded page is visible (no
+                        // filter trimming), drop the "of N" suffix — saves
+                        // noise. Otherwise show "X / Y" so the user knows
+                        // the count is filtered.
+                        final label = visible == loaded
+                            ? l10n.usersCount(visible)
+                            : (isEl
+                                ? '$visible από $loaded χρήστες'
+                                : '$visible of $loaded users');
+                        return Text(
+                          label,
+                          style: Theme.of(ctx)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: Colors.white70),
+                        );
+                      }),
                     ),
                   ),
 
@@ -1851,6 +1870,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                       final isHiringStatus =
                                           st['hiring'] == true;
+                                      final isPrivate =
+                                          st['privacy'] == 'private';
                                       // Read denormalized latest job post from
                                       // the user doc (written by Cloud
                                       // Function onNewJobPost / cleared by
@@ -1907,8 +1928,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                             const SizedBox(height: 1),
                                           ],
-                                          ElevatedButton(
+                                          if (isPrivate)
+                                            _PrivateBadge(
+                                              isEl: Localizations.localeOf(
+                                                    context,
+                                                  ).languageCode ==
+                                                  'el',
+                                            )
+                                          else
+                                            ElevatedButton(
                                               onPressed: () async {
+                                                final isEl =
+                                                    Localizations.localeOf(
+                                                          context,
+                                                        ).languageCode ==
+                                                        'el';
                                                 try {
                                                   final chatId = await repo
                                                       .getOrCreateChat(userId);
@@ -1926,23 +1960,30 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   e
                                                 ) {
                                                   if (!context.mounted) return;
+                                                  final msg =
+                                                      e.code ==
+                                                          'permission-denied'
+                                                      ? (isEl
+                                                          ? 'Ο χρήστης έχει ιδιωτικό προφίλ.'
+                                                          : 'This user has a private profile.')
+                                                      : (isEl
+                                                          ? 'Σφάλμα συνομιλίας. Δοκίμασε ξανά.'
+                                                          : 'Chat error. Please try again.');
                                                   ScaffoldMessenger.of(
                                                     context,
                                                   ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Chat error: ${e.code}',
-                                                      ),
-                                                    ),
+                                                    SnackBar(content: Text(msg)),
                                                   );
-                                                } catch (e) {
+                                                } catch (_) {
                                                   if (!context.mounted) return;
                                                   ScaffoldMessenger.of(
                                                     context,
                                                   ).showSnackBar(
                                                     SnackBar(
                                                       content: Text(
-                                                        'Chat error: $e',
+                                                        isEl
+                                                            ? 'Σφάλμα συνομιλίας. Δοκίμασε ξανά.'
+                                                            : 'Chat error. Please try again.',
                                                       ),
                                                     ),
                                                   );
@@ -2009,6 +2050,42 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+/// Shown in the user list when the row's user is set to "private" status —
+/// they don't accept messages from strangers, so we hide the
+/// "Send message" button and show this lock badge instead.
+class _PrivateBadge extends StatelessWidget {
+  const _PrivateBadge({required this.isEl});
+
+  final bool isEl;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEEEEEE),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.black12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.lock_outline, size: 14, color: Colors.black54),
+          const SizedBox(width: 4),
+          Text(
+            isEl ? 'Ιδιωτικό' : 'Private',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.black54,
+            ),
+          ),
+        ],
       ),
     );
   }
