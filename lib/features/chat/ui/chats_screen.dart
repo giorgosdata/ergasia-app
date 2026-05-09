@@ -186,24 +186,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 // realtime presence dot from the list (presence is still
                 // shown inside the chat room itself).
                 {
-                  final nickname = (data['otherNickname'] ?? '').toString().trim();
-                  final title = nickname.isNotEmpty
-                      ? nickname
-                      : l10n.userGeneric;
+                  final isDeleted = data['otherDeleted'] == true;
+                  final isEl =
+                      Localizations.localeOf(context).languageCode == 'el';
+
+                  final nickname =
+                      (data['otherNickname'] ?? '').toString().trim();
+                  final title = isDeleted
+                      ? (isEl ? 'Διαγραμμένος χρήστης' : 'Deleted user')
+                      : (nickname.isNotEmpty ? nickname : l10n.userGeneric);
 
                   final avatar = (data['otherAvatar'] ?? '').toString().trim();
                   ImageProvider? avatarProvider;
-                  if (avatar.startsWith('assets/')) {
-                    avatarProvider = AssetImage(avatar);
-                  } else if (avatar.startsWith('http')) {
-                    avatarProvider = CachedNetworkImageProvider(avatar);
+                  if (!isDeleted) {
+                    if (avatar.startsWith('assets/')) {
+                      avatarProvider = AssetImage(avatar);
+                    } else if (avatar.startsWith('http')) {
+                      avatarProvider = CachedNetworkImageProvider(avatar);
+                    }
                   }
 
                   return ListTile(
                     leading: CircleAvatar(
+                      backgroundColor:
+                          isDeleted ? Colors.grey.shade300 : null,
                       backgroundImage: avatarProvider,
                       child: avatarProvider == null
-                          ? const Icon(Icons.person)
+                          ? Icon(
+                              isDeleted ? Icons.person_off : Icons.person,
+                              color: isDeleted ? Colors.grey.shade600 : null,
+                            )
                           : null,
                     ),
                       title: Row(
