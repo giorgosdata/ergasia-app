@@ -1942,22 +1942,30 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     ),
                                                   );
                                                 } on FirebaseException catch (
-                                                  e
+                                                  _
                                                 ) {
+                                                  // We already hide the
+                                                  // send-message button for
+                                                  // known-private users via
+                                                  // the badge, so any
+                                                  // permission-denied here
+                                                  // is most likely a broken
+                                                  // chat doc with stale
+                                                  // members (see
+                                                  // chat_repo.getOrCreateChat).
+                                                  // Show a generic message
+                                                  // either way.
                                                   if (!context.mounted) return;
-                                                  final msg =
-                                                      e.code ==
-                                                          'permission-denied'
-                                                      ? (isEl
-                                                          ? 'Ο χρήστης έχει ιδιωτικό προφίλ.'
-                                                          : 'This user has a private profile.')
-                                                      : (isEl
-                                                          ? 'Σφάλμα συνομιλίας. Δοκίμασε ξανά.'
-                                                          : 'Chat error. Please try again.');
                                                   ScaffoldMessenger.of(
                                                     context,
                                                   ).showSnackBar(
-                                                    SnackBar(content: Text(msg)),
+                                                    SnackBar(
+                                                      content: Text(
+                                                        isEl
+                                                            ? 'Σφάλμα συνομιλίας. Δοκίμασε ξανά.'
+                                                            : 'Chat error. Please try again.',
+                                                      ),
+                                                    ),
                                                   );
                                                 } catch (_) {
                                                   if (!context.mounted) return;
