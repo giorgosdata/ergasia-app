@@ -109,12 +109,19 @@ Future<void> main() async {
     return true;
   };
 
-  // ✅ Check for updates (Android only)
-  if (Platform.isAndroid) {
+  // ✅ Check for updates — Android, release builds only.
+  //
+  // We gate on kReleaseMode so dev / debug / sideloaded APKs (which Play
+  // Store has no record of) don't trigger the native "Something went
+  // wrong" modal. We also use the FLEXIBLE flow instead of IMMEDIATE: it
+  // downloads in the background and surfaces a small banner at the end,
+  // so a transient Play Store error never blocks the user with a popup
+  // that we can't catch from Dart.
+  if (Platform.isAndroid && kReleaseMode) {
     try {
       final updateInfo = await InAppUpdate.checkForUpdate();
       if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
-        await InAppUpdate.performImmediateUpdate();
+        await InAppUpdate.startFlexibleUpdate();
       }
     } catch (_) {}
   }

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../../../core/utils/locale_utils.dart';
 import '../../profile/ui/privacy_policy_screen.dart';
 import '../../profile/ui/terms_of_service_screen.dart';
 import '../../../services/iubenda/iubenda_config.dart';
+import 'verify_email_otp_screen.dart';
 
 // ✅ πρέπει να είναι ΕΞΩ από το State class
 class _DemoMsg {
@@ -584,6 +586,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return _selectedSpecialty!;
   }
 
+  // -------------------- Social sign-up --------------------
+  // Same flow as login: signInWithGoogle/Apple creates the Firebase Auth
+  // user (and a stub Firestore doc) on first run; the router then sends
+  // them through CompleteProfileScreen to fill the rest of the profile,
+  // including the consent checkbox.
+  Future<void> _signUpWithGoogle() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final localeController = context.read<LocaleController>();
+      await localeController.setLocale(Locale(_selectedLangCode));
+      await _repo.signInWithGoogle(localeCode: _selectedLangCode);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _signUpWithApple() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final localeController = context.read<LocaleController>();
+      await localeController.setLocale(Locale(_selectedLangCode));
+      await _repo.signInWithApple(localeCode: _selectedLangCode);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -687,6 +728,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'ppId': IubendaConfig.privacyPolicyId,
           'locale': _selectedLangCode,
         },
+      );
+
+      if (!mounted) return;
+
+      // After successful email/password sign-up, push the OTP screen so
+      // the user verifies via 6-digit code instead of waiting for the
+      // generic Firebase email-link banner.
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const VerifyEmailOTPScreen()),
       );
 
       if (mounted) Navigator.pop(context);
@@ -965,6 +1015,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 12),
 
+                // ── Recommended: social sign-up (no password, no email
+                // verification needed — Google/Apple already verified). ──
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _loading ? null : _signUpWithGoogle,
+                    icon: const Icon(Icons.account_circle, size: 22),
+                    label: Text(
+                      t('Συνέχεια με Google', 'Continue with Google'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                if (Platform.isIOS) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : _signUpWithApple,
+                      icon: const Icon(Icons.apple, size: 22),
+                      label: Text(
+                        t('Συνέχεια με Apple', 'Continue with Apple'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Divider(thickness: 1)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        t('ή με email', 'or with email'),
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Expanded(child: Divider(thickness: 1)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
                 TextFormField(
                   controller: _emailC,
                   validator: Validators.email(context),
@@ -977,7 +1077,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 TextFormField(
                   controller: _passC,
-                  validator: Validators.password(context),
+                  validator: Validators.passwordStrong(context),
                   obscureText: true,
                   decoration: _fieldDeco(
                     label: '${l10n.password} *',
@@ -1235,7 +1335,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${l10n.languages} *',
+                      '${t('Ομιλούμενες γλώσσες', 'Spoken languages')} *',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,

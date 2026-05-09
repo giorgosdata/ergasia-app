@@ -67,6 +67,16 @@ class ConsentService {
       await FirebasePerformance.instance
           .setPerformanceCollectionEnabled(enabled);
     } catch (_) {}
+
+    // On opt-out: wipe any analytics state already cached on-device
+    // (Firebase Analytics user ID, app instance ID seed, etc). Without
+    // this, the SDK may keep its identifiers even though collection is
+    // disabled — which is not what the user asked for.
+    if (!enabled) {
+      try {
+        await FirebaseAnalytics.instance.resetAnalyticsData();
+      } catch (_) {}
+    }
   }
 
   Future<void> _mirrorToFirestore(bool optedIn) async {

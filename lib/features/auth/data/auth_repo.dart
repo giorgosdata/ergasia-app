@@ -83,11 +83,10 @@ class AuthRepo {
     final user = cred.user;
     if (user == null) throw Exception('No user returned');
 
-    // Fire-and-forget verification email. Non-blocking on purpose:
-    // a network blip on send shouldn't fail the whole signup.
-    try {
-      await user.sendEmailVerification();
-    } catch (_) {}
+    // We no longer auto-send Firebase's link-based verification email.
+    // The register flow now navigates the user to VerifyEmailOTPScreen,
+    // which calls the sendVerificationOTP Cloud Function — that delivers
+    // a 6-digit code and flips emailVerified server-side once entered.
 
     final uid = user.uid;
     final token = await _safeFcmToken();

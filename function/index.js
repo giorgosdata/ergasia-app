@@ -1507,3 +1507,152 @@ exports.onChatCreated = onDocumentCreated(
     }
   }
 );
+
+// ============================================================
+// ✅ EMAIL OTP VERIFICATION (custom flow, replaces Firebase
+//    email link verification for email/password sign-ups)
+// ============================================================
+
+const nodemailer = require("nodemailer");
+const crypto = require("crypto");
+const { defineSecret } = require("firebase-functions/params");
+
+// Stored as Secret Manager secrets — set via:
+//   firebase functions:secrets:set GMAIL_USER
+//   firebase functions:secrets:set GMAIL_APP_PASSWORD
+const GMAIL_USER = defineSecret("GMAIL_USER");
+const GMAIL_APP_PASSWORD = defineSecret("GMAIL_APP_PASSWORD");
+
+const OTP_TTL_MS = 5 * 60 * 1000;     // 5 minutes
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60s between resends
+
+function generateOtp() {
+  // 6-digit zero-padded — readable, easy to type.
+  return crypto.randomInt(0, 1000000).toString().padStart(6, "0");
+}
+
+function otpRef(uid) {
+  return admin.firestore().collection("email_otp").doc(uid);
+}
+
+async function sendOtpEmail(toEmail, code, locale) {
+  const isEl = (locale || "el").toLowerCase().startsWith("el");
+  const subject = isEl
+    ? "Ο κωδικός επιβεβαίωσης για το RePose"
+    : "Your RePose verification code";
+  const text = isEl
+    ? `Ο κωδικός επιβεβαίωσης σου είναι:\n\n  ${code}\n\nΛήγει σε 5 λεπτά. Μην τον μοιραστείς με κανέναν.\n\n— RePose`
+    : `Your RePose verification code is:\n\n  ${code}\n\nIt expires in 5 minutes. Don\u2019t share it with anyone.\n\n— RePose`;
+  const html = `<!doctype html><html><body style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;line-height:1.45;color:#111;padding:24px;max-width:520px;margin:0 auto"><h2 style="color:#0c4a6e;margin:0 0 12px">RePose</h2><p>${
+    isEl
+      ? "Ο κωδικός επιβεβαίωσης σου είναι:"
+      : "Your verification code is:"
+  }</p><div style="font-size:32px;font-weight:900;letter-spacing:6px;background:#f3f4f6;padding:16px 24px;border-radius:8px;text-align:center;margin:16px 0">${code}</div><p style="color:#444;font-size:13px">${
+    isEl
+      ? "Λήγει σε 5 λεπτά. Μην τον μοιραστείς με κανέναν."
+      : "Expires in 5 minutes. Do not share it."
+  }</p></body></html>`;
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: GMAIL_USER.value(),
+      pass: GMAIL_APP_PASSWORD.value(),
+    },
+  });
+
+  await transporter.sendMail({
+    from: `"RePose" <${GMAIL_USER.value()}>`,
+    to: toEmail,
+    subject,
+    text,
+    html,
+  });
+}
+
+exports.sendVerificationOTP = onCall(
+  {
+    region: "europe-west1",
+    secrets: [GMAIL_USER, GMAIL_APP_PASSWORD],
+  },
+  async (request) => {
+    const uid = requireAuth(request);
+    const user = await admin.auth().getUser(uid);
+    if (!user.email) {
+      throw new HttpsError("failed-precondition", "Account has no email.");
+    }
+    if (user.emailVerified) {
+      // Already verified — nothing to send.
+      return { ok: true, alreadyVerified: true };
+    }
+
+    const ref = otpRef(uid);
+    const snap = await ref.get();
+    const now = Date.now();
+    if (snap.exists) {
+      const last = snap.data().createdAt || 0;
+      if (now - last < OTP_RESEND_COOLDOWN_MS) {
+        const wait = Math.ceil((OTP_RESEND_COOLDOWN_MS - (now - last)) / 1000);
+        throw new HttpsError(
+          "resource-exhausted",
+          `Please wait ${wait}s before requesting another code.`
+        );
+      }
+    }
+
+    const code = generateOtp();
+    await ref.set({
+      code,
+      createdAt: now,
+      expiresAt: now + OTP_TTL_MS,
+      attempts: 0,
+      email: user.email,
+    });
+
+    const locale = request.data?.locale || "el";
+    try {
+      await sendOtpEmail(user.email, code, locale);
+    } catch (e) {
+      console.error("sendOtpEmail failed", e);
+      throw new HttpsError("internal", "Failed to send email.");
+    }
+    return { ok: true };
+  }
+);
+
+exports.verifyEmailOTP = onCall(
+  { region: "europe-west1" },
+  async (request) => {
+    const uid = requireAuth(request);
+    const code = (request.data?.code || "").toString().trim();
+    if (!/^\d{6}$/.test(code)) {
+      throw new HttpsError("invalid-argument", "Code must be 6 digits.");
+    }
+
+    const ref = otpRef(uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      throw new HttpsError("not-found", "No active code. Please request a new one.");
+    }
+    const data = snap.data();
+    const now = Date.now();
+    if (now > (data.expiresAt || 0)) {
+      await ref.delete().catch(() => {});
+      throw new HttpsError("deadline-exceeded", "Code expired. Request a new one.");
+    }
+    if ((data.attempts || 0) >= OTP_MAX_ATTEMPTS) {
+      await ref.delete().catch(() => {});
+      throw new HttpsError("resource-exhausted", "Too many attempts. Request a new code.");
+    }
+    if (data.code !== code) {
+      await ref.update({ attempts: (data.attempts || 0) + 1 });
+      throw new HttpsError("invalid-argument", "Incorrect code.");
+    }
+
+    // ✅ Match — verify the auth user and clean up the OTP doc.
+    await admin.auth().updateUser(uid, { emailVerified: true });
+    await ref.delete().catch(() => {});
+    return { ok: true };
+  }
+);

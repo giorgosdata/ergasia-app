@@ -52,7 +52,7 @@ class _StaticPrivacyPolicy extends StatelessWidget {
 2. Δεδομένα που συλλέγουμε
 • Email & κωδικός: για ταυτοποίηση. Ο κωδικός δεν αποθηκεύεται ποτέ σε
   plaintext — η Firebase Authentication τον κρυπτογραφεί.
-• Στοιχεία προφίλ: ψευδώνυμο, ηλικία, χώρα/πόλη διαμονής, επάγγελμα,
+• Στοιχεία προφίλ: όνομα / όνομα χρήστη, ηλικία, χώρα/πόλη διαμονής, επάγγελμα,
   γλώσσες, φύλο, avatar, status (looking/hiring/private).
 • Στοιχεία εργασίας (προαιρετικά): εταιρεία, χώρα/πόλη εργασίας.
 • FCM token: μόνο για ειδοποιήσεις push.
@@ -112,7 +112,7 @@ it is stored, and your rights under GDPR.
 2. Data we collect
 • Email & password: for authentication. The password is never stored in
   plaintext — Firebase Authentication encrypts it.
-• Profile data: nickname, age, country and city of residence, occupation,
+• Profile data: name / username, age, country and city of residence, occupation,
   spoken languages, gender, avatar, status (looking/hiring/private).
 • Work data (optional): company, work country and city.
 • FCM token: for push notifications only.

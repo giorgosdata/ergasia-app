@@ -1486,28 +1486,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: Builder(builder: (ctx) {
-                        final isEl =
-                            Localizations.localeOf(ctx).languageCode == 'el';
-                        final visible = users.length;
-                        final loaded = docs.length;
-                        // If everyone in the loaded page is visible (no
-                        // filter trimming), drop the "of N" suffix — saves
-                        // noise. Otherwise show "X / Y" so the user knows
-                        // the count is filtered.
-                        final label = visible == loaded
-                            ? l10n.usersCount(visible)
-                            : (isEl
-                                ? '$visible από $loaded χρήστες'
-                                : '$visible of $loaded users');
-                        return Text(
-                          label,
-                          style: Theme.of(ctx)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: Colors.white70),
-                        );
-                      }),
+                      child: Text(
+                        l10n.usersCount(users.length),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: Colors.white70),
+                      ),
                     ),
                   ),
 

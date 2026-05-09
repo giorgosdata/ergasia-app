@@ -43,6 +43,10 @@ class _MapScreenState extends State<MapScreen> {
   GoogleMapController? _map;
   LatLng? _myLatLng;
 
+  // Track WHY we don't have a location yet, so the map screen can show
+  // an actionable message instead of a forever spinner.
+  _LocState _locState = _LocState.loading;
+
   // ✅ refresh to force rebuild
   int _refreshTick = 0;
   bool _refreshing = false;
@@ -93,24 +97,39 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _ensureMyLocation() async {
+    if (mounted) setState(() => _locState = _LocState.loading);
+
     final enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) return;
+    if (!enabled) {
+      if (mounted) setState(() => _locState = _LocState.serviceDisabled);
+      return;
+    }
 
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) {
       perm = await Geolocator.requestPermission();
     }
-    if (perm == LocationPermission.denied ||
-        perm == LocationPermission.deniedForever) {
+    if (perm == LocationPermission.deniedForever) {
+      if (mounted) setState(() => _locState = _LocState.permanentlyDenied);
+      return;
+    }
+    if (perm == LocationPermission.denied) {
+      if (mounted) setState(() => _locState = _LocState.denied);
       return;
     }
 
-    final pos = await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
-
-    if (!mounted) return;
-    setState(() => _myLatLng = LatLng(pos.latitude, pos.longitude));
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      if (!mounted) return;
+      setState(() {
+        _myLatLng = LatLng(pos.latitude, pos.longitude);
+        _locState = _LocState.granted;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _locState = _LocState.error);
+    }
   }
 
   Future<void> _refresh() async {
@@ -597,7 +616,14 @@ class _MapScreenState extends State<MapScreen> {
 
     return Scaffold(
       body: _myLatLng == null
-          ? const Center(child: CircularProgressIndicator())
+          ? _LocationGate(
+              state: _locState,
+              isEl: _isGreek(context),
+              onRetry: _ensureMyLocation,
+              onOpenSettings: () => Geolocator.openAppSettings(),
+              onOpenLocationSettings: () =>
+                  Geolocator.openLocationSettings(),
+            )
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('users')
@@ -1190,4 +1216,130 @@ class _MapBuildResult {
   final List<_NearbyUser> nearby;
 
   _MapBuildResult({required this.markers, required this.nearby});
+}
+
+enum _LocState {
+  loading,
+  granted,
+  denied,
+  permanentlyDenied,
+  serviceDisabled,
+  error,
+}
+
+class _LocationGate extends StatelessWidget {
+  const _LocationGate({
+    required this.state,
+    required this.isEl,
+    required this.onRetry,
+    required this.onOpenSettings,
+    required this.onOpenLocationSettings,
+  });
+
+  final _LocState state;
+  final bool isEl;
+  final Future<void> Function() onRetry;
+  final Future<bool> Function() onOpenSettings;
+  final Future<bool> Function() onOpenLocationSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state == _LocState.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final IconData icon;
+    final String title;
+    final String body;
+    final List<Widget> actions = [];
+
+    switch (state) {
+      case _LocState.serviceDisabled:
+        icon = Icons.location_off;
+        title = isEl ? 'Η τοποθεσία είναι απενεργοποιημένη' : 'Location is off';
+        body = isEl
+            ? 'Ενεργοποίησε το GPS της συσκευής σου για να δεις τον χάρτη.'
+            : 'Turn on your device GPS to see the map.';
+        actions.add(FilledButton.icon(
+          onPressed: () async {
+            await onOpenLocationSettings();
+            await onRetry();
+          },
+          icon: const Icon(Icons.settings),
+          label: Text(isEl ? 'Ρυθμίσεις τοποθεσίας' : 'Location settings'),
+        ));
+        break;
+      case _LocState.denied:
+        icon = Icons.lock_outline;
+        title = isEl ? 'Χρειάζεται άδεια τοποθεσίας' : 'Location permission needed';
+        body = isEl
+            ? 'Ο χάρτης χρειάζεται την τοποθεσία σου για να σου δείξει χρήστες κοντά σου.'
+            : 'The map needs your location to show users near you.';
+        actions.add(FilledButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.check),
+          label: Text(isEl ? 'Δώσε άδεια' : 'Grant permission'),
+        ));
+        break;
+      case _LocState.permanentlyDenied:
+        icon = Icons.block;
+        title = isEl ? 'Άδεια τοποθεσίας μπλοκαρισμένη' : 'Location blocked';
+        body = isEl
+            ? 'Έχεις απορρίψει την άδεια τοποθεσίας. Άνοιξε τις Ρυθμίσεις της εφαρμογής για να την επιτρέψεις.'
+            : 'You denied location permission. Open app settings to allow it.';
+        actions.add(FilledButton.icon(
+          onPressed: () async {
+            await onOpenSettings();
+            await onRetry();
+          },
+          icon: const Icon(Icons.settings),
+          label: Text(isEl ? 'Άνοιγμα Ρυθμίσεων' : 'Open settings'),
+        ));
+        break;
+      case _LocState.error:
+        icon = Icons.error_outline;
+        title = isEl ? 'Κάτι πήγε στραβά' : 'Something went wrong';
+        body = isEl
+            ? 'Δεν μπορέσαμε να βρούμε την τοποθεσία σου. Δοκίμασε ξανά.'
+            : "We couldn't get your location. Please try again.";
+        actions.add(FilledButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh),
+          label: Text(isEl ? 'Δοκίμασε ξανά' : 'Try again'),
+        ));
+        break;
+      case _LocState.loading:
+      case _LocState.granted:
+        return const SizedBox.shrink();
+    }
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 56, color: Colors.black54),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Colors.black54),
+            ),
+            const SizedBox(height: 20),
+            ...actions,
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -119,6 +119,15 @@ service cloud.firestore {
       allow create, update, delete: if isOwner(uid);
     }
 
+    // -------- email_otp --------
+    // OTP codes for custom email verification. Clients MUST NOT read or
+    // write — only the Cloud Functions (sendVerificationOTP /
+    // verifyEmailOTP) touch this collection via the admin SDK, which
+    // bypasses these rules.
+    match /email_otp/{uid} {
+      allow read, write: if false;
+    }
+
     // -------- ratings --------
     // Authed users read all; only the rater writes their own row.
     match /ratings/{id} {

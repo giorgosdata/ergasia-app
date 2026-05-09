@@ -96,7 +96,11 @@ class AppRouter extends StatelessWidget {
               return const AvatarPickerScreen(mandatory: true);
             }
 
-            return const _EmailVerifyWrapper(child: _EulaGate());
+            // Email verification is now handled at registration via the
+            // custom OTP flow (VerifyEmailOTPScreen), so we no longer
+            // wrap the home with a persistent banner. The legacy
+            // _EmailVerifyWrapper class below is kept for now but unused.
+            return const _EulaGate();
           },
         );
       },
