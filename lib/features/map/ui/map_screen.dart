@@ -118,18 +118,37 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
 
+    // Try to get a fix fast. getCurrentPosition can hang indefinitely on
+    // devices with weak GPS (indoors, basements, brand-new boot) so we:
+    //   1. Fire it with a 10s hard timeout
+    //   2. If that fails, fall back to the last cached position
+    //   3. If even that returns null, surface the error UI
+    Position? pos;
     try {
-      final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+      pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
       );
-      if (!mounted) return;
-      setState(() {
-        _myLatLng = LatLng(pos.latitude, pos.longitude);
-        _locState = _LocState.granted;
-      });
     } catch (_) {
-      if (mounted) setState(() => _locState = _LocState.error);
+      // Timeout, no signal, or platform error — try the cache.
+      try {
+        pos = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        pos = null;
+      }
     }
+
+    if (!mounted) return;
+    if (pos == null) {
+      setState(() => _locState = _LocState.error);
+      return;
+    }
+    setState(() {
+      _myLatLng = LatLng(pos!.latitude, pos.longitude);
+      _locState = _LocState.granted;
+    });
   }
 
   Future<void> _refresh() async {
