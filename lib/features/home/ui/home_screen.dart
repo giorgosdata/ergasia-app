@@ -38,7 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Pagination — without this we'd stream every user matching the limit
   // bound, which is expensive at scale. Grows on scroll via _onScroll.
-  static const int _userPageSize = 50;
+  //
+  // NOTE: with the current ~100-user community we load 300 in one shot so
+  // the visible count doesn't jump as the user scrolls (it would go from
+  // "17 users" to "44 users" mid-scroll which read like a bug). Bring the
+  // page size back down to ~50 once the collection grows past a few
+  // hundred users.
+  static const int _userPageSize = 300;
   int _userPageLimit = _userPageSize;
   bool _userHasMoreLikely = true;
   late final ScrollController _userScroll;
