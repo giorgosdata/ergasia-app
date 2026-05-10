@@ -654,13 +654,15 @@ class _MapScreenState extends State<MapScreen> {
                   .limit(500)
                   .snapshots(),
               builder: (context, snap) {
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                final docs = snap.data!.docs
-                    .where((d) => d.id != myUid)
-                    .toList();
+                // Render the map IMMEDIATELY once we have a location —
+                // we never gate the whole screen behind the user stream.
+                // If the stream is still loading or errored we just show
+                // the map with no markers yet, instead of a forever
+                // spinner that hides the entire UI.
+                final allDocs = snap.hasData
+                    ? snap.data!.docs
+                    : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+                final docs = allDocs.where((d) => d.id != myUid).toList();
 
                 final circles = <Circle>{
                   Circle(
@@ -685,11 +687,16 @@ class _MapScreenState extends State<MapScreen> {
                     locLabel: locLabel,
                   ),
                   builder: (context, resSnap) {
-                    if (!resSnap.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    final result = resSnap.data!;
+                    // Same principle as the StreamBuilder above: render the
+                    // map immediately, treat marker building as background
+                    // work. If the FutureBuilder hasn't resolved yet just
+                    // show the map with no markers, instead of hiding the
+                    // entire screen behind a spinner.
+                    final result = resSnap.data ??
+                        _MapBuildResult(
+                          markers: const <Marker>{},
+                          nearby: const <_NearbyUser>[],
+                        );
                     final markers = result.markers;
                     final nearby = result.nearby;
                     final nearCount = nearby.length;
