@@ -91,38 +91,48 @@ class AuthRepo {
     final uid = user.uid;
     final token = await _safeFcmToken();
 
-    await _db.collection('users').doc(uid).set({
-      'email': email,
-      'nickname': nickname,
-      'age': age,
-      'job': job,
-      'jobKey': _normKey(job),
-      'jobSpecialty': jobSpecialty,
-      'country': country,
-      'countryKey': _normKey(country),
-      'residence': residence,
-      'city': city,
-      'gender': gender,
-      'languages': languages,
-      'status': status,
-      'avatar': avatar,
-      'work': work,
-      'consent': {
-        ...consent,
-        'acceptedAt': FieldValue.serverTimestamp(),
-      },
-      if (token != null && token.isNotEmpty) 'fcmToken': token,
-      'presence': {
-        'state': 'online',
-        'lastActiveAt': FieldValue.serverTimestamp(),
-      },
-      'prefs': {
-        'locale': localeCode,
-      },
-      'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    try {
+      await _db.collection('users').doc(uid).set({
+        'email': email,
+        'nickname': nickname,
+        'age': age,
+        'job': job,
+        'jobKey': _normKey(job),
+        'jobSpecialty': jobSpecialty,
+        'country': country,
+        'countryKey': _normKey(country),
+        'residence': residence,
+        'city': city,
+        'gender': gender,
+        'languages': languages,
+        'status': status,
+        'avatar': avatar,
+        'work': work,
+        'consent': {
+          ...consent,
+          'acceptedAt': FieldValue.serverTimestamp(),
+        },
+        if (token != null && token.isNotEmpty) 'fcmToken': token,
+        'presence': {
+          'state': 'online',
+          'lastActiveAt': FieldValue.serverTimestamp(),
+        },
+        'prefs': {
+          'locale': localeCode,
+        },
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      // Roll back the orphan Auth account so the same email can be retried;
+      // otherwise the next attempt fails with email-already-in-use even
+      // though no profile was ever written.
+      try { await user.delete(); } catch (_) {}
+      rethrow;
+    }
 
-    await presence.onAuthSignedIn();
+    // Presence is best-effort — a failure here must not surface as a
+    // signup error, since the Auth + Firestore parts already succeeded.
+    try { await presence.onAuthSignedIn(); } catch (_) {}
   }
 
   // -------------------- Sign In (Email/Pass) --------------------

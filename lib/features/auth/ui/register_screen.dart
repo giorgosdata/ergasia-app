@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -691,6 +692,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     setState(() => _genCaptcha());
 
+    bool registered = false;
     try {
       final localeController = context.read<LocaleController>();
       await localeController.setLocale(Locale(_selectedLangCode));
@@ -729,22 +731,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'locale': _selectedLangCode,
         },
       );
-
-      if (!mounted) return;
-
-      // After successful email/password sign-up, push the OTP screen so
-      // the user verifies via 6-digit code instead of waiting for the
-      // generic Firebase email-link banner.
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const VerifyEmailOTPScreen()),
-      );
-
-      if (mounted) Navigator.pop(context);
+      registered = true;
+    } on FirebaseAuthException catch (e) {
+      // If a previous attempt created the Auth account but failed later
+      // (e.g. navigation or a transient error), the next submit returns
+      // email-already-in-use even though the user has never logged in.
+      // When the current session is already signed in as that same email,
+      // treat the signup as successful and let the OTP flow continue.
+      final current = FirebaseAuth.instance.currentUser;
+      final sameEmail = current != null
+          && (current.email ?? '').toLowerCase() ==
+             _emailC.text.trim().toLowerCase();
+      if (e.code == 'email-already-in-use' && sameEmail) {
+        registered = true;
+      } else {
+        setState(() => _error = e.message ?? e.toString());
+      }
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+
+    if (!registered || !mounted) return;
+
+    // Navigation lives outside the signup try/catch — if the OTP screen
+    // throws, we don't want to flash a misleading "signup failed" error.
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const VerifyEmailOTPScreen()),
+    );
+    if (mounted) Navigator.pop(context);
   }
 
   @override
