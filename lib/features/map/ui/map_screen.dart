@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mixalis_app/features/profile/ui/user_profile_screen.dart';
 import 'package:mixalis_app/features/job/ui/job_post_details_screen.dart';
 import 'package:mixalis_app/geo_helpers.dart';
+import 'package:mixalis_app/services/location_service.dart';
 import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
 import 'package:mixalis_app/l10n/app_localizations.dart';
 import 'package:mixalis_app/app/theme.dart';
@@ -149,6 +151,11 @@ class _MapScreenState extends State<MapScreen> {
       _myLatLng = LatLng(pos!.latitude, pos.longitude);
       _locState = _LocState.granted;
     });
+    // Persist our position so other users' geohash-bucketed queries
+    // can find us. Without this, a user who grants location permission
+    // after the initial app launch never becomes visible on others' maps.
+    // Fire-and-forget — render the map immediately.
+    unawaited(LocationService().writePosition(pos.latitude, pos.longitude));
   }
 
   Future<void> _refresh() async {

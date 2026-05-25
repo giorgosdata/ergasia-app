@@ -567,6 +567,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _genCaptcha();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // Sync the picker's selected language with the locale the user is
+      // actually viewing the app in, so the welcome dialog (and downstream
+      // signup payload) doesn't fall back to the hardcoded 'el' default.
+      final ctxLang = Localizations.localeOf(context).languageCode;
+      if (_languages.containsKey(ctxLang) && ctxLang != _selectedLangCode) {
+        setState(() => _selectedLangCode = ctxLang);
+      }
       _showHowItWorksDialog();
     });
   }

@@ -96,6 +96,39 @@ class LocationService {
   }
 
   // ============================================================
+  // ✅ Direct write — for callers that already have a fresh fix
+  // (e.g. the map screen, which obtains the position itself for
+  // rendering). Without this the user's loc.geohash is only ever
+  // written once at AppScaffold init; if permission is granted
+  // later, the user never becomes queryable by other users' maps.
+  // No throttle, no permission re-check — caller is responsible.
+  // ============================================================
+  Future<void> writePosition(double lat, double lng) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+
+    final geohash = _encodeGeohash(lat, lng, precision: 9);
+
+    await _db.collection('users').doc(uid).set({
+      'loc': {
+        'lat': lat,
+        'lng': lng,
+        'geohash': geohash,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      'location': {
+        'lat': lat,
+        'lng': lng,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastUpdatePrefsKey,
+        DateTime.now().millisecondsSinceEpoch);
+  }
+
+  // ============================================================
   // ✅ Pure Dart Geohash encoder
   // ============================================================
   static const String _base32 = '0123456789bcdefghjkmnpqrstuvwxyz';
