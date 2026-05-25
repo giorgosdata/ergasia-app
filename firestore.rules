@@ -2,32 +2,24 @@
 //  Firestore Security Rules — RePose
 // =====================================================================
 //
-//  ⚠️  CRITICAL — READ BEFORE DEPLOYING ⚠️
+//  Status: DEPLOYED. This file matches the live ruleset on project
+//  `mixalisapp-bcd70` (last verified 2026-05-21 against the Firebase
+//  Rules REST API — identical byte-for-byte).
 //
-//  These rules are a STARTER set written from inspection of the client
-//  code. They have NOT been tested against the live deployed rules.
-//  Deploying them blindly may break the production app.
+//  Before editing & redeploying:
 //
-//  REQUIRED steps before `firebase deploy --only firestore:rules`:
-//
-//  1. Back up the currently deployed rules:
-//        firebase firestore:rules:get > firestore.rules.backup
-//     Then diff against this file and reconcile any differences.
-//
-//  2. Test in the Firebase Emulator Suite:
+//  1. Test in the Firebase Emulator Suite:
 //        firebase emulators:start --only firestore
-//     Run the app against the emulator and exercise: signup, edit
-//     profile, post job, send chat message, report user, block user.
+//     Exercise: signup, edit profile, post job, send chat message,
+//     report user, block user.
 //
-//  3. If anything fails, fix the rules first, THEN deploy.
+//  2. Then: `firebase deploy --only firestore:rules`
 //
-//  Field-name assumptions baked into these rules (verify in Firestore):
+//  Field-name assumptions baked into these rules:
 //    - chats/{id}.members  : array of uids
 //    - chats/{id}/messages/{id}.from : sender uid
 //    - job_posts/{id}.createdBy : author uid
 //    - reports/{id}.fromUid : reporter uid
-//
-//  If your live data uses different field names, EDIT before deploying.
 // =====================================================================
 
 rules_version = '2';

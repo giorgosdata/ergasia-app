@@ -9,6 +9,7 @@ import 'package:mixalis_app/features/auth/data/auth_repo.dart';
 import 'package:mixalis_app/features/profile/ui/privacy_policy_screen.dart';
 import 'package:mixalis_app/features/profile/ui/support_screen.dart';
 import 'package:mixalis_app/services/consent/consent_service.dart';
+import 'package:mixalis_app/services/gdpr/data_export_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -58,6 +59,46 @@ class SettingsScreen extends StatelessWidget {
     } finally {
       ctrl.dispose();
     }
+  }
+
+  Future<void> _exportDataFlow(BuildContext context) async {
+    final isEl = Localizations.localeOf(context).languageCode == 'el';
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      await DataExportService.instance.exportAndShare();
+      if (!context.mounted) return;
+      Navigator.pop(context); // close progress
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // close progress
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEl
+                ? 'Δεν ήταν δυνατή η εξαγωγή: $e'
+                : 'Export failed: $e',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEl
+              ? 'Τα δεδομένα σου είναι έτοιμα — αποθήκευσέ τα ή στείλ\' τα στον εαυτό σου.'
+              : 'Your data is ready — save it or send it to yourself.',
+        ),
+      ),
+    );
   }
 
   Future<void> _deleteAccountFlow(BuildContext context) async {
@@ -250,6 +291,20 @@ class SettingsScreen extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const TermsOfServiceScreen()),
               );
             },
+          ),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: Text(
+              Localizations.localeOf(context).languageCode == 'el'
+                  ? 'Κατέβασε τα δεδομένα μου'
+                  : 'Download my data',
+            ),
+            subtitle: Text(
+              Localizations.localeOf(context).languageCode == 'el'
+                  ? 'Εξαγωγή σε αρχείο JSON (GDPR Άρθρο 20)'
+                  : 'Export as JSON file (GDPR Article 20)',
+            ),
+            onTap: () => _exportDataFlow(context),
           ),
           const _AnalyticsConsentTile(),
           const Divider(),

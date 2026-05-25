@@ -57,6 +57,11 @@ dependencies:
   webview_flutter: ^4.7.0
   url_launcher: ^6.2.5
 
+  # GDPR data portability (Art. 20) — write the export JSON to a temp file
+  # and hand it to the OS share sheet so the user can save / email / send it.
+  path_provider: ^2.1.4
+  share_plus: ^10.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

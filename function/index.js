@@ -1656,3 +1656,96 @@ exports.verifyEmailOTP = onCall(
     return { ok: true };
   }
 );
+
+// =====================================================================
+// exportMyData — GDPR Article 20 (right to data portability).
+// Returns all data the user has in the system as a single JSON object
+// the client can save to a file. Rate-limited to 1 call per hour per
+// user to keep the read cost bounded.
+// =====================================================================
+exports.exportMyData = onCall(
+  { region: "europe-west1" },
+  async (request) => {
+    const uid = requireAuth(request);
+    const db = admin.firestore();
+
+    const rl = await enforceRateLimits(db, uid, [
+      { key: "export_1h", windowMs: 60 * 60 * 1000, maxHits: 1 },
+      { key: "export_24h", windowMs: 24 * 60 * 60 * 1000, maxHits: 5 },
+    ]);
+    if (!rl.ok) {
+      const mins = Math.ceil((rl.resetAtMs - Date.now()) / 60000);
+      throw new HttpsError(
+        "resource-exhausted",
+        `You can export your data once per hour. Try again in ${mins}min.`
+      );
+    }
+
+    function serialize(doc) {
+      const data = doc.data() || {};
+      return JSON.parse(JSON.stringify(data, (_k, v) => {
+        if (v && typeof v === "object" && typeof v.toDate === "function") {
+          return v.toDate().toISOString();
+        }
+        if (v && typeof v === "object" && v._latitude !== undefined) {
+          return { lat: v._latitude, lng: v._longitude };
+        }
+        return v;
+      }));
+    }
+
+    async function collectSub(parentRef, name) {
+      const out = [];
+      const snap = await parentRef.collection(name).get();
+      snap.docs.forEach((d) => out.push({ id: d.id, ...serialize(d) }));
+      return out;
+    }
+
+    const userRef = db.collection("users").doc(uid);
+    const [userDoc, jobs, ratingsAuthored, ratingsReceived, inbox, blocked]
+      = await Promise.all([
+        userRef.get(),
+        db.collection("job_posts").where("createdBy", "==", uid).get(),
+        db.collection("ratings").where("fromUid", "==", uid).get(),
+        db.collection("ratings").where("toUid", "==", uid).get(),
+        collectSub(userRef, "inbox"),
+        collectSub(userRef, "blocked"),
+      ]);
+
+    const chatsSnap = await db
+      .collection("chats")
+      .where("members", "array-contains", uid)
+      .get();
+    const chats = [];
+    for (const chatDoc of chatsSnap.docs) {
+      const messages = await collectSub(chatDoc.ref, "messages");
+      chats.push({
+        id: chatDoc.id,
+        ...serialize(chatDoc),
+        messages,
+      });
+    }
+
+    const authUser = await admin.auth().getUser(uid);
+
+    return {
+      exportedAt: new Date().toISOString(),
+      schemaVersion: 1,
+      account: {
+        uid,
+        email: authUser.email || null,
+        emailVerified: authUser.emailVerified,
+        createdAt: authUser.metadata.creationTime,
+        lastSignInAt: authUser.metadata.lastSignInTime,
+        providers: authUser.providerData.map((p) => p.providerId),
+      },
+      profile: userDoc.exists ? serialize(userDoc) : null,
+      jobPosts: jobs.docs.map((d) => ({ id: d.id, ...serialize(d) })),
+      ratingsAuthored: ratingsAuthored.docs.map((d) => ({ id: d.id, ...serialize(d) })),
+      ratingsReceived: ratingsReceived.docs.map((d) => ({ id: d.id, ...serialize(d) })),
+      inbox,
+      blocked,
+      chats,
+    };
+  }
+);
