@@ -1070,6 +1070,28 @@ class _MapScreenState extends State<MapScreen> {
       }
     }
 
+    // Live presence lives in its own `presence/{uid}` collection (it gets
+    // churned every few seconds — embedding it in users/{uid} fanned out
+    // to too many listeners). The map screen used to read u['presence']
+    // from the users doc, which was only ever written once at signup, so
+    // anyone who registered >24h ago was incorrectly classified as
+    // offline+stale and filtered out — making the map look empty for
+    // pairs of users who were physically standing next to each other.
+    // Batch-fetch live presence and inject it back into each user map.
+    final presenceMap = <String, Map<String, dynamic>>{};
+    final uids = docs.map((d) => d.id).toList();
+    for (var i = 0; i < uids.length; i += 30) {
+      final batch = uids.sublist(i, math.min(i + 30, uids.length));
+      if (batch.isEmpty) continue;
+      final ps = await FirebaseFirestore.instance
+          .collection('presence')
+          .where(FieldPath.documentId, whereIn: batch)
+          .get();
+      for (final p in ps.docs) {
+        presenceMap[p.id] = p.data();
+      }
+    }
+
     final Set<Marker> markers = {};
     final List<_NearbyUser> nearby = [];
 
@@ -1082,7 +1104,10 @@ class _MapScreenState extends State<MapScreen> {
     );
 
     for (final d in docs) {
-      final u = d.data();
+      final u = Map<String, dynamic>.from(d.data());
+      // Replace stale signup-time presence with live data from the
+      // /presence collection. Missing => treat as offline (empty map).
+      u['presence'] = presenceMap[d.id] ?? const <String, dynamic>{};
 
       final online = _isOnlineNow(u);
       final recent = _isRecentlySeen(u);
