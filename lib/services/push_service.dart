@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'notification_services.dart';
 
 class PushService {
@@ -15,6 +16,10 @@ class PushService {
   static Future<void> init() async {
     if (_inited) return;
     _inited = true;
+
+    // Web has no FCM token flow we ship (no VAPID key, no service worker),
+    // and dart:io's Platform throws if touched in a browser. Skip cleanly.
+    if (kIsWeb) return;
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;

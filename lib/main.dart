@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:provider/provider.dart';
@@ -56,58 +56,69 @@ Future<void> main() async {
   // App Check — debug provider on dev builds, hardware attestation on release.
   // Required: enable App Check in Firebase Console (Build → App Check) and
   // register the debug token printed in the console on first run.
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: kReleaseMode
-        ? AndroidProvider.playIntegrity
-        : AndroidProvider.debug,
-    appleProvider: kReleaseMode
-        ? AppleProvider.appAttest
-        : AppleProvider.debug,
-  );
+  // Web: skipped — the web provider needs a reCAPTCHA v3 site key set up
+  // separately, and we don't ship an enforced web client today.
+  if (!kIsWeb) {
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: kReleaseMode
+          ? AndroidProvider.playIntegrity
+          : AndroidProvider.debug,
+      appleProvider: kReleaseMode
+          ? AppleProvider.appAttest
+          : AppleProvider.debug,
+    );
+  }
 
   // GDPR — disable analytics/crashlytics/performance by default. The
   // ConsentService.apply() call below re-enables them only if the user
   // has previously opted in. The first-launch banner (shown by AppRoot)
   // captures the decision for new users.
   await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
-  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+  // Crashlytics has no web implementation — calling these on web throws.
+  if (!kIsWeb) {
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+  }
   await FirebasePerformance.instance.setPerformanceCollectionEnabled(false);
   await ConsentService.instance.apply();
 
-  // ✅ Ζήτα άδεια ειδοποιήσεων (Android 13+ / iOS)
-  await FirebaseMessaging.instance.requestPermission();
+  // FirebaseMessaging + flutter_local_notifications: mobile-only.
+  // The web messaging flow requires VAPID + a service worker we don't ship.
+  if (!kIsWeb) {
+    // ✅ Ζήτα άδεια ειδοποιήσεων (Android 13+ / iOS)
+    await FirebaseMessaging.instance.requestPermission();
 
-  // ✅ Register background handler
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    // ✅ Register background handler
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  // ✅ Init local notifications
-  await NotificationService.init();
+    // ✅ Init local notifications
+    await NotificationService.init();
 
-  // ✅ Foreground messages (όταν είσαι μέσα στην εφαρμογή)
-  FirebaseMessaging.onMessage.listen((m) {
-    final d = m.data;
-    if (d['type'] == 'chat_message') {
-      final chatId = d['chatId'] ?? '';
-      final senderName = d['senderName'] ?? 'New message';
-      final text = d['text'] ?? '';
-      if (chatId.isNotEmpty) {
-        NotificationService.showChat(
-          chatId: chatId,
-          title: senderName,
-          body: text,
-        );
+    // ✅ Foreground messages (όταν είσαι μέσα στην εφαρμογή)
+    FirebaseMessaging.onMessage.listen((m) {
+      final d = m.data;
+      if (d['type'] == 'chat_message') {
+        final chatId = d['chatId'] ?? '';
+        final senderName = d['senderName'] ?? 'New message';
+        final text = d['text'] ?? '';
+        if (chatId.isNotEmpty) {
+          NotificationService.showChat(
+            chatId: chatId,
+            title: senderName,
+            body: text,
+          );
+        }
       }
-    }
-  });
+    });
 
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-  };
+    FlutterError.onError = (FlutterErrorDetails details) {
+      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+    };
 
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  }
 
   // ✅ Check for updates — Android, release builds only.
   //
@@ -117,7 +128,8 @@ Future<void> main() async {
   // downloads in the background and surfaces a small banner at the end,
   // so a transient Play Store error never blocks the user with a popup
   // that we can't catch from Dart.
-  if (Platform.isAndroid && kReleaseMode) {
+  // Short-circuit on web: dart:io's Platform throws UnsupportedError there.
+  if (!kIsWeb && Platform.isAndroid && kReleaseMode) {
     try {
       final updateInfo = await InAppUpdate.checkForUpdate();
       if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {

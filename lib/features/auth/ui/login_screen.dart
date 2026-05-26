@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -378,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                if (Platform.isIOS) ...[
+                if (!kIsWeb && Platform.isIOS) ...[
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,

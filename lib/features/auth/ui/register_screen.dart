@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -1052,7 +1053,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
-                if (Platform.isIOS) ...[
+                if (!kIsWeb && Platform.isIOS) ...[
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
