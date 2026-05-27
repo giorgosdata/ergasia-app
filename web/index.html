@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="el">
 <head>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -34,8 +35,189 @@
 
   <title>mixalis_app</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    #repose-cookie-banner *, #repose-cookie-banner *::before, #repose-cookie-banner *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    #repose-cookie-banner {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #1a1f35;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 -8px 40px rgba(0,0,0,0.25);
+      z-index: 2147483647;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      animation: reposeCookieSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes reposeCookieSlideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    #repose-cookie-banner .banner-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    #repose-cookie-banner .banner-icon {
+      font-size: 32px;
+      flex-shrink: 0;
+      animation: reposeCookieWiggle 2s ease-in-out infinite;
+    }
+
+    @keyframes reposeCookieWiggle {
+      0%,100% { transform: rotate(-8deg); }
+      50%     { transform: rotate(8deg); }
+    }
+
+    #repose-cookie-banner .banner-text { flex: 1; }
+
+    #repose-cookie-banner .banner-text h3 {
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    #repose-cookie-banner .banner-text p {
+      color: rgba(255,255,255,0.6);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    #repose-cookie-banner .banner-text a {
+      color: #7eb8f7;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    #repose-cookie-banner .banner-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    #repose-cookie-banner .tag {
+      background: rgba(79,142,247,0.12);
+      border: 1px solid rgba(79,142,247,0.25);
+      color: #7eb8f7;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+
+    #repose-cookie-banner .tag.required {
+      background: rgba(80,200,120,0.1);
+      border-color: rgba(80,200,120,0.3);
+      color: #5ec87a;
+    }
+
+    #repose-cookie-banner .banner-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #repose-cookie-banner .btn-accept {
+      background: #4f8ef7;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    #repose-cookie-banner .btn-accept:hover { background: #3a7ce8; transform: translateY(-1px); }
+
+    #repose-cookie-banner .btn-necessary {
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 11px 24px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    #repose-cookie-banner .btn-necessary:hover {
+      color: rgba(255,255,255,0.8);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    @media (max-width: 640px) {
+      #repose-cookie-banner .banner-inner { flex-direction: column; align-items: flex-start; gap: 16px; }
+      #repose-cookie-banner .banner-actions { flex-direction: row; width: 100%; }
+      #repose-cookie-banner .btn-accept,
+      #repose-cookie-banner .btn-necessary { flex: 1; }
+      #repose-cookie-banner .banner-icon { display: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="repose-cookie-banner" style="display:none;">
+    <div class="banner-inner">
+      <div class="banner-icon">🍪</div>
+      <div class="banner-text">
+        <h3>Χρήση Cookies στην web έκδοση</h3>
+        <p>
+          Χρησιμοποιούμε cookies για αυθεντικοποίηση (Firebase Auth, Google Sign-In)
+          και ανώνυμα στατιστικά χρήσης (Firebase Analytics).
+          Διαβάστε την <a href="#" onclick="reposeOpenPolicy(event)">Πολιτική Cookies</a>.
+        </p>
+        <div class="banner-tags">
+          <span class="tag required">✓ Firebase Auth – απαραίτητο</span>
+          <span class="tag">Firebase Analytics</span>
+          <span class="tag">Google Sign-In</span>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button class="btn-accept" onclick="reposeCookieConsent('all')">Αποδοχή όλων</button>
+        <button class="btn-necessary" onclick="reposeCookieConsent('necessary')">Μόνο απαραίτητα</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var KEY = 'repose_cookie_consent_v1';
+      try {
+        if (!localStorage.getItem(KEY)) {
+          document.getElementById('repose-cookie-banner').style.display = 'block';
+        }
+      } catch (e) {
+        document.getElementById('repose-cookie-banner').style.display = 'block';
+      }
+    })();
+
+    function reposeCookieConsent(type) {
+      try { localStorage.setItem('repose_cookie_consent_v1', type); } catch (e) {}
+      var el = document.getElementById('repose-cookie-banner');
+      if (el) el.style.display = 'none';
+    }
+
+    function reposeOpenPolicy(e) {
+      e.preventDefault();
+      window.open('https://www.iubenda.com/privacy-policy/', '_blank', 'noopener');
+    }
+  </script>
+
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDVLKGYKaIJDLy_1-NUIeEP7vPlUS47DjY"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
