@@ -44,6 +44,13 @@ class _AppScaffoldState extends State<AppScaffold> {
     ];
     _loc.updateMyLocation();
 
+    // Presence: write online state immediately on app open (covers both
+    // fresh sign-ins and persistent sessions where onAuthSignedIn was
+    // never called this launch). Also registers the lifecycle observer
+    // so going to background sets offline correctly.
+    // ignore: unawaited_futures
+    presence.start();
+
     // Push notifications: παίρνει token και το αποθηκεύει στο users/{uid}
     // ignore: unawaited_futures
     PushService.init();

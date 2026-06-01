@@ -1113,8 +1113,11 @@ class _MapScreenState extends State<MapScreen> {
       final recent = _isRecentlySeen(u);
       final locFresh = _isLocationFresh(u);
 
-      if (!online && !recent) continue;
-      if (!locFresh) continue;
+      // Show the user if they are online/recently-seen OR if they have
+      // a fresh location update (fallback for users whose /presence doc
+      // doesn't exist yet, e.g. they just installed or haven't signed in
+      // since the presence collection was introduced).
+      if (!online && !recent && !locFresh) continue;
 
       final location = u['location'];
       if (location == null || location is! Map) continue;
