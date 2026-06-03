@@ -653,10 +653,7 @@ class _MapScreenState extends State<MapScreen> {
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('users')
-                  .where('loc.geohash',
-                      isGreaterThanOrEqualTo: ghPrefix)
-                  .where('loc.geohash',
-                      isLessThan: '$ghPrefix')
+                  .where('location.lat', isGreaterThan: -90)
                   .limit(500)
                   .snapshots(),
               builder: (context, snap) {
