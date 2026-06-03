@@ -657,7 +657,6 @@ class _MapScreenState extends State<MapScreen> {
                       isGreaterThanOrEqualTo: ghPrefix)
                   .where('loc.geohash',
                       isLessThan: '$ghPrefix')
-                  .orderBy('loc.geohash')
                   .limit(500)
                   .snapshots(),
               builder: (context, snap) {
@@ -666,10 +665,14 @@ class _MapScreenState extends State<MapScreen> {
                 // If the stream is still loading or errored we just show
                 // the map with no markers yet, instead of a forever
                 // spinner that hides the entire UI.
+                if (snap.hasError) {
+                  debugPrint('MAP STREAM ERROR: ${snap.error}');
+                }
                 final allDocs = snap.hasData
                     ? snap.data!.docs
                     : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
                 final docs = allDocs.where((d) => d.id != myUid).toList();
+                debugPrint('MAP QUERY: ${allDocs.length} total docs, ${docs.length} after self-filter, error=${snap.error}');
 
                 final circles = <Circle>{
                   Circle(
