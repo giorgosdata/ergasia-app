@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 Color presenceColor(Map<String, dynamic>? userData) {
@@ -19,7 +18,7 @@ Color presenceColor(Map<String, dynamic>? userData) {
   }
 
   DateTime? last;
-  if (ts is Timestamp) last = ts.toDate();
+  if (ts is String) last = DateTime.tryParse(ts);
 
   if (last == null) return Colors.red;
 

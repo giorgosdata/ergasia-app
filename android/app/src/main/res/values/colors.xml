@@ -2,4 +2,5 @@
 <resources>
     <!-- Χρώμα φόντου για το notification icon -->
     <color name="notification_color">#FF6B35</color>
+	<color name="ic_launcher_background">#C8524A</color>
 </resources>

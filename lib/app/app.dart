@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:provider/provider.dart';
 
-import 'package:mixalis_app/app/theme.dart';
-import 'package:mixalis_app/app/router.dart';
-import 'package:mixalis_app/core/widgets/analytics_consent_gate.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
-import 'package:mixalis_app/services/locale/locale_controller.dart';
+import 'package:ergasiagr/app/theme.dart';
+import 'package:ergasiagr/app/router.dart';
+import 'package:ergasiagr/core/widgets/analytics_consent_gate.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
+import 'package:ergasiagr/services/locale/locale_controller.dart';
+import 'package:ergasiagr/features/onboarding/role_selection_screen.dart';
+import 'package:ergasiagr/features/auth/ui/login_screen.dart';
+import 'package:ergasiagr/features/auth/ui/register_screen.dart';
+import 'package:ergasiagr/core/widgets/app_scaffold.dart';
 
 class _SmoothScrollBehavior extends ScrollBehavior {
   @override
@@ -17,21 +20,25 @@ class _SmoothScrollBehavior extends ScrollBehavior {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  static final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-
   @override
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleController>().locale;
 
     return MaterialApp(
+      title: 'ergasia.gr',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       scrollBehavior: _SmoothScrollBehavior(),
       home: const AnalyticsConsentGate(child: AppRouter()),
-      navigatorObservers: [FirebaseAnalyticsObserver(analytics: analytics)],
 
-      // Freeze the system text scale so device font-size settings can't break
-      // the layout. Every screen renders at scale 1.0 regardless of OS setting.
+      // Named routes for onboarding flow
+      routes: {
+        '/role-select': (_) => const RoleSelectionScreen(),
+        '/login': (_) => const LoginScreen(),
+        '/register': (_) => const RegisterScreen(),
+        '/home': (_) => const AppScaffold(),
+      },
+
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         return MediaQuery(
@@ -40,10 +47,7 @@ class MyApp extends StatelessWidget {
         );
       },
 
-      // ✅ Language (from controller)
       locale: locale,
-
-      // ✅ LOCALIZATIONS (from your generated file)
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     );

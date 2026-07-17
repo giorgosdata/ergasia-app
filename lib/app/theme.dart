@@ -1,168 +1,234 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  // ✅ Background πιο “soft” (όχι άσπρο)
-  // ✅ Background ΠΟΛΥ ανοιχτό (mint-white) για να “κάθονται” οι κάρτες ωραία
-  static const bg = Color(0xFFF1F7F4);
+  static const bg = Color(0xFFFDF7F6);
+  static const surface = Color(0xFFFFFFFF);
+  static const primary = Color(0xFFC8524A);
+  static const primaryDark = Color(0xFFA63F39);
+  static const accent = Color(0xFFFDECEA);
+  static const accent2 = Color(0xFFFAD7D5);
+  static const text = Color(0xFF1C1917);
+  static const sub = Color(0xFF78716C);
+  static const border = Color(0xFFE7E5E4);
+  static const green = Color(0xFF16A34A);
+  static const greenBg = Color(0xFFF0FDF4);
+  static const blue = Color(0xFF2563EB);
+  static const blueBg = Color(0xFFEFF6FF);
+  static const red = Color(0xFFDC2626);
+  static const redBg = Color(0xFFFEF2F2);
 
-  // ✅ Το πράσινο που ζήτησες (accent)
-  static const accentGreen = Color(0xFF57C785);
-
-  // ✅ Το πιο “sharp” green που είχες, το κρατάμε για gradients/δευτερεύοντα
-  static const secondaryGreen = Color(0xFF7ADB25);
-
-  // ✅ Primary = Blue/Teal (μπλε-πράσινο)
-  static const primaryBlue = Color(0xFF0B6FAF);
-
-  static const deepTeal = Color(0xFF0B4B5A); // κρατάμε αυτό για “σκούρο”
-
-  // ✅ Soft tint για selected backgrounds
-  static const tint = Color(0xFFE6F2F1);
-
-  // ─── Status badges & markers ──────────────────────────────────────────────
-  static const statusHiringFg = Color(0xFF1B5E20); // σκούρο πράσινο
-  static const statusHiringBg = Color(0xFFE8F5E9); // ανοιχτό πράσινο
-  static const statusOpenToWorkFg = Color(0xFF0D47A1); // σκούρο μπλε
-  static const statusOpenToWorkBg = Color(0xFFE3F2FD); // ανοιχτό μπλε
-  static const statusOpenToOppFg = Color(0xFF4A148C); // σκούρο μωβ
-  static const statusOpenToOppBg = Color(0xFFF3E5F5); // ανοιχτό μωβ
-  static const statusNewInCityFg = Color(0xFF004D40); // σκούρο teal
-  static const statusNewInCityBg = Color(0xFFE0F2F1); // ανοιχτό teal
-  static const statusPrivateFg = Color(0xFF757575); // γκρι
-  static const statusPrivateBg = Color(0xFFF5F5F5); // ανοιχτό γκρι
-
-  // ─── Rating badges ────────────────────────────────────────────────────────
-  static const ratingElite = Color(0xFF9C27B0); // 🟣 μωβ
-  static const ratingActive = Color(0xFF388E3C); // 🟢 πράσινο
-  static const ratingRegular = Color(0xFF1976D2); // 🔵 μπλε
-  static const ratingRookie = Color(0xFFF57C00); // 🟠 πορτοκαλί
-  static const ratingInactive = Color(0xFFD32F2F); // 🔴 κόκκινο
-
-  static const brandGradient = LinearGradient(
+  static const primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [primaryBlue, secondaryGreen],
+    colors: [primary, Color(0xFFD4665F)],
   );
+
+  // Kept for backward compat with any screen that still references these
+  static const accentGreen = green;
+  static const secondaryGreen = Color(0xFF22C55E);
+  static const primaryBlue = blue;
+  static const deepTeal = Color(0xFF0B4B5A);
+  static const tint = accent;
+  static const statusHiringFg = green;
+  static const statusHiringBg = greenBg;
+  static const statusOpenToWorkFg = blue;
+  static const statusOpenToWorkBg = blueBg;
+  static const statusOpenToOppFg = Color(0xFF7C3AED);
+  static const statusOpenToOppBg = Color(0xFFF5F3FF);
+  static const statusNewInCityFg = Color(0xFF0D9488);
+  static const statusNewInCityBg = Color(0xFFF0FDFA);
+  static const statusPrivateFg = sub;
+  static const statusPrivateBg = Color(0xFFF5F5F4);
+  static const ratingElite = Color(0xFF9C27B0);
+  static const ratingActive = green;
+  static const ratingRegular = blue;
+  static const ratingRookie = primary;
+  static const ratingInactive = red;
+  static const brandGradient = primaryGradient;
+
+  static const textPrimary = text;
+  static const textSub = sub;
+  static const employerPrimary = Color(0xFF7C3AED);
 }
 
 class AppTheme {
   static ThemeData light() {
-    final scheme = const ColorScheme(
+    final base = ThemeData(useMaterial3: true);
+
+    final scheme = ColorScheme(
       brightness: Brightness.light,
-
-      primary: AppColors.primaryBlue,
+      primary: AppColors.primary,
       onPrimary: Colors.white,
-
-      secondary: AppColors.secondaryGreen,
-      onSecondary: Colors.white,
-
-      // δεν χρησιμοποιούμε κίτρινα/tertiary accents
-      tertiary: AppColors.deepTeal,
+      secondary: AppColors.accent2,
+      onSecondary: AppColors.primary,
+      tertiary: AppColors.primaryDark,
       onTertiary: Colors.white,
-
-      surface: Colors.white,
-      onSurface: Color(0xFF0B1B1A),
-
-      error: Color(0xFFB3261E),
+      surface: AppColors.surface,
+      onSurface: AppColors.text,
+      error: AppColors.red,
       onError: Colors.white,
     );
 
-    return ThemeData(
-      useMaterial3: true,
+    return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.bg,
 
-      // ✅ Cards clean
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textTheme: GoogleFonts.dmSansTextTheme(base.textTheme).copyWith(
+        displayLarge: GoogleFonts.sora(
+          fontSize: 32,
+          fontWeight: FontWeight.w800,
+          color: AppColors.text,
+        ),
+        displayMedium: GoogleFonts.sora(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: AppColors.text,
+        ),
+        headlineLarge: GoogleFonts.sora(
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          color: AppColors.text,
+        ),
+        headlineMedium: GoogleFonts.sora(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+        ),
+        titleLarge: GoogleFonts.sora(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+        ),
+        titleMedium: GoogleFonts.dmSans(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+        bodyLarge: GoogleFonts.dmSans(
+          fontSize: 14,
+          color: AppColors.text,
+        ),
+        bodyMedium: GoogleFonts.dmSans(
+          fontSize: 12,
+          color: AppColors.sub,
+        ),
+        labelLarge: GoogleFonts.sora(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
       ),
 
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Color(0xFF0B1B1A),
+      cardTheme: CardThemeData(
+        color: AppColors.surface,
         elevation: 0,
-        centerTitle: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.border, width: 1.5),
+        ),
+      ),
+
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.text,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: GoogleFonts.sora(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: AppColors.text,
+        ),
+        surfaceTintColor: Colors.transparent,
       ),
 
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor:
-            Colors.transparent, // ✅ αφήνουμε το wrapper να βάψει/blur
-        indicatorColor: AppColors.accentGreen.withOpacity(0.22),
+        backgroundColor: AppColors.surface,
+        indicatorColor: AppColors.accent2,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
+          return GoogleFonts.dmSans(
             fontWeight: FontWeight.w600,
-            fontSize: 12,
-            color: selected ? Colors.white : Colors.white70,
+            fontSize: 10,
+            color: selected ? AppColors.primary : AppColors.sub,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            size: 24,
-            color: selected ? AppColors.accentGreen : Colors.white70,
+            size: 22,
+            color: selected ? AppColors.primary : AppColors.sub,
           );
         }),
       ),
 
-      // ✅ Inputs
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.bg,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.deepTeal.withOpacity(0.18)),
+          borderSide: const BorderSide(color: AppColors.border, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.deepTeal.withOpacity(0.14)),
+          borderSide: const BorderSide(color: AppColors.border, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: AppColors.primaryBlue,
-            width: 1.6,
-          ),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
         ),
+        hintStyle: GoogleFonts.dmSans(fontSize: 12, color: AppColors.sub),
       ),
 
-      // ✅ Buttons
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accentGreen,
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          textStyle: GoogleFonts.sora(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryBlue,
-          side: BorderSide(color: AppColors.primaryBlue.withOpacity(0.28)),
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.border, width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
       ),
 
-      // ✅ Chips / small badges
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.tint,
-        selectedColor: AppColors.deepTeal.withOpacity(0.18),
-        labelStyle: const TextStyle(color: Color(0xFF0B1B1A)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        side: BorderSide(color: AppColors.deepTeal.withOpacity(0.12)),
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primary,
+        labelStyle: GoogleFonts.dmSans(
+          fontWeight: FontWeight.w600,
+          fontSize: 11,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: const BorderSide(color: AppColors.border, width: 1.5),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      ),
+
+      dividerTheme: const DividerThemeData(
+        color: AppColors.border,
+        thickness: 1,
+        space: 0,
       ),
     );
   }

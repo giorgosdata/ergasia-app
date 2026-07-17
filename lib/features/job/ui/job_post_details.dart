@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 
 class JobPostDetailsScreen extends StatelessWidget {
   final String postId;
@@ -15,9 +15,10 @@ class JobPostDetailsScreen extends StatelessWidget {
     return '—';
   }
 
-  String timeAgoFrom(Timestamp? ts, AppLocalizations l10n) {
-    if (ts == null) return '';
-    final dt = ts.toDate();
+  String timeAgoFrom(String? tsStr, AppLocalizations l10n) {
+    if (tsStr == null) return '';
+    final dt = DateTime.tryParse(tsStr);
+    if (dt == null) return '';
     final diff = DateTime.now().difference(dt);
 
     if (diff.inMinutes < 1) return l10n.timeJustNow;
@@ -32,12 +33,11 @@ class JobPostDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final ref = FirebaseFirestore.instance.collection('job_posts').doc(postId);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.jobPost)),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: ref.snapshots(),
+      body: StreamBuilder<LocalDocSnapshot>(
+        stream: LocalStore.instance.docStream('job_posts', postId),
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -55,8 +55,8 @@ class JobPostDetailsScreen extends StatelessWidget {
           final company = s(p['company']);
           final city = s(p['city']);
           final country = s(p['country']);
-          final createdAt = p['createdAt'] is Timestamp
-              ? p['createdAt'] as Timestamp
+          final createdAt = p['createdAt'] is String
+              ? p['createdAt'] as String
               : null;
 
           final location = [

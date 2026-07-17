@@ -1,20 +1,17 @@
-import 'dart:ui';
-
-import 'package:mixalis_app/services/push_service.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/main.dart'; // global presence
-import 'package:mixalis_app/features/home/ui/home_screen.dart';
-import 'package:mixalis_app/features/profile/ui/profile_screen.dart';
-import 'package:mixalis_app/features/job/ui/job_market_screen.dart';
-import 'package:mixalis_app/features/chat/ui/chats_screen.dart';
-import 'package:mixalis_app/features/map/ui/map_screen.dart';
-import 'package:mixalis_app/services/location_service.dart';
-import 'package:mixalis_app/features/auth/ui/login_screen.dart';
-
-// ✅ l10n
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ergasiagr/main.dart'; // global presence
+import 'package:ergasiagr/features/home/ui/home_screen.dart';
+import 'package:ergasiagr/features/profile/ui/profile_screen.dart';
+import 'package:ergasiagr/features/job/ui/job_market_screen.dart';
+import 'package:ergasiagr/features/chat/ui/chats_screen.dart';
+import 'package:ergasiagr/services/location_service.dart';
+import 'package:ergasiagr/services/job_notification_service.dart';
+import 'package:ergasiagr/app/theme.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
+import 'package:ergasiagr/core/widgets/offline_banner.dart';
 
 class AppScaffold extends StatefulWidget {
   const AppScaffold({super.key, this.isGuest = false});
@@ -36,24 +33,22 @@ class _AppScaffoldState extends State<AppScaffold> {
   void initState() {
     super.initState();
     _pages = [
-      HomeScreen(onGoToJobs: () => setState(() => _index = 2)),
-      const ProfileScreen(),
+      HomeScreen(onGoToJobs: () => setState(() => _index = 1)),
       const JobMarketScreen(),
       const ChatsScreen(),
-      const MapScreen(),
+      const ProfileScreen(),
     ];
     _loc.updateMyLocation();
-
-    // Presence: write online state immediately on app open (covers both
-    // fresh sign-ins and persistent sessions where onAuthSignedIn was
-    // never called this launch). Also registers the lifecycle observer
-    // so going to background sets offline correctly.
     // ignore: unawaited_futures
     presence.start();
-
-    // Push notifications: παίρνει token και το αποθηκεύει στο users/{uid}
     // ignore: unawaited_futures
-    PushService.init();
+    JobNotificationService.instance.start();
+  }
+
+  @override
+  void dispose() {
+    JobNotificationService.instance.dispose();
+    super.dispose();
   }
 
   void _showGuestLoginPrompt(BuildContext context) {
@@ -104,7 +99,7 @@ class _AppScaffoldState extends State<AppScaffold> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     await FirebaseFirestore.instance.collection('users').doc(uid).set({
-      'lastSeenJobPostsAt': FieldValue.serverTimestamp(),
+      'lastSeenJobPostsAt': DateTime.now().toIso8601String(),
     }, SetOptions(merge: true));
   }
 
@@ -115,11 +110,8 @@ class _AppScaffoldState extends State<AppScaffold> {
     required int count,
   }) {
     final base = Icon(selected ? selectedIcon : icon);
-
     if (count == 0) return base;
-
     final showNumber = count > 1;
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -129,10 +121,7 @@ class _AppScaffoldState extends State<AppScaffold> {
           top: showNumber ? -5 : -2,
           child: showNumber
               ? Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(
                     color: Colors.red,
                     borderRadius: BorderRadius.circular(999),
@@ -165,28 +154,17 @@ class _AppScaffoldState extends State<AppScaffold> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
-    final titles = [
-      l10n.home,
-      l10n.profile,
-      l10n.jobs,
-      l10n.chat,
-      l10n.mapTitle,
-    ];
-
+    final labels = [l10n.home, l10n.jobs, l10n.chat, l10n.profile];
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
-    // κρατά design, απλά χωρίς badges αν δεν έχει φορτώσει user
     if (uid == null || widget.isGuest) {
       return _baseScaffold(
         context,
-        l10n: l10n,
-        titles: titles,
+        labels: labels,
         showJobsBadge: false,
         totalUnread: 0,
         onSelect: (i) {
-          // Guest: μόνο home(0) και jobs(2) είναι ελεύθερα
-          if (widget.isGuest && i != 0 && i != 2) {
+          if (widget.isGuest && i != 0 && i != 1) {
             _showGuestLoginPrompt(context);
             return;
           }
@@ -195,84 +173,61 @@ class _AppScaffoldState extends State<AppScaffold> {
       );
     }
 
-    final userDocStream = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .snapshots();
-
-    final latestJobStream = FirebaseFirestore.instance
-        .collection('job_posts')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .snapshots();
-
-    // ✅ UNREAD MESSAGES badge stream (SOURCE OF TRUTH: users/{uid}/inbox)
-    // δείξε badge αν υπάρχει έστω 1 inbox doc με unreadCount > 0
-    final unreadInboxStream = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('inbox')
-        .where('hidden', isEqualTo: false)
-        .where('unreadCount', isGreaterThan: 0)
-        .snapshots();
-
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: userDocStream,
+      stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       builder: (context, userSnap) {
         final userData = userSnap.data?.data() ?? {};
-        final lastSeen = userData['lastSeenJobPostsAt'];
-        final lastSeenTs = lastSeen is Timestamp ? lastSeen : null;
+        final lastSeenStr = userData['lastSeenJobPostsAt'] as String?;
+        final lastSeenDt = lastSeenStr != null ? DateTime.tryParse(lastSeenStr) : null;
 
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: latestJobStream,
+          stream: FirebaseFirestore.instance.collection('job_posts')
+              .orderBy('createdAt', descending: true)
+              .limit(1)
+              .snapshots(),
           builder: (context, jobSnap) {
             bool showJobsBadge = false;
-
             if (jobSnap.hasData && jobSnap.data!.docs.isNotEmpty) {
-              final doc = jobSnap.data!.docs.first;
-              final data = doc.data();
-
+              final data = jobSnap.data!.docs.first.data();
               final createdAt = data['createdAt'];
-              final createdAtTs = createdAt is Timestamp ? createdAt : null;
-
+              DateTime? createdAtDt;
+              if (createdAt is Timestamp) {
+                createdAtDt = createdAt.toDate();
+              } else if (createdAt is String) {
+                createdAtDt = DateTime.tryParse(createdAt);
+              }
               final createdBy = (data['createdBy'] ?? '').toString().trim();
-
-              // ✅ Badge αν υπάρχει νεότερη αγγελία από lastSeen και δεν είναι δική σου
-              if (createdAtTs != null) {
-                if (lastSeenTs == null) {
+              if (createdAtDt != null) {
+                if (lastSeenDt == null) {
                   showJobsBadge = createdBy.isNotEmpty && createdBy != uid;
                 } else {
-                  showJobsBadge =
-                      createdAtTs.toDate().isAfter(lastSeenTs.toDate()) &&
-                      createdBy != uid;
+                  showJobsBadge = createdAtDt.isAfter(lastSeenDt) && createdBy != uid;
                 }
               }
             }
 
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: unreadInboxStream,
+              stream: FirebaseFirestore.instance
+                  .collection('inbox_$uid')
+                  .where('hidden', isEqualTo: false)
+                  .snapshots(),
               builder: (context, unreadSnap) {
                 int totalUnread = 0;
                 if (unreadSnap.hasData) {
                   for (final doc in unreadSnap.data!.docs) {
-                    totalUnread += (doc.data()['unreadCount'] as int? ?? 0);
+                    final cnt = doc.data()['unreadCount'];
+                    if (cnt is int && cnt > 0) totalUnread += cnt;
                   }
                 }
 
                 return _baseScaffold(
                   context,
-                  l10n: l10n,
-                  titles: titles,
+                  labels: labels,
                   showJobsBadge: showJobsBadge,
                   totalUnread: totalUnread,
                   onSelect: (i) async {
                     setState(() => _index = i);
-
-                    if (i == 2) {
-                      // Jobs tab -> σβήνει badge
-                      await _markJobsSeen();
-                    }
-                    // Messages badge σβήνει όταν ανοίξεις συγκεκριμένο chat (repo.markSeen)
+                    if (i == 1) await _markJobsSeen();
                   },
                 );
               },
@@ -285,8 +240,7 @@ class _AppScaffoldState extends State<AppScaffold> {
 
   Widget _baseScaffold(
     BuildContext context, {
-    required AppLocalizations l10n,
-    required List<String> titles,
+    required List<String> labels,
     required bool showJobsBadge,
     required int totalUnread,
     required ValueChanged<int> onSelect,
@@ -296,115 +250,100 @@ class _AppScaffoldState extends State<AppScaffold> {
       onPointerDown: (_) => _touch(),
       onPointerMove: (_) => _touch(),
       onPointerSignal: (_) => _touch(),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF2A7B9B), Color(0xFF57C785)],
-          ),
-        ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          extendBody: true,
-          body: Column(
-            children: [
-              if (widget.isGuest)
-                Material(
-                  color: Colors.orange[800],
-                  child: InkWell(
-                    onTap: () async {
-                      await FirebaseAuth.instance.signOut();
-                    },
-                    child: const SizedBox(
-                      width: double.infinity,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                        child: Text(
-                          'Περιηγείσαι ως επισκέπτης — Πάτα εδώ για σύνδεση / εγγραφή',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        extendBody: true,
+        body: Column(
+          children: [
+            const OfflineBanner(),
+            if (widget.isGuest)
+              Material(
+                color: AppColors.primary,
+                child: InkWell(
+                  onTap: () async => await FirebaseAuth.instance.signOut(),
+                  child: const SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                      child: Text(
+                        'Περιηγείσαι ως επισκέπτης — Πάτα εδώ για σύνδεση / εγγραφή',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
                 ),
-              Expanded(child: _pages[_index]),
-            ],
+              ),
+            Expanded(child: _pages[_index]),
+          ],
+        ),
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border, width: 1.5)),
           ),
-          bottomNavigationBar: ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(18),
-              topRight: Radius.circular(18),
-            ),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0x99000000),
-                  border: Border(
-                    top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.10),
-                    ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 64,
+              child: NavigationBar(
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                elevation: 0,
+                height: 64,
+                selectedIndex: _index,
+                onDestinationSelected: (i) {
+                  HapticFeedback.selectionClick();
+                  onSelect(i);
+                },
+                indicatorColor: AppColors.accent2,
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home),
+                    label: labels[0],
                   ),
-                ),
-                child: NavigationBar(
-                  backgroundColor: Colors.transparent,
-                  selectedIndex: _index,
-                  onDestinationSelected: onSelect,
-                  destinations: [
-                    NavigationDestination(
-                      icon: const Icon(Icons.home_outlined),
-                      selectedIcon: const Icon(Icons.home),
-                      label: l10n.home,
+                  NavigationDestination(
+                    icon: _badgeIcon(
+                      icon: Icons.work_outline,
+                      selectedIcon: Icons.work,
+                      selected: _index == 1,
+                      count: showJobsBadge ? 1 : 0,
                     ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.person_outline),
-                      selectedIcon: const Icon(Icons.person),
-                      label: l10n.profile,
+                    selectedIcon: _badgeIcon(
+                      icon: Icons.work_outline,
+                      selectedIcon: Icons.work,
+                      selected: true,
+                      count: showJobsBadge ? 1 : 0,
                     ),
-
-                    // ✅ Jobs badge
-                    NavigationDestination(
-                      icon: _badgeIcon(
-                        icon: Icons.work_outline,
-                        selectedIcon: Icons.work,
-                        selected: _index == 2,
-                        count: showJobsBadge ? 1 : 0,
-                      ),
-                      selectedIcon: _badgeIcon(
-                        icon: Icons.work_outline,
-                        selectedIcon: Icons.work,
-                        selected: true,
-                        count: showJobsBadge ? 1 : 0,
-                      ),
-                      label: l10n.jobs,
+                    label: labels[1],
+                  ),
+                  NavigationDestination(
+                    icon: _badgeIcon(
+                      icon: Icons.chat_bubble_outline,
+                      selectedIcon: Icons.chat_bubble,
+                      selected: _index == 2,
+                      count: totalUnread,
                     ),
-
-                    // ✅ Messages badge με αριθμό unread
-                    NavigationDestination(
-                      icon: _badgeIcon(
-                        icon: Icons.chat_bubble_outline,
-                        selectedIcon: Icons.chat_bubble,
-                        selected: _index == 3,
-                        count: totalUnread,
-                      ),
-                      selectedIcon: _badgeIcon(
-                        icon: Icons.chat_bubble_outline,
-                        selectedIcon: Icons.chat_bubble,
-                        selected: true,
-                        count: totalUnread,
-                      ),
-                      label: l10n.chat,
+                    selectedIcon: _badgeIcon(
+                      icon: Icons.chat_bubble_outline,
+                      selectedIcon: Icons.chat_bubble,
+                      selected: true,
+                      count: totalUnread,
                     ),
-
-                    NavigationDestination(
-                      icon: const Icon(Icons.map_outlined),
-                      selectedIcon: const Icon(Icons.map),
-                      label: l10n.mapTitle,
-                    ),
-                  ],
-                ),
+                    label: labels[2],
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.person_outline),
+                    selectedIcon: const Icon(Icons.person),
+                    label: labels[3],
+                  ),
+                ],
               ),
             ),
           ),

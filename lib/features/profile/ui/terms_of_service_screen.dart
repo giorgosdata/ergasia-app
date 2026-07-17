@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
-import 'package:mixalis_app/services/iubenda/iubenda_config.dart';
-import 'package:mixalis_app/core/widgets/iubenda_webview.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
 
 class TermsOfServiceScreen extends StatelessWidget {
   const TermsOfServiceScreen({super.key});
@@ -13,12 +11,7 @@ class TermsOfServiceScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.termsOfService)),
-      body: IubendaConfig.isConfigured
-          ? IubendaWebView(
-              url: IubendaConfig.termsUrl(localeCode: lang),
-              configured: true,
-            )
-          : _StaticTerms(isEl: lang == 'el'),
+      body: _StaticTerms(isEl: lang == 'el'),
     );
   }
 }
@@ -40,13 +33,13 @@ class _StaticTerms extends StatelessWidget {
   }
 
   static const String _textEl = '''
-Όροι Χρήσης — RePose
+Όροι Χρήσης — ergasia.gr
 
 Τελευταία ενημέρωση: 2026-05-08
 
 1. Αποδοχή Όρων
-Χρησιμοποιώντας την εφαρμογή RePose, αποδέχεστε τους παρόντες Όρους
-Χρήσης. Η εφαρμογή ανήκει και διαχειρίζεται από τον Μιχάλη Τσαπατσή.
+Χρησιμοποιώντας την εφαρμογή ergasia.gr, αποδέχεστε τους παρόντες Όρους
+Χρήσης. Η εφαρμογή ανήκει και διαχειρίζεται από τον [Ιδιοκτήτη].
 
 2. Λογαριασμός
 Είστε υπεύθυνος/η για τις πληροφορίες που καταχωρείτε και για την
@@ -79,17 +72,16 @@ impersonation, scams. Διατηρούμε το δικαίωμα να περιο
 Για βοήθεια ή υποστήριξη χρησιμοποιήστε την επιλογή Help / Support
 στις Ρυθμίσεις της εφαρμογής.
 
-Σημείωση: Οι παρόντες Όροι είναι προσωρινοί. Σύντομα θα αντικατασταθούν
-από τους επίσημους Όρους Χρήσης που φιλοξενούνται στο Iubenda.
+Τελευταία ενημέρωση: 2026-06-14
 ''';
 
   static const String _textEn = '''
-Terms of Service — RePose
+Terms of Service — ergasia.gr
 
 Last updated: 2026-05-08
 
 1. Acceptance of Terms
-By using RePose, you agree to these Terms of Service. The application is
+By using ergasia.gr, you agree to these Terms of Service. The application is
 owned and operated by Michalis Tsapatsis.
 
 2. Account
@@ -102,7 +94,7 @@ impersonation, scams. We reserve the right to restrict or remove accounts
 that violate these terms.
 
 4. Listings / Communication
-RePose is a platform that connects users. We do not guarantee the
+ergasia.gr is a platform that connects users. We do not guarantee the
 accuracy of listings or the reliability of users. Use caution when
 meeting in person, making arrangements, or communicating outside the app.
 
@@ -121,7 +113,6 @@ the updated terms.
 8. Contact
 For help or support, use the Help / Support option in Settings.
 
-Note: These Terms are provisional. They will soon be replaced by the
-official Terms of Service hosted on Iubenda.
+Last updated: 2026-06-14
 ''';
 }

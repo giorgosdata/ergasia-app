@@ -1,16 +1,20 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ergasiagr/app/theme.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 import 'package:intl/intl.dart';
 
-import 'package:mixalis_app/features/chat/data/chat_repo.dart';
-import 'package:mixalis_app/features/report/report_repo.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/features/chat/data/chat_repo.dart';
+import 'package:ergasiagr/core/utils/presence_color.dart';
+import 'package:ergasiagr/features/report/report_repo.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
 
 // ✅ NEW: local notifications (για να σβήνει το dropdown notification)
-import 'package:mixalis_app/services/notification_services.dart';
+import 'package:ergasiagr/services/notification_services.dart';
 
 Map<String, dynamic> asMap(dynamic v) {
   if (v is Map) return Map<String, dynamic>.from(v);
@@ -21,7 +25,8 @@ String s(dynamic v) => (v ?? '').toString();
 
 class ChatRoomScreen extends StatefulWidget {
   final String chatId;
-  const ChatRoomScreen({super.key, required this.chatId});
+  final String? otherName; // pre-loaded name from inbox
+  const ChatRoomScreen({super.key, required this.chatId, this.otherName});
 
   @override
   State<ChatRoomScreen> createState() => _ChatRoomScreenState();
@@ -34,9 +39,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final _reportRepo = ReportRepo();
 
   final _controller = TextEditingController();
-  final _uid = FirebaseAuth.instance.currentUser!.uid;
+  final _uid = LocalAuthService.instance.currentUser?.uid ?? '';
 
   Timer? _typingTimer;
+  bool _otherIsTyping = false;
   String? _otherUid;
 
   // ✅ Scroll to bottom/newest
@@ -44,6 +50,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   bool _didInitialMarkSeen = false;
   int _refreshKey = 0;
+
+  bool _seenByOther = false;
+  StreamSubscription<LocalDocSnapshot>? _chatDocSub;
+  StreamSubscription<LocalDocSnapshot>? _otherUserSub;
+  Map<String, dynamic>? _otherUserData;
+
+  bool _chatDocReady = false;
+
+  bool _showQuickReplies = false;
+
+  static const _quickReplies = [
+    '👋 Γεια σας! Είδα την αγγελία σας.',
+    '📋 Μπορείτε να μου στείλετε περισσότερες πληροφορίες;',
+    '📅 Πότε μπορείτε να ξεκινήσετε;',
+    '✅ Ευχαριστώ για την επικοινωνία!',
+    '📞 Μπορούμε να μιλήσουμε τηλεφωνικά;',
+    '💼 Έχω εμπειρία στον τομέα.',
+    '🤝 Είμαι διαθέσιμος/η άμεσα.',
+    '❓ Ποιος είναι ο μισθός για τη θέση;',
+    '🗓️ Πότε θα γίνει η συνέντευξη;',
+    '👍 Σας ευχαριστώ, ανυπομονώ!',
+  ];
 
   // Pagination — start with the most recent 50 messages, grow when the user
   // scrolls to the oldest end. Without this we'd stream every message of
@@ -67,6 +95,65 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
     _controller.addListener(_onTypingChanged);
     _scroll.addListener(_onMsgScroll);
+
+    _chatDocSub = LocalStore.instance
+        .docStream('chats', widget.chatId)
+        .listen((snap) {
+      if (!snap.exists) {
+        if (_chatDocReady) {
+          // We've already seen it exist — now it's deleted
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Η συνομιλία διαγράφηκε')),
+            );
+            Navigator.of(context).popUntil((r) => r.isFirst || r.settings.name == '/chats');
+          }
+        } else {
+          // First emission is exists=false — could be cold cache miss, confirm from server
+          LocalStore.instance.get('chats', widget.chatId).then((serverSnap) {
+            if (!serverSnap.exists && mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Η συνομιλία δεν βρέθηκε')),
+              );
+              Navigator.of(context).popUntil((r) => r.isFirst || r.settings.name == '/chats');
+            }
+            // If server says it exists, just wait for the next stream event with real data
+          }).catchError((_) {
+            // Network/backend error — stream will recover; stay in chat
+          });
+        }
+        return;
+      }
+      // Set ready on first exists=true snapshot
+      if (!_chatDocReady && mounted) setState(() => _chatDocReady = true);
+      final data = snap.data() ?? {};
+      final seenMap = (data['seen'] as Map<String, dynamic>?) ?? {};
+      final members = (data['members'] as List?)?.cast<String>() ?? [];
+      final otherUid = members.firstWhere((x) => x != _uid, orElse: () => '');
+      final seenByOther = otherUid.isNotEmpty && seenMap[otherUid] == true;
+      final typingMap = asMap(data['typing']);
+      final isTyping = otherUid.isNotEmpty && typingMap[otherUid] == true;
+
+      // Subscribe to the other user's doc if we just learned their uid
+      if (otherUid.isNotEmpty && otherUid != _otherUid) {
+        _otherUserSub?.cancel();
+        _otherUserSub = LocalStore.instance
+            .docStream('users', otherUid)
+            .listen((userSnap) {
+          if (mounted) {
+            setState(() => _otherUserData = userSnap.data());
+          }
+        });
+      }
+
+      if (mounted) {
+        setState(() {
+          _seenByOther = seenByOther;
+          _otherIsTyping = isTyping;
+          _otherUid = otherUid.isNotEmpty ? otherUid : _otherUid;
+        });
+      }
+    });
   }
 
   void _onMsgScroll() {
@@ -92,21 +179,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _markInboxSeen() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = LocalAuthService.instance.currentUser?.uid;
     if (uid == null) return;
 
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('inbox')
-          .doc(widget.chatId)
-          .set({
+      await LocalStore.instance.set('inbox_$uid', widget.chatId, {
         'unreadCount': 0,
         'hidden': false,
-        'hasMessages': true,
-        'lastSeenAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+        'lastSeenAt': DateTime.now().toIso8601String(),
+      }, merge: true);
     } catch (_) {
       // σιωπηλά – δεν θέλουμε να σπάει το UI για αυτό
     }
@@ -122,10 +203,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _send() async {
+    HapticFeedback.lightImpact();
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
+    _typingTimer?.cancel();
+    _repo.setTyping(widget.chatId, false);
     _controller.clear();
+    setState(() => _showQuickReplies = false);
     FocusScope.of(context).unfocus();
 
     try {
@@ -161,6 +246,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
 
+    _chatDocSub?.cancel();
+    _otherUserSub?.cancel();
     _typingTimer?.cancel();
     _repo.setTyping(widget.chatId, false);
     _controller.removeListener(_onTypingChanged);
@@ -178,17 +265,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   String _friendlyReportError(Object e) {
     final l10n = AppLocalizations.of(context)!;
-    if (e is FirebaseException) {
-      if (e.code == 'already-exists') {
-        return l10n.errAlreadyReported;
-      }
-      if (e.code == 'resource-exhausted') {
-        return l10n.errReportLimit;
-      }
-      if (e.code == 'permission-denied') {
-        return l10n.errPermissionDenied;
-      }
-    }
     return l10n.errGeneric;
   }
 
@@ -261,28 +337,32 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
     if (choice == 'edit') {
       final ctrl = TextEditingController(text: currentText);
+      try {
+        final saved = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.edit),
+            content: TextField(controller: ctrl, autofocus: true, maxLines: 4),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.save),
+              ),
+            ],
+          ),
+        );
 
-      final saved = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.edit),
-          content: TextField(controller: ctrl, autofocus: true, maxLines: 4),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.save),
-            ),
-          ],
-        ),
-      );
-
-      final newText = ctrl.text.trim();
-      if (saved == true && newText.isNotEmpty && newText != currentText) {
-        await _repo.editMessage(widget.chatId, messageId, newText);
+        if (!mounted) return;
+        final newText = ctrl.text.trim();
+        if (saved == true && newText.isNotEmpty && newText != currentText) {
+          await _repo.editMessage(widget.chatId, messageId, newText);
+        }
+      } finally {
+        ctrl.dispose();
       }
     }
   }
@@ -368,6 +448,44 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  // -------------------- block user --------------------
+  Future<void> _blockUserFromAppBar() async {
+    final otherUid = _otherUid;
+    if (otherUid == null || otherUid.isEmpty) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Αποκλεισμός χρήστη'),
+        content: const Text('Είσαι σίγουρος; Δεν θα μπορείτε να επικοινωνήσετε πια.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Ακύρωση'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Αποκλεισμός', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || !mounted) return;
+
+    try {
+      await _reportRepo.blockUser(otherUid);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ο χρήστης αποκλείστηκε.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      _snack('Σφάλμα: $e');
+    }
+  }
+
   // -------------------- report message --------------------
   Future<void> _reportMessage({
     required String messageId,
@@ -398,17 +516,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  // -------------------- emoji reactions --------------------
+  static const _kReactionEmojis = ['❤️', '👍', '😂', '😮', '😢', '🔥'];
+
+  Future<void> _toggleReaction(
+      String chatId, String messageId, String emoji) async {
+    try {
+      final docSnap =
+          await LocalStore.instance.get('chat_messages_$chatId', messageId);
+      final data = docSnap.data() ?? {};
+      final reactions =
+          Map<String, dynamic>.from(data['reactions'] as Map? ?? {});
+      final users = List<String>.from(reactions[emoji] as List? ?? []);
+      if (users.contains(_uid)) {
+        users.remove(_uid);
+      } else {
+        users.add(_uid);
+      }
+      if (users.isEmpty) {
+        reactions.remove(emoji);
+      } else {
+        reactions[emoji] = users;
+      }
+      await LocalStore.instance.set(
+        'chat_messages_$chatId',
+        messageId,
+        {'reactions': reactions},
+        merge: true,
+      );
+    } catch (_) {}
+  }
+
   // -------------------- UI --------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: const Color(0xFFFDF7F6),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'report_user') {
                 await _reportUserFromAppBar();
+              } else if (v == 'block_user') {
+                await _blockUserFromAppBar();
               }
             },
             itemBuilder: (ctx) => [
@@ -416,95 +569,57 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 value: 'report_user',
                 child: Text(AppLocalizations.of(ctx)!.reportUserAction),
               ),
+              const PopupMenuItem(
+                value: 'block_user',
+                child: Text('Αποκλεισμός χρήστη'),
+              ),
             ],
           ),
         ],
-        title: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('chats')
-              .doc(widget.chatId)
-              .snapshots(),
-          builder: (context, chatSnap) {
-            final chatData = chatSnap.data?.data();
-            if (chatData == null) return const Text('Chat');
+        title: Builder(
+          builder: (context) {
+            final l10n = AppLocalizations.of(context)!;
+            final otherUser = _otherUserData;
 
-            final members = List<String>.from(chatData['members'] ?? []);
-            final otherUid =
-            members.firstWhere((x) => x != _uid, orElse: () => '');
+            final nickname = s(otherUser?['nickname']);
+            final email = s(otherUser?['email']);
+            final title = nickname.isNotEmpty
+                ? nickname
+                : (email.isNotEmpty
+                    ? email
+                    : (widget.otherName?.isNotEmpty == true
+                        ? widget.otherName!
+                        : 'Chat'));
 
-            if (otherUid.isNotEmpty && _otherUid != otherUid) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) setState(() => _otherUid = otherUid);
-              });
-            }
+            final statusText = lastSeenText(otherUser, l10n);
+            final dotColor = presenceColor(otherUser);
 
-            final typingMap = asMap(chatData['typing']);
-            final otherTyping = (typingMap[otherUid] == true);
-
-            return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(otherUid)
-                  .snapshots(),
-              builder: (context, userSnap) {
-                final l10n = AppLocalizations.of(context)!;
-                final otherUser = userSnap.data?.data();
-
-                final nickname = s(otherUser?['nickname']);
-                final email = s(otherUser?['email']);
-                final title = nickname.isNotEmpty
-                    ? nickname
-                    : (email.isNotEmpty ? email : 'User');
-
-                // Presence lives in its own top-level `presence/{uid}`
-                // collection (split out so user profile docs don't churn
-                // on every 10s presence write). We layer the live presence
-                // into a synthetic { 'presence': data } map so the existing
-                // presenceColor()/lastSeenText() helpers keep working.
-                return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                  stream: FirebaseFirestore.instance
-                      .collection('presence')
-                      .doc(otherUid)
-                      .snapshots(),
-                  builder: (context, presenceSnap) {
-                    final presenceData = presenceSnap.data?.data();
-                    final mergedForHelpers = <String, dynamic>{
-                      ...?otherUser,
-                      if (presenceData != null) 'presence': presenceData,
-                    };
-
-                    final statusText = lastSeenText(mergedForHelpers, l10n);
-                    final dotColor = presenceColor(mergedForHelpers);
-                    return Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: dotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(title, style: const TextStyle(fontSize: 16)),
-                            Text(
-                              otherTyping ? l10n.chatTyping : statusText,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
+            return Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16)),
+                    Text(
+                      _otherIsTyping ? l10n.chatTyping : statusText,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         ),
@@ -517,7 +632,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 setState(() => _refreshKey++);
                 await Future.delayed(const Duration(milliseconds: 300));
               },
-              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              child: StreamBuilder<LocalQuerySnapshot>(
               key: ValueKey(_refreshKey),
               stream: _repo.messages(widget.chatId, limit: _msgLimit),
               builder: (context, snap) {
@@ -525,8 +640,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                // Stream returns descending (newest first); track whether
-                // there are likely more older messages to fetch on scroll.
+                // Track whether there are likely more older messages to fetch on scroll.
                 if (snap.data!.docs.length < _msgLimit) {
                   _msgHasMoreLikely = false;
                 } else {
@@ -545,19 +659,32 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   });
                 }
 
-                // Stream is descending — reverse to chronological order so
-                // the rest of the rendering logic (date headers, "previous"
-                // lookups) keeps working unchanged.
-                final ascending = snap.data!.docs.reversed.toList();
+                // Sort ascending by createdAt so the rendering (date headers,
+                // "previous" lookups) keeps working unchanged.
+                final ascending = [...snap.data!.docs]..sort((a, b) {
+                  final aTs = (a.data()?['createdAt'] ?? '').toString();
+                  final bTs = (b.data()?['createdAt'] ?? '').toString();
+                  return aTs.compareTo(bTs);
+                });
 
                 // hide deleted-for-me
                 final filtered = ascending.where((d) {
-                  final data = d.data();
+                  final data = d.data() ?? {};
                   final del = asMap(data['deletedFor']);
                   return del[_uid] != true;
                 }).toList();
 
-                return ListView.builder(
+                // Index of the last message I sent (ascending list)
+                final lastMyMsgIndex = filtered.lastIndexWhere(
+                    (d) => (d.data()?['from'] ?? '') == _uid);
+
+                return GestureDetector(
+                  onTap: () {
+                    if (_showQuickReplies) {
+                      setState(() => _showQuickReplies = false);
+                    }
+                  },
+                  child: ListView.builder(
                   controller: _scroll,
                   reverse: true,
                   itemCount: filtered.length,
@@ -567,25 +694,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     final index = filtered.length - 1 - i;
 
                     final doc = filtered[index];
-                    final msg = doc.data();
+                    final msg = doc.data() ?? {};
                     final messageId = doc.id;
 
                     final isMe = (msg['from'] == _uid);
                     final text = s(msg['text']);
                     final isEdited = (msg['isEdited'] ?? false) == true;
 
-                    final ts = msg['createdAt'];
-                    final timeText = ts is Timestamp ? formatMsgTime(ts) : '';
-
-                    final msgDate = ts is Timestamp ? ts.toDate().toLocal() : null;
+                    final tsStr = msg['createdAt'] as String?;
+                    final tsDate = tsStr != null ? DateTime.tryParse(tsStr) : null;
+                    final timeText = tsDate != null ? formatMsgTime(tsDate) : '';
+                    final msgDate = tsDate?.toLocal();
 
                     // date header logic
                     DateTime? prevDate;
                     if (index > 0) {
-                      final prevMsg = filtered[index - 1].data();
-                      final prevTs = prevMsg['createdAt'];
-                      if (prevTs is Timestamp) {
-                        prevDate = prevTs.toDate().toLocal();
+                      final prevMsg = filtered[index - 1].data() ?? {};
+                      final prevTsStr = prevMsg['createdAt'] as String?;
+                      if (prevTsStr != null) {
+                        prevDate = DateTime.tryParse(prevTsStr)?.toLocal();
                       }
                     }
 
@@ -624,11 +751,72 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           child: GestureDetector(
                             onLongPress: () async {
                               if (isMe) {
-                                await _showMessageActions(
-                                  isMe: isMe,
-                                  messageId: messageId,
-                                  currentText: text,
+                                final action =
+                                    await showModalBottomSheet<String>(
+                                  context: context,
+                                  builder: (_) => SafeArea(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 12),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceEvenly,
+                                            children: _kReactionEmojis
+                                                .map((emoji) => GestureDetector(
+                                                      onTap: () {
+                                                        Navigator.pop(context,
+                                                            'react_$emoji');
+                                                      },
+                                                      child: Container(
+                                                        width: 44,
+                                                        height: 44,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: const Color(
+                                                              0xFFFDECEA),
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          border: Border.all(
+                                                              color: const Color(
+                                                                  0xFFE7E5E4)),
+                                                        ),
+                                                        child: Center(
+                                                            child: Text(emoji,
+                                                                style: const TextStyle(
+                                                                    fontSize:
+                                                                        22))),
+                                                      ),
+                                                    ))
+                                                .toList(),
+                                          ),
+                                        ),
+                                        const Divider(height: 1),
+                                        ListTile(
+                                          leading: const Icon(Icons.more_horiz),
+                                          title: const Text(
+                                              'Επεξεργασία / Διαγραφή'),
+                                          onTap: () => Navigator.pop(
+                                              context, 'more'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 );
+                                if (!mounted) return;
+                                if (action != null &&
+                                    action.startsWith('react_')) {
+                                  final emoji = action.substring(6);
+                                  await _toggleReaction(
+                                      widget.chatId, messageId, emoji);
+                                } else if (action == 'more') {
+                                  await _showMessageActions(
+                                      isMe: isMe,
+                                      messageId: messageId,
+                                      currentText: text);
+                                }
                                 return;
                               }
 
@@ -636,13 +824,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               final action = await showModalBottomSheet<String>(
                                 context: context,
                                 builder: (_) => SafeArea(
-                                  child: Wrap(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 12),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: _kReactionEmojis
+                                              .map((emoji) => GestureDetector(
+                                                    onTap: () {
+                                                      Navigator.pop(context);
+                                                      _toggleReaction(
+                                                          widget.chatId,
+                                                          messageId,
+                                                          emoji);
+                                                    },
+                                                    child: Container(
+                                                      width: 44,
+                                                      height: 44,
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                            0xFFFDECEA),
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                            color: const Color(
+                                                                0xFFE7E5E4)),
+                                                      ),
+                                                      child: Center(
+                                                          child: Text(emoji,
+                                                              style: const TextStyle(
+                                                                  fontSize:
+                                                                      22))),
+                                                    ),
+                                                  ))
+                                              .toList(),
+                                        ),
+                                      ),
+                                      const Divider(height: 1),
                                       ListTile(
-                                        leading: const Icon(Icons.delete_outline),
+                                        leading:
+                                            const Icon(Icons.delete_outline),
                                         title: Text(l10n.msgDeleteForMe),
-                                        onTap: () =>
-                                            Navigator.pop(context, 'delete_me'),
+                                        onTap: () => Navigator.pop(
+                                            context, 'delete_me'),
                                       ),
                                       ListTile(
                                         leading: const Icon(Icons.report),
@@ -684,8 +911,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 MediaQuery.of(context).size.width * 0.78,
                               ),
                               decoration: BoxDecoration(
-                                color: isMe ? Colors.blue : Colors.grey.shade200,
+                                color: isMe ? const Color(0xFFC8524A) : Colors.white,
                                 borderRadius: BorderRadius.circular(14),
+                                border: isMe ? null : Border.all(color: const Color(0xFFE7E5E4), width: 1.5),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,8 +951,84 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                               : Colors.black54,
                                         ),
                                       ),
+                                      // Read receipt — only on the last message I sent
+                                      if (isMe && index == lastMyMsgIndex) ...[
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          _seenByOther
+                                              ? Icons.done_all
+                                              : Icons.done,
+                                          size: 13,
+                                          color: _seenByOther
+                                              ? Colors.white
+                                              : Colors.white54,
+                                        ),
+                                      ],
                                     ],
                                   ),
+                                  // Reactions display
+                                  Builder(builder: (context) {
+                                    final reactionsRaw = msg['reactions'];
+                                    if (reactionsRaw is! Map ||
+                                        reactionsRaw.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final reactions =
+                                        Map<String, dynamic>.from(
+                                            reactionsRaw);
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(top: 4),
+                                      child: Wrap(
+                                        spacing: 4,
+                                        children:
+                                            reactions.entries.map((e) {
+                                          final emoji = e.key;
+                                          final users = List<String>.from(
+                                              e.value as List? ?? []);
+                                          if (users.isEmpty) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          final iMine =
+                                              users.contains(_uid);
+                                          return GestureDetector(
+                                            onTap: () => _toggleReaction(
+                                                widget.chatId,
+                                                messageId,
+                                                emoji),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: iMine
+                                                    ? const Color(0xFFC8524A)
+                                                        .withValues(alpha: 0.15)
+                                                    : Colors.black
+                                                        .withValues(alpha: 0.06),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        999),
+                                                border: Border.all(
+                                                  color: iMine
+                                                      ? const Color(
+                                                              0xFFC8524A)
+                                                          .withValues(alpha: 0.4)
+                                                      : Colors.transparent,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                '$emoji ${users.length}',
+                                                style: const TextStyle(
+                                                    fontSize: 12),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    );
+                                  }),
                                 ],
                               ),
                             ),
@@ -733,10 +1037,101 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       ],
                     );
                   },
+                  ),
                 );
               },
             ),
             ),
+          ),
+
+          // Typing indicator
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _otherIsTyping
+                ? Padding(
+                    key: const ValueKey('typing'),
+                    padding: const EdgeInsets.only(left: 16, bottom: 6),
+                    child: Row(
+                      children: [
+                        const _TypingDots(),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Πληκτρολογεί...',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 12,
+                            color: AppColors.sub,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(key: ValueKey('no-typing')),
+          ),
+
+          // Quick replies panel
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: _showQuickReplies
+                ? Container(
+                    color: AppColors.surface,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Text(
+                            '⚡ Γρήγορες απαντήσεις',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.sub,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 120,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                            itemCount: _quickReplies.length,
+                            separatorBuilder: (ctx, idx) =>
+                                const SizedBox(height: 6),
+                            itemBuilder: (_, i) => GestureDetector(
+                              onTap: () {
+                                _controller.text = _quickReplies[i];
+                                _controller.selection =
+                                    TextSelection.fromPosition(
+                                  TextPosition(
+                                      offset: _controller.text.length),
+                                );
+                                setState(() => _showQuickReplies = false);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFDECEA),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                      color: const Color(0xFFE7E5E4)),
+                                ),
+                                child: Text(
+                                  _quickReplies[i],
+                                  style: GoogleFonts.dmSans(
+                                      fontSize: 13, color: AppColors.text),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
 
           // ✅ input
@@ -746,6 +1141,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
               child: Row(
                 children: [
+                  IconButton(
+                    icon: Icon(
+                      Icons.flash_on_rounded,
+                      color: _showQuickReplies
+                          ? AppColors.primary
+                          : AppColors.sub,
+                      size: 22,
+                    ),
+                    onPressed: () =>
+                        setState(() => _showQuickReplies = !_showQuickReplies),
+                    tooltip: 'Γρήγορες απαντήσεις',
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: TextField(
                       controller: _controller,
@@ -777,7 +1188,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   const SizedBox(width: 8),
                   Container(
                     decoration: const BoxDecoration(
-                      color: Colors.blue,
+                      color: Color(0xFFC8524A),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -795,6 +1206,64 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 }
 
+// -------------------- Typing Dots --------------------
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final delay = i / 3;
+            final t = ((_ctrl.value - delay + 1) % 1);
+            final scale = t < 0.5 ? 1.0 + t * 0.6 : 1.6 - (t - 0.5) * 1.2;
+            return Transform.scale(
+              scale: scale.clamp(1.0, 1.6),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.sub,
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
 // -------------------- Helpers --------------------
 
 class _ReportResult {
@@ -808,7 +1277,7 @@ String lastSeenText(Map<String, dynamic>? userData, AppLocalizations l10n) {
   final ts = presence['lastActiveAt'];
 
   DateTime? last;
-  if (ts is Timestamp) last = ts.toDate();
+  if (ts is String) last = DateTime.tryParse(ts);
 
   if (last == null) return l10n.lastSeenOffline;
 
@@ -820,26 +1289,9 @@ String lastSeenText(Map<String, dynamic>? userData, AppLocalizations l10n) {
   return l10n.lastSeenDays(diff.inDays);
 }
 
-Color presenceColor(Map<String, dynamic>? userData) {
-  final presence = asMap(userData?['presence']);
-  final state = s(presence['state']);
 
-  final ts = presence['lastActiveAt'];
-  DateTime? last;
-  if (ts is Timestamp) last = ts.toDate();
-
-  if (last == null) return Colors.red;
-
-  final diff = DateTime.now().difference(last);
-  if (diff.inMinutes >= 2) return Colors.red;
-
-  if (state == 'online') return Colors.green;
-  if (state == 'idle') return Colors.amber;
-  return Colors.red;
-}
-
-String formatMsgTime(Timestamp ts) {
-  return DateFormat('HH:mm').format(ts.toDate().toLocal());
+String formatMsgTime(DateTime dt) {
+  return DateFormat('HH:mm').format(dt.toLocal());
 }
 
 String formatDayHeader(DateTime d, AppLocalizations l10n) {

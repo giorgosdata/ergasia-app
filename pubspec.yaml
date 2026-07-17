@@ -1,8 +1,8 @@
-name: mixalis_app
-description: "A new Flutter project."
+name: ergasiagr
+description: "ergasia.gr — Εφαρμογή Εύρεσης Εργασίας"
 publish_to: "none"
 
-version: 1.0.23+135
+version: 1.0.0+2
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -10,8 +10,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  google_sign_in: 6.1.6
-  sign_in_with_apple: ^6.0.0
   google_mlkit_translation: ^0.13.0
   google_mlkit_language_id: ^0.13.0
 
@@ -23,50 +21,65 @@ dependencies:
   provider: ^6.1.2
   shared_preferences: ^2.2.3
 
-  # Firebase (Core + Auth + Firestore + Messaging)
-  # Firebase (Core + Auth + Firestore + Messaging)
+  # Firebase
   firebase_core: ^4.4.0
   firebase_auth: ^6.1.4
   cloud_firestore: ^6.1.2
-  cloud_functions: ^6.0.6
   firebase_messaging: ^16.1.1
-  flutter_local_notifications: ^17.0.0
-
-  # ✅ Analytics / Crash / Performance
   firebase_analytics: ^12.1.2
   firebase_crashlytics: ^5.0.7
   firebase_performance: ^0.11.1+4
-
-  # ✅ Anti-abuse: only your real apps can hit Firebase backends
   firebase_app_check: ^0.4.1
+  flutter_local_notifications: ^17.0.0
 
-  # Nearby / Map
+  # Map — OpenStreetMap (free, no API key)
+  flutter_map: ^7.0.1
+  latlong2: ^0.9.1
   geolocator: ^14.0.2
-  google_maps_flutter: ^2.6.1
-  # Optional
+
+  # Fonts
+  google_fonts: ^6.2.1
+
+  # Network / Storage
   http: 1.6.0
+  firebase_storage: ^13.4.2
   image_picker: ^1.0.7
-  in_app_update: ^4.2.3
-
-  # Avatar caching — without this every list rebuild re-downloads the same
-  # avatar URL, which is brutal at scale.
   cached_network_image: ^3.4.1
-
-  # GDPR / Iubenda — in-app display of hosted Privacy Policy & Terms,
-  # plus url_launcher fallback for opening externally if WebView fails.
-  webview_flutter: ^4.7.0
-  url_launcher: ^6.2.5
-
-  # GDPR data portability (Art. 20) — write the export JSON to a temp file
-  # and hand it to the OS share sheet so the user can save / email / send it.
   path_provider: ^2.1.4
   share_plus: ^10.1.2
+  pdf: ^3.10.8
+  printing: ^5.13.1
+
+  # Reviews
+  in_app_review: ^2.0.9
+
+  connectivity_plus: ^6.0.5
+
+  url_launcher: ^6.2.5
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo/logo_hex.png"
+  adaptive_icon_background: "#C8524A"
+  adaptive_icon_foreground: "assets/logo/logo_hex.png"
+
+flutter_native_splash:
+  color: "#C8524A"
+  image: assets/logo/logo_hex.png
+  color_dark: "#C8524A"
+  image_dark: assets/logo/logo_hex.png
+  android_12:
+    color: "#C8524A"
+    image: assets/logo/logo_hex.png
+    icon_background_color: "#C8524A"
 
 flutter:
   uses-material-design: true
@@ -74,10 +87,4 @@ flutter:
 
   assets:
     - assets/avatars/
-    - assets/logo/RePose.jpeg
-    - assets/logo/logo_hex.png
-
-flutter_launcher_icons:
-  android: true
-  ios: true
-  image_path: "assets/logo/RePose.jpeg"
+    - assets/logo/

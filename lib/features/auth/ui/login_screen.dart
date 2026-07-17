@@ -1,15 +1,9 @@
-import 'dart:math';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'dart:io';
-import '../../auth/data/auth_repo.dart';
-import '../../../core/utils/validators.dart';
-import 'register_screen.dart';
-import '../../../services/locale/locale_controller.dart';
-import '../../../app/theme.dart';
-import '../../../l10n/app_localizations.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ergasiagr/app/theme.dart';
+import 'package:ergasiagr/core/utils/validators.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,104 +13,161 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _repo = AuthRepo();
   final _formKey = GlobalKey<FormState>();
   final _emailC = TextEditingController();
   final _passC = TextEditingController();
-
   bool _loading = false;
-  String? _error;
-
-  // CAPTCHA
-  late int _capA;
-  late int _capB;
-  late String _capOp;
-  late int _capResult;
-  final _capCtrl = TextEditingController();
-
-  void _genCaptcha() {
-    final rng = Random();
-    _capA = rng.nextInt(9) + 1;
-    _capB = rng.nextInt(9) + 1;
-    _capOp = rng.nextBool() ? '+' : '-';
-    if (_capOp == '-' && _capB > _capA) {
-      final tmp = _capA;
-      _capA = _capB;
-      _capB = tmp;
-    }
-    _capResult = _capOp == '+' ? _capA + _capB : _capA - _capB;
-    _capCtrl.clear();
-  }
+  bool _obscure = true;
+  String _role = 'employee'; // loaded from prefs
 
   @override
   void initState() {
     super.initState();
-    _genCaptcha();
+    _loadRole();
   }
+
+  Future<void> _loadRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    final role = prefs.getString('worknow_role') ?? 'employee';
+    if (mounted) setState(() => _role = role);
+  }
+
+  Color get _primaryColor =>
+      _role == 'employer' ? const Color(0xFF7C3AED) : AppColors.primary;
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    // Reset CAPTCHA after each attempt
-    setState(() => _genCaptcha());
-
+    setState(() => _loading = true);
     try {
-      await _repo.signIn(_emailC.text.trim(), _passC.text.trim());
-
-      // ✅ apply saved locale from account (multi-device)
-      if (!mounted) return;
-      await _repo.applyLocaleFromAccount(context);
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailC.text.trim(),
+        password: _passC.text.trim(),
+      );
+      if (mounted) Navigator.pushReplacementNamed(context, '/home');
+    } on FirebaseAuthException catch (e) {
+      String msg;
+      switch (e.code) {
+        case 'user-not-found':
+          msg = 'Δεν βρέθηκε λογαριασμός με αυτό το email.';
+          break;
+        case 'wrong-password':
+        case 'invalid-credential':
+          msg = 'Λανθασμένος κωδικός. Δοκίμασε ξανά.';
+          break;
+        case 'user-disabled':
+          msg = 'Ο λογαριασμός σου έχει απενεργοποιηθεί.';
+          break;
+        case 'too-many-requests':
+          msg = 'Πολλές αποτυχημένες προσπάθειες. Δοκίμασε αργότερα.';
+          break;
+        default:
+          msg = 'Σφάλμα σύνδεσης. Δοκίμασε ξανά.';
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Σφάλμα: ${e.toString()}')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _loginWithApple() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _forgotPassword() async {
+    final emailController = TextEditingController(text: _emailC.text.trim());
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Επαναφορά κωδικού',
+          style: GoogleFonts.sora(fontWeight: FontWeight.w700),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Εισάγετε το email σας για να λάβετε οδηγίες επαναφοράς.',
+              style: GoogleFonts.dmSans(fontSize: 13, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: emailController,
+              keyboardType: TextInputType.emailAddress,
+              autofocus: emailController.text.isEmpty,
+              decoration: InputDecoration(
+                hintText: 'email@example.com',
+                prefixIcon: const Icon(Icons.email_outlined),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide:
+                      BorderSide(color: _primaryColor, width: 1.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Άκυρο'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Αποστολή'),
+          ),
+        ],
+      ),
+    );
+
+    final email = emailController.text.trim();
+    emailController.dispose();
+
+    if (confirmed != true || email.isEmpty || !mounted) return;
 
     try {
-      final localeCode =
-          context.read<LocaleController>().locale?.languageCode ?? 'el';
-      await _repo.signInWithApple(localeCode: localeCode);
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (!mounted) return;
-      await _repo.applyLocaleFromAccount(context);
-    } catch (e) {
-      setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _loginWithGoogle() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      // ✅ current local language (for first-time Google create)
-      final localeCode =
-          context.read<LocaleController>().locale?.languageCode ?? 'el';
-
-      await _repo.signInWithGoogle(localeCode: localeCode);
-
-      // ✅ apply saved locale from account (if user already has prefs.locale)
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '✅ Στείλαμε οδηγίες επαναφοράς στο $email',
+            style: GoogleFonts.dmSans(),
+          ),
+          backgroundColor: const Color(0xFF16A34A),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      await _repo.applyLocaleFromAccount(context);
-    } catch (e) {
-      setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      String msg;
+      switch (e.code) {
+        case 'user-not-found':
+          msg = 'Δεν βρέθηκε λογαριασμός με αυτό το email.';
+          break;
+        case 'invalid-email':
+          msg = 'Μη έγκυρη διεύθυνση email.';
+          break;
+        default:
+          msg = 'Σφάλμα: ${e.message}';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
     }
   }
 
@@ -124,274 +175,200 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailC.dispose();
     _passC.dispose();
-    _capCtrl.dispose();
     super.dispose();
   }
 
-  static const _languages = {
-    'el': '🇬🇷 ΕΛ',
-    'en': '🇬🇧 EN',
-    'ar': '🇸🇦 AR',
-    'bg': '🇧🇬 BG',
-    'de': '🇩🇪 DE',
-    'es': '🇪🇸 ES',
-    'fr': '🇫🇷 FR',
-    'it': '🇮🇹 IT',
-    'pt': '🇵🇹 PT',
-    'ro': '🇷🇴 RO',
-    'ru': '🇷🇺 RU',
-    'sq': '🇦🇱 SQ',
-    'sy': '🇸🇾 SY',
-    'tr': '🇹🇷 TR',
-    'fa': '🇮🇷 FA',
-    'ur': '🇵🇰 UR',
-  };
-
   @override
   Widget build(BuildContext context) {
-    final localeCtrl = context.watch<LocaleController>();
-    final currentLang = localeCtrl.locale?.languageCode ?? 'el';
-    final l10n = AppLocalizations.of(context)!;
-
     return Scaffold(
-      resizeToAvoidBottomInset: true,
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 12),
-
-                // ── Language selector ──
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _languages.entries.map((e) {
-                      final selected = currentLang == e.key;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: GestureDetector(
-                          onTap: () => localeCtrl.setLocale(Locale(e.key)),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: selected ? AppColors.primaryBlue : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: selected ? AppColors.primaryBlue : Colors.grey.shade300,
-                              ),
-                            ),
-                            child: Text(
-                              e.value,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: selected ? Colors.white : Colors.black87,
-                              ),
-                            ),
+                const SizedBox(height: 24),
+                Center(
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [_primaryColor, _primaryColor.withValues(alpha: 0.7)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // ── Prominent Register (TOP) ──
-                GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.accentGreen, AppColors.accentGreen.withValues(alpha: 0.75)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
+                        child: const Icon(Icons.work_rounded,
+                            color: Colors.white, size: 36),
                       ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.accentGreen.withValues(alpha: 0.35),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
+                      const SizedBox(height: 12),
+                      Text(
+                        'ergasia.gr',
+                        style: GoogleFonts.sora(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.person_add_rounded, color: Colors.white, size: 28),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.noAccount,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Text(
-                                l10n.registerBtn,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Συνδέσου στον λογαριασμό σου',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: AppColors.sub,
                         ),
-                        const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 20),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-
-                const SizedBox(height: 10),
-
-                // ── Browse without account (prominent, above login) ──
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton.icon(
-                    onPressed: _loading
-                        ? null
-                        : () async {
-                            setState(() => _loading = true);
-                            try {
-                              await _repo.signInAnonymously();
-                            } catch (e) {
-                              if (mounted) setState(() => _error = e.toString());
-                            } finally {
-                              if (mounted) setState(() => _loading = false);
-                            }
-                          },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.blueGrey, width: 1.5),
-                      foregroundColor: Colors.blueGrey[700],
-                      backgroundColor: Colors.blueGrey.shade50,
-                    ),
-                    icon: const Icon(Icons.explore_outlined, size: 22),
-                    label: const Text(
-                      'Browse without an account',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // ✅ Logo
-                Image.asset(
-                  'assets/logo/RePose.jpeg',
-                  height: 92,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 40),
 
                 Text(
-                  l10n.loginTitle,
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                  'Email',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _emailC,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: Validators.email(context),
+                  decoration: InputDecoration(
+                    hintText: 'email@example.com',
+                    prefixIcon: Icon(Icons.email_outlined,
+                        color: AppColors.sub),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+                Text(
+                  'Κωδικός',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _passC,
+                  obscureText: _obscure,
+                  validator: (v) {
+                    if (v == null || v.isEmpty) {
+                      return 'Ο κωδικός είναι υποχρεωτικός';
+                    }
+                    return null;
+                  },
+                  decoration: InputDecoration(
+                    hintText: '••••••••',
+                    prefixIcon:
+                        Icon(Icons.lock_outline, color: AppColors.sub),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        color: AppColors.sub,
+                      ),
+                      onPressed: () =>
+                          setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                ),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _forgotPassword,
+                    child: Text(
+                      'Ξέχασα τον κωδικό',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13,
+                        color: _primaryColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _loading ? null : _login,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            'Σύνδεση →',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('ή',
+                          style: TextStyle(color: AppColors.sub)),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
                 ),
                 const SizedBox(height: 16),
 
-                TextFormField(
-                  controller: _emailC,
-                  validator: Validators.email(context),
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                const SizedBox(height: 10),
-
-                TextFormField(
-                  controller: _passC,
-                  validator: Validators.password(context),
-                  obscureText: true,
-                  decoration: InputDecoration(labelText: l10n.password),
-                ),
-
-                const SizedBox(height: 12),
-
-                // CAPTCHA
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _capCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: '$_capA $_capOp $_capB = ?',
-                          prefixIcon: const Icon(Icons.calculate_outlined),
-                        ),
-                        validator: (v) {
-                          final ans = int.tryParse((v ?? '').trim());
-                          if (ans == null || ans != _capResult) {
-                            return l10n.captchaWrong;
-                          }
-                          return null;
-                        },
+                Center(
+                  child: GestureDetector(
+                    onTap: () =>
+                        Navigator.pushReplacementNamed(context, '/register'),
+                    child: RichText(
+                      text: TextSpan(
+                        style: GoogleFonts.dmSans(
+                            fontSize: 14, color: AppColors.sub),
+                        children: [
+                          const TextSpan(text: 'Δεν έχεις λογαριασμό; '),
+                          TextSpan(
+                            text: 'Εγγραφή →',
+                            style: TextStyle(
+                              color: _primaryColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: l10n.captchaRefresh,
-                      icon: const Icon(Icons.refresh),
-                      onPressed: () => setState(() => _genCaptcha()),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-                if (_error != null)
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
-
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _loading ? null : _login,
-                    child: _loading
-                        ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(l10n.loginButton),
                   ),
                 ),
-
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: OutlinedButton(
-                    onPressed: _loading ? null : _loginWithGoogle,
-                    child: _loading
-                        ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(l10n.googleSignIn),
-                  ),
-                ),
-
-                if (!kIsWeb && Platform.isIOS) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: OutlinedButton.icon(
-                      onPressed: _loading ? null : _loginWithApple,
-                      icon: const Icon(Icons.apple, size: 22),
-                      label: const Text('Sign in with Apple'),
-                    ),
-                  ),
-                ],
-
                 const SizedBox(height: 16),
               ],
             ),

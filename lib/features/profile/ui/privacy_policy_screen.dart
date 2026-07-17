@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
@@ -24,23 +24,23 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static const String _textEl = '''
 ΠΡΟΣΤΑΣΙΑ ΠΡΟΣΩΠΙΚΩΝ ΔΕΔΟΜΕΝΩΝ ΚΑΙ ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ
 
-Τελευταία ενημέρωση: 2026-05-23 — Έκδοση 1.1.0
+Τελευταία ενημέρωση: 2026-06-14 — Έκδοση 1.0.0
 
 Η προστασία των προσωπικών δεδομένων αποτελεί πρωταρχικής σημασίας για την
-εφαρμογή «RePose» και για αυτόν τον λόγο η εφαρμογή είναι εναρμονισμένη με
+εφαρμογή «ergasia.gr» και για αυτόν τον λόγο η εφαρμογή είναι εναρμονισμένη με
 τον Γενικό Κανονισμό Προστασίας Δεδομένων της ΕΕ (ΕΕ) 2016/679 (GDPR) και
 με τον ελληνικό Νόμο 4624/2019. Με τον όρο «προσωπικά δεδομένα» νοούνται
 όλες οι πληροφορίες που οδηγούν σε ταυτοποίηση φυσικού προσώπου, όπως
 ονοματεπώνυμο, όνομα χρήστη, ηλεκτρονικό ταχυδρομείο, στοιχεία
 επικοινωνίας ή άλλες πληροφορίες που παρέχει ο χρήστης.
 
-Η εφαρμογή λειτουργεί και υποστηρίζεται από τον Μιχάλη Τσαπατσή, με
-ΑΦΜ [Συμπληρώνεται], κάτοικο Γερμανίας, διεύθυνση [Συμπληρώνεται], με
-email επικοινωνίας michalis.tsapatsis@gmail.com.
+Η εφαρμογή λειτουργεί και υποστηρίζεται από τον [Ονοματεπώνυμο Ιδιοκτήτη],
+ΑΦΜ [Συμπληρώνεται], διεύθυνση [Συμπληρώνεται], με email επικοινωνίας
+[email επικοινωνίας].
 
 Συλλογή & Επεξεργασία Προσωπικών Δεδομένων
 
-Η εφαρμογή «RePose» επεξεργάζεται μόνο τα προσωπικά δεδομένα που ο ίδιος
+Η εφαρμογή «ergasia.gr» επεξεργάζεται μόνο τα προσωπικά δεδομένα που ο ίδιος
 ο χρήστης παρέχει με ρητή συγκατάθεση, κατά τη δημιουργία λογαριασμού και
 την επεξεργασία του προφίλ του στην πλατφόρμα. Συγκεκριμένα, κατά την
 εγγραφή, ζητούνται:
@@ -70,7 +70,7 @@ email επικοινωνίας michalis.tsapatsis@gmail.com.
 
 Σκοπός της συλλογής και επεξεργασίας των προσωπικών δεδομένων
 
-Η εφαρμογή «RePose» έχει ως στόχο την ανταλλαγή πληροφοριών μεταξύ
+Η εφαρμογή «ergasia.gr» έχει ως στόχο την ανταλλαγή πληροφοριών μεταξύ
 χρηστών σχετικά με θέσεις εργασίας και επαγγελματικές ευκαιρίες ανά τον
 κόσμο, ώστε οι χρήστες να λαμβάνουν γνώση των συνθηκών εργασίας και να
 έχουν τη δυνατότητα να διεκδικήσουν στοχευμένα μια θέση. Για τον σκοπό
@@ -145,7 +145,7 @@ Contractual Clauses της ΕΕ.
 • Καταγγελία στην εποπτική αρχή — βλ. ενότητα «Δικαίωμα καταγγελίας».
 
 Για οποιοδήποτε αίτημα που σχετίζεται με τα προσωπικά σου δεδομένα
-μπορείς να επικοινωνήσεις στο michalis.tsapatsis@gmail.com ή μέσω της
+μπορείς να επικοινωνήσεις στο [email επικοινωνίας] ή μέσω της
 επιλογής Ρυθμίσεις → Βοήθεια / Υποστήριξη. Τα δικαιώματα του υποκειμένου
 μπορούν να περιορίζονται όταν προβλέπεται περιορισμός από το νόμο.
 
@@ -195,24 +195,23 @@ contact@dpa.gr.
 ''';
 
   static const String _textEn = '''
-PRIVACY POLICY — RePose
+PRIVACY POLICY — ergasia.gr
 
-Last updated: 2026-05-23 — Version 1.1.0
+Last updated: 2026-06-14 — Version 1.0.0
 
-Protection of personal data is of paramount importance for the «RePose»
+Protection of personal data is of paramount importance for the «ergasia.gr»
 mobile application. For this reason, the application is aligned with
 the EU General Data Protection Regulation (EU) 2016/679 (GDPR) and
 the Greek Law 4624/2019. «Personal data» means any information that
 can identify a natural person, such as name, username, email address,
 contact information or other information provided by the user.
 
-The application is operated by Michalis Tsapatsis, VAT
-[To be filled in], residing in Germany, address [To be filled in],
-contact email: michalis.tsapatsis@gmail.com.
+The application is operated by [Owner Name], VAT [To be filled in],
+address [To be filled in], contact email: [contact email].
 
 Collection & Processing of Personal Data
 
-«RePose» processes only the personal data that the user provides with
+«ergasia.gr» processes only the personal data that the user provides with
 explicit consent during account creation and profile editing.
 Specifically, during sign-up we ask for:
 
@@ -238,7 +237,7 @@ about themselves or their job listings.
 
 Purpose of Collection and Processing
 
-«RePose» enables users to exchange information about jobs and
+«ergasia.gr» enables users to exchange information about jobs and
 professional opportunities worldwide, so that users can become aware
 of working conditions and pursue specific positions in a targeted
 way. For this purpose, the personal data we collect is what is
@@ -308,7 +307,7 @@ The data subject has the following rights under Articles 15-22 GDPR:
 • Lodge a complaint with the supervisory authority — see the
   "Right to Lodge a Complaint" section.
 
-For any data-related request, contact michalis.tsapatsis@gmail.com or
+For any data-related request, contact [contact email] or
 use Settings → Help / Support inside the app. Data subject rights can
 be restricted where the law provides for such restriction.
 

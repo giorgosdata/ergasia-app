@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
 
 class Validators {
   // Conservative email regex (RFC-ish, good enough for UX).

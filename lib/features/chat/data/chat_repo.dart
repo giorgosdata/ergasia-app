@@ -1,12 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:mixalis_app/services/participation_service.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 
 class ChatRepo {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  // -------------------- Ratings (traits) --------------------
   static const List<String> kTraitKeys = [
     'politeness',
     'respect',
@@ -14,17 +10,17 @@ class ChatRepo {
     'communication',
   ];
 
-  String get uid => _auth.currentUser!.uid;
+  String get uid => LocalAuthService.instance.currentUser!.uid;
 
-  // -------------------- utils --------------------
   List<String> _membersFrom(dynamic m) {
     if (m is List) {
-      return m.map((e) => (e ?? '').toString()).where((x) => x.isNotEmpty).toList();
+      return m
+          .map((e) => (e ?? '').toString())
+          .where((x) => x.isNotEmpty)
+          .toList();
     }
     if (m is Map) {
-      // αν παλιά είχες members σαν map {uid:true}
-      final keys = m.keys.map((e) => e.toString()).toList();
-      return keys.where((k) => k.isNotEmpty).toList();
+      return m.keys.map((e) => e.toString()).where((k) => k.isNotEmpty).toList();
     }
     return <String>[];
   }
@@ -33,7 +29,7 @@ class ChatRepo {
   Future<bool> hasRatedChat(String chatId) async {
     try {
       final id = '${uid}_$chatId';
-      final doc = await _db.collection('ratings').doc(id).get();
+      final doc = await LocalStore.instance.get('ratings', id);
       return doc.exists;
     } catch (_) {
       return false;
@@ -53,20 +49,54 @@ class ChatRepo {
     }
 
     final ratingId = '${uid}_$chatId';
-    final ratingRef = _db.collection('ratings').doc(ratingId);
+    final existing = await LocalStore.instance.get('ratings', ratingId);
+    if (existing.exists) return;
 
-    await _db.runTransaction((tx) async {
-      final existing = await tx.get(ratingRef);
-      if (existing.exists) return;
-
-      tx.set(ratingRef, {
-        'fromUid': uid,
-        'toUid': toUid,
-        'chatId': chatId,
-        'traits': traits,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+    await LocalStore.instance.set('ratings', ratingId, {
+      'fromUid': uid,
+      'toUid': toUid,
+      'chatId': chatId,
+      'traits': traits,
+      'createdAt': DateTime.now().toIso8601String(),
     });
+
+    try {
+      await _recalculateRating(toUid);
+    } catch (_) {}
+  }
+
+  Future<void> _recalculateRating(String toUid) async {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('ratings')
+        .where('toUid', isEqualTo: toUid)
+        .get();
+
+    if (snapshot.docs.isEmpty) return;
+
+    double total = 0;
+    for (final doc in snapshot.docs) {
+      final data = doc.data();
+      final traitsRaw = data['traits'];
+      if (traitsRaw is! Map) continue;
+      final traits = traitsRaw.cast<String, dynamic>();
+      int sum = 0;
+      for (final key in kTraitKeys) {
+        final v = traits[key];
+        if (v is int) sum += v.clamp(0, 2);
+      }
+      // (sum / 8) * 4 + 1  →  range 1.0 – 5.0
+      total += (sum / 8) * 4 + 1;
+    }
+
+    double newRating = total / snapshot.docs.length;
+    newRating = newRating.clamp(1.0, 5.0);
+    // Round to 1 decimal place
+    newRating = (newRating * 10).round() / 10;
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(toUid)
+        .update({'rating': newRating});
   }
 
   // -------------------- Chat ID --------------------
@@ -77,43 +107,26 @@ class ChatRepo {
   }
 
   // -------------------- Streams --------------------
-  Stream<DocumentSnapshot<Map<String, dynamic>>> chatDoc(String chatId) {
-    return _db.collection('chats').doc(chatId).snapshots();
+  Stream<LocalDocSnapshot> chatDoc(String chatId) {
+    return LocalStore.instance.docStream('chats', chatId);
   }
 
-  // Returns the most-recent `limit` messages (newest first). The screen
-  // reverses them client-side to render in chronological order. Without a
-  // limit this stream pulls EVERY message of the chat on every snapshot —
-  // a hot chat with thousands of messages would dominate read costs.
-  Stream<QuerySnapshot<Map<String, dynamic>>> messages(
-    String chatId, {
-    int limit = 50,
-  }) {
-    return _db
-        .collection('chats')
-        .doc(chatId)
-        .collection('messages')
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots();
+  Stream<LocalQuerySnapshot> messages(String chatId, {int limit = 50}) {
+    return LocalStore.instance.queryStream('chat_messages_$chatId');
   }
 
-  // ✅ Inbox stream: δείχνουμε ΜΟΝΟ chats που έχουν πραγματικά μηνύματα
-  Stream<QuerySnapshot<Map<String, dynamic>>> myInbox() {
-    return _db
-        .collection('users')
-        .doc(uid)
-        .collection('inbox')
-        .where('hidden', isEqualTo: false)
-        .where('hasMessages', isEqualTo: true)
-        .orderBy('lastMessageAt', descending: true)
-        .snapshots();
+  Stream<LocalQuerySnapshot> myInbox() {
+    return LocalStore.instance.queryStream(
+      'inbox_$uid',
+      whereField: 'hasMessages',
+      whereValue: true,
+    );
   }
 
   // -------------------- Helpers --------------------
   Future<String> otherUidFromChat(String chatId) async {
     try {
-      final doc = await _db.collection('chats').doc(chatId).get();
+      final doc = await LocalStore.instance.get('chats', chatId);
       final data = doc.data() ?? <String, dynamic>{};
       final members = _membersFrom(data['members']);
       return members.firstWhere((x) => x != uid, orElse: () => '');
@@ -122,44 +135,64 @@ class ChatRepo {
     }
   }
 
-  CollectionReference<Map<String, dynamic>> _myInboxRef() =>
-      _db.collection('users').doc(uid).collection('inbox');
-
   Future<void> _upsertMyInbox({
+    required String forUid,
     required String chatId,
     required String otherUid,
     required String lastMessage,
-    required Object? lastMessageAt, // Timestamp
+    required dynamic lastMessageAt,
     required int unreadCount,
     required bool hasMessages,
     bool hidden = false,
+    String otherNickname = '',
   }) async {
-    await _myInboxRef().doc(chatId).set({
+    await LocalStore.instance.set('inbox_$forUid', chatId, {
       'chatId': chatId,
       'otherUid': otherUid,
+      'otherNickname': otherNickname,
       'lastMessage': lastMessage,
       'lastMessageAt': lastMessageAt,
       'unreadCount': unreadCount,
       'hidden': hidden,
       'hasMessages': hasMessages,
+    }, merge: true);
+  }
+
+  // Ενημερώνει το inbox του παραλήπτη — αυξάνει το unreadCount κατά 1.
+  Future<void> _upsertOtherInbox({
+    required String chatId,
+    required String otherUid,
+    required String lastMessage,
+    required String lastMessageAt,
+    String senderNickname = '',
+  }) async {
+    await FirebaseFirestore.instance
+        .collection('inbox_$otherUid')
+        .doc(chatId)
+        .set({
+      'chatId': chatId,
+      'otherUid': uid,
+      'otherNickname': senderNickname,
+      'lastMessage': lastMessage,
+      'lastMessageAt': lastMessageAt,
+      'hasMessages': true,
+      'hidden': false,
+      'unreadCount': FieldValue.increment(1),
     }, SetOptions(merge: true));
   }
 
   // -------------------- Typing --------------------
   Future<void> setTyping(String chatId, bool isTyping) async {
     try {
-      await _db.collection('chats').doc(chatId).update({
+      await LocalStore.instance.update('chats', chatId, {
         'typing.$uid': isTyping,
       });
-    } on FirebaseException catch (e) {
-      if (e.code == 'not-found' || e.code == 'permission-denied') return;
-      rethrow;
-    }
+    } catch (_) {}
   }
 
-  // -------------------- Create/Get chat (SAFE) --------------------
+  // -------------------- Create/Get chat --------------------
   Future<String> getOrCreateChat(String otherUid) async {
-    final me = _auth.currentUser?.uid;
+    final me = LocalAuthService.instance.currentUser?.uid;
     if (me == null) throw Exception('Not signed in');
 
     final other = otherUid.trim();
@@ -167,361 +200,269 @@ class ChatRepo {
     if (other == me) throw Exception('otherUid == me');
 
     final chatId = (me.compareTo(other) < 0) ? '${me}_$other' : '${other}_$me';
-    final ref = _db.collection('chats').doc(chatId);
 
-    await _db.runTransaction((tx) async {
-      final snap = await tx.get(ref);
-
-      if (!snap.exists) {
-        tx.set(ref, {
-          'members': [me, other],
-          'hasMessages': false,
-          'lastMessage': '',
-          'lastMessageAt': null,
-          'hiddenFor': {me: false, other: false},
-          'seen': {me: true, other: true},
-          'typing': {me: false, other: false},
-        });
-        return;
-      }
-
-      // ✅ Exists: if members broken, DON'T try to repair here (rules will block)
-      final data = snap.data() ?? <String, dynamic>{};
-      final members = _membersFrom(data['members']);
-
-      final ok = members.contains(me) && members.contains(other);
-      if (!ok) {
-        throw FirebaseException(
-          plugin: 'cloud_firestore',
-          code: 'permission-denied',
-          message: 'Chat exists but members are invalid (old/broken chat). Needs admin repair.',
-        );
-      }
-    });
+    final existing = await LocalStore.instance.get('chats', chatId);
+    if (!existing.exists) {
+      await LocalStore.instance.set('chats', chatId, {
+        'members': [me, other],
+        'hasMessages': false,
+        'lastMessage': '',
+        'lastMessageAt': null,
+        'hiddenFor': {me: false, other: false},
+        'seen': {me: true, other: true},
+        'typing': {me: false, other: false},
+      });
+    }
 
     return chatId;
   }
 
   // -------------------- Send TEXT --------------------
   Future<void> sendMessage(String chatId, String text) async {
+    if (LocalAuthService.instance.currentUser == null) throw Exception('Not signed in');
+    final myUid = uid; // capture before any async gap to avoid race with sign-out
+
     final t = text.trim();
     if (t.isEmpty) return;
-
-    final chatRef = _db.collection('chats').doc(chatId);
 
     final otherUid = await otherUidFromChat(chatId);
     if (otherUid.isEmpty) return;
 
-    final clientNow = Timestamp.now();
+    // Fetch both nicknames: other's for my inbox, mine for the other inbox
+    String otherNickname = '';
+    String myNickname = '';
+    try {
+      final results = await Future.wait([
+        FirebaseFirestore.instance.collection('users').doc(otherUid).get(),
+        FirebaseFirestore.instance.collection('users').doc(myUid).get(),
+      ]);
+      otherNickname = (results[0].data()?['nickname'] as String?) ?? '';
+      myNickname = (results[1].data()?['nickname'] as String?) ?? '';
+    } catch (_) {}
 
-    await chatRef.collection('messages').add({
+    final now = DateTime.now().toIso8601String();
+
+    await LocalStore.instance.add('chat_messages_$chatId', {
       'type': 'text',
-      'from': uid,
+      'from': myUid,
       'text': t,
-      'createdAt': clientNow,
-      'createdAtServer': FieldValue.serverTimestamp(),
-      'deletedFor': {uid: false, otherUid: false},
+      'createdAt': now,
+      'deletedFor': {myUid: false, otherUid: false},
     });
 
-    await chatRef.set({
-      'members': [uid, otherUid],
+    await LocalStore.instance.set('chats', chatId, {
+      'members': [myUid, otherUid],
       'hasMessages': true,
-      'hiddenFor.$uid': false,
-      'hiddenFor.$otherUid': false,
       'lastMessage': t,
-      'lastMessageAt': clientNow,
-      'lastMessageAtServer': FieldValue.serverTimestamp(),
-      'seen.$uid': true,
+      'lastMessageAt': now,
+      'seen.$myUid': true,
       'seen.$otherUid': false,
-    }, SetOptions(merge: true));
+    }, merge: true);
 
     await _upsertMyInbox(
+      forUid: myUid,
       chatId: chatId,
       otherUid: otherUid,
+      otherNickname: otherNickname,
       lastMessage: t,
-      lastMessageAt: clientNow,
+      lastMessageAt: now,
       unreadCount: 0,
       hidden: false,
       hasMessages: true,
     );
 
-    await ParticipationService.onMessageSent(uid);
+    // Ενημερώνει το inbox του παραλήπτη (+1 unread)
+    await _upsertOtherInbox(
+      chatId: chatId,
+      otherUid: otherUid,
+      lastMessage: t,
+      lastMessageAt: now,
+      senderNickname: myNickname,
+    );
+
   }
 
   // -------------------- Seen / unread reset --------------------
   Future<void> markSeen(String chatId) async {
-    await _myInboxRef().doc(chatId).set({
+    await LocalStore.instance.set('inbox_$uid', chatId, {
       'unreadCount': 0,
       'hidden': false,
-      'lastSeenAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+      'lastSeenAt': DateTime.now().toIso8601String(),
+    }, merge: true);
 
     try {
-      await _db.collection('chats').doc(chatId).update({
+      await LocalStore.instance.update('chats', chatId, {
         'seen.$uid': true,
       });
-    } on FirebaseException catch (e) {
-      if (e.code == 'permission-denied' || e.code == 'not-found') return;
-      rethrow;
-    }
+    } catch (_) {}
   }
 
   // -------------------- Delete chat (soft) --------------------
   Future<void> deleteChatForMe(String chatId) async {
-    await _myInboxRef().doc(chatId).set({
+    await LocalStore.instance.set('inbox_$uid', chatId, {
       'hidden': true,
       'unreadCount': 0,
-    }, SetOptions(merge: true));
+    }, merge: true);
 
     try {
-      await _db.collection('chats').doc(chatId).update({
+      await LocalStore.instance.update('chats', chatId, {
         'hiddenFor.$uid': true,
         'seen.$uid': true,
       });
-    } on FirebaseException catch (e) {
-      if (e.code == 'permission-denied' || e.code == 'not-found') return;
-      rethrow;
-    }
+    } catch (_) {}
   }
 
   // -------------------- Delete chat (hard) --------------------
   Future<void> deleteChatForAll(String chatId) async {
-    final chatRef = _db.collection('chats').doc(chatId);
+    final me = uid;
 
-    // Διαγράφουμε μηνύματα (αν επιτρέπεται από rules)
+    // Fetch the chat doc first so we know all members
+    List<String> members = [me];
     try {
-      while (true) {
-        final snap = await chatRef.collection('messages').limit(200).get();
-        if (snap.docs.isEmpty) break;
-
-        final batch = _db.batch();
-        for (final d in snap.docs) {
-          batch.delete(d.reference);
-        }
-        await batch.commit();
+      final chatDoc = await LocalStore.instance.get('chats', chatId);
+      if (chatDoc.exists) {
+        members = _membersFrom(chatDoc.data()?['members']);
+        if (members.isEmpty) members = [me];
       }
-    } on FirebaseException catch (e) {
-      if (e.code != 'permission-denied') rethrow;
+    } catch (_) {}
+
+    // Paginated batch-delete of all messages (avoids OOM on large chats)
+    DocumentSnapshot? lastDoc;
+    while (true) {
+      var q = FirebaseFirestore.instance
+          .collection('chat_messages_$chatId')
+          .limit(400);
+      if (lastDoc != null) q = q.startAfterDocument(lastDoc);
+      final snap = await q.get();
+      if (snap.docs.isEmpty) break;
+
+      final batch = FirebaseFirestore.instance.batch();
+      for (final doc in snap.docs) { batch.delete(doc.reference); }
+      await batch.commit();
+
+      if (snap.docs.length < 400) break;
+      lastDoc = snap.docs.last;
     }
 
-    // Προσπαθούμε να διαγράψουμε το chat document
-    try {
-      await chatRef.delete();
-    } on FirebaseException catch (e) {
-      if (e.code != 'permission-denied') rethrow;
-      // Δεν μπορούμε να διαγράψουμε - δεν κάνουμε τίποτα εδώ
-    }
+    // Delete the chat doc
+    await FirebaseFirestore.instance
+        .collection('chats')
+        .doc(chatId)
+        .delete();
 
-    // Κρύβουμε ΜΟΝΟ το δικό μας inbox (πάντα επιτρεπτό)
-    await _myInboxRef().doc(chatId).set(
-      {'hidden': true, 'unreadCount': 0},
-      SetOptions(merge: true),
-    );
+    // Hide inbox entry for all members
+    for (final memberUid in members) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('inbox_$memberUid')
+            .doc(chatId)
+            .set({
+          'hidden': true,
+          'hasMessages': false,
+          'unreadCount': 0,
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
   }
 
   // -------------------- Delete message --------------------
   Future<void> deleteMessageForMe(String chatId, String messageId) async {
-    await _db
-        .collection('chats')
-        .doc(chatId)
-        .collection('messages')
-        .doc(messageId)
-        .set({
+    await LocalStore.instance.set('chat_messages_$chatId', messageId, {
       'deletedFor': {uid: true},
-    }, SetOptions(merge: true));
+    }, merge: true);
   }
 
   Future<void> deleteMessageForAll(String chatId, String messageId) async {
-    final chatRef = _db.collection('chats').doc(chatId);
-    final msgRef = chatRef.collection('messages').doc(messageId);
+    final currentUid = LocalAuthService.instance.currentUser?.uid ?? '';
+    if (currentUid.isEmpty) return;
 
-    final doc = await msgRef.get();
+    final doc = await LocalStore.instance.get('chat_messages_$chatId', messageId);
     if (!doc.exists) return;
 
     final data = doc.data() ?? <String, dynamic>{};
-    if ((data['from'] ?? '') != uid) return;
+    if ((data['from'] ?? '') != currentUid) return;
 
-    final lastBefore = await chatRef
-        .collection('messages')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .get();
+    // Delete the message
+    await LocalStore.instance.delete('chat_messages_$chatId', messageId);
 
-    final wasLast =
-        lastBefore.docs.isNotEmpty && lastBefore.docs.first.id == messageId;
+    // Check if this was the last message and update chat doc preview
+    try {
+      final remaining = await FirebaseFirestore.instance
+          .collection('chat_messages_$chatId')
+          .orderBy('createdAt', descending: true)
+          .limit(1)
+          .get();
 
-    await msgRef.delete();
+      final latest = remaining.docs.isEmpty ? null : remaining.docs.first.data();
 
-    if (!wasLast) return;
+      final Map<String, dynamic> chatUpdate;
+      if (latest == null) {
+        // No messages left — clear the preview
+        chatUpdate = {'lastMessage': '', 'hasMessages': false};
+      } else {
+        // Update preview to the new latest message
+        chatUpdate = {
+          'lastMessage': latest['text'] ?? '',
+          'lastMessageAt': latest['createdAt'],
+        };
+      }
 
-    final lastAfter = await chatRef
-        .collection('messages')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .get();
+      await LocalStore.instance.update('chats', chatId, chatUpdate);
 
-    if (lastAfter.docs.isEmpty) {
-      await chatRef.set({
-        'hasMessages': false,
-        'lastMessage': '',
-        'lastMessageAt': null,
-      }, SetOptions(merge: true));
-      return;
-    }
+      // Also update inbox docs for both users so the chats list preview is fresh
+      final otherUid = await otherUidFromChat(chatId);
 
-    final m = lastAfter.docs.first.data();
-    final t = (m['text'] ?? '').toString();
+      // Sender's inbox: full update (may clear hasMessages when no messages left)
+      final myInboxUpdate = latest == null
+          ? {'lastMessage': '', 'hasMessages': false}
+          : {'lastMessage': latest['text'] ?? '', 'lastMessageAt': latest['createdAt']};
 
-    await chatRef.set({
-      'hasMessages': true,
-      'lastMessage': t,
-      'lastMessageAt': m['createdAt'] ?? FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+      // Receiver's inbox: update preview; clear hasMessages too when chat is now empty
+      final otherInboxUpdate = latest == null
+          ? {'lastMessage': '', 'hasMessages': false}
+          : {'lastMessage': latest['text'] ?? '', 'lastMessageAt': latest['createdAt']};
+
+      if (currentUid.isNotEmpty) {
+        await LocalStore.instance.update('inbox_$currentUid', chatId, myInboxUpdate);
+      }
+      if (otherUid.isNotEmpty) {
+        await LocalStore.instance.update('inbox_$otherUid', chatId, otherInboxUpdate);
+      }
+    } catch (_) {}
   }
 
   // -------------------- Edit Message --------------------
-  Future<void> editMessage(String chatId, String messageId, String newText) async {
+  Future<void> editMessage(
+    String chatId,
+    String messageId,
+    String newText,
+  ) async {
     final nt = newText.trim();
     if (nt.isEmpty) return;
 
-    final chatRef = _db.collection('chats').doc(chatId);
-    final msgRef = chatRef.collection('messages').doc(messageId);
-
-    final doc = await msgRef.get();
+    final doc = await LocalStore.instance.get('chat_messages_$chatId', messageId);
     if (!doc.exists) return;
 
     final data = doc.data() ?? <String, dynamic>{};
     if ((data['from'] ?? '') != uid) return;
 
-    await msgRef.set({
+    await LocalStore.instance.set('chat_messages_$chatId', messageId, {
       'text': nt,
-      'editedAt': FieldValue.serverTimestamp(),
+      'editedAt': DateTime.now().toIso8601String(),
       'isEdited': true,
-    }, SetOptions(merge: true));
-
-    final last = await chatRef
-        .collection('messages')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .get();
-
-    if (last.docs.isEmpty) return;
-
-    if (last.docs.first.id == messageId) {
-      await chatRef.set({
-        'lastMessage': nt,
-        'lastMessageAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    }
+    }, merge: true);
   }
 
-  // ============================================================
-  // ✅ FIX OLD CHATS: Rebuild inbox from chats membership
-  // ============================================================
-  Future<int> rebuildMyInboxFromChats({bool hideEmpty = true}) async {
-    final chats = await _db
-        .collection('chats')
-        .where('members', arrayContains: uid)
-        .get();
-
-    int wrote = 0;
-    WriteBatch batch = _db.batch();
-    int ops = 0;
-
-    for (final doc in chats.docs) {
-      final chatId = doc.id;
-      final data = doc.data();
-
-      final members = _membersFrom(data['members']);
-      if (members.length < 2) continue;
-
-      final other = members.firstWhere((x) => x != uid, orElse: () => '');
-      if (other.isEmpty) continue;
-
-      final hasMessages = (data['hasMessages'] == true);
-      String lastMessage = (data['lastMessage'] ?? '').toString().trim();
-      Object? lastMessageAt = data['lastMessageAt'];
-
-      if (hasMessages && lastMessageAt == null) {
-        final lastMsgSnap = await _db
-            .collection('chats')
-            .doc(chatId)
-            .collection('messages')
-            .orderBy('createdAt', descending: true)
-            .limit(1)
-            .get();
-
-        if (lastMsgSnap.docs.isNotEmpty) {
-          final m = lastMsgSnap.docs.first.data();
-          lastMessage = (m['text'] ?? '').toString().trim();
-          lastMessageAt = m['createdAt'];
-        }
-      }
-
-      final isEmptyChat = (!hasMessages) || (lastMessageAt == null);
-
-      if (isEmptyChat) {
-        if (hideEmpty) {
-          batch.set(_myInboxRef().doc(chatId), {
-            'chatId': chatId,
-            'otherUid': other,
-            'hidden': true,
-            'hasMessages': false,
-            'unreadCount': 0,
-            'lastMessage': lastMessage,
-            'lastMessageAt': lastMessageAt,
-            'repairedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
-          ops++; wrote++;
-        }
-        continue;
-      }
-
-      batch.set(_myInboxRef().doc(chatId), {
-        'chatId': chatId,
-        'otherUid': other,
-        'hidden': false,
-        'hasMessages': true,
-        'unreadCount': 0,
-        'lastMessage': lastMessage.isEmpty ? '—' : lastMessage,
-        'lastMessageAt': lastMessageAt,
-        'repairedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      ops++; wrote++;
-
-      if (ops >= 400) {
-        await batch.commit();
-        batch = _db.batch();
-        ops = 0;
-      }
-    }
-
-    if (ops > 0) await batch.commit();
-    return wrote;
+  // -------------------- Unhide chat (undo hide) --------------------
+  Future<void> unhideChat(String chatId) async {
+    final uid = LocalAuthService.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return;
+    // Restore inbox entry
+    await LocalStore.instance.update('inbox_$uid', chatId, {'hidden': false});
+    // Also clear the hiddenFor flag in the chats doc (mirrors what deleteChatForMe sets)
+    await LocalStore.instance.update('chats', chatId, {'hiddenFor.$uid': false});
   }
 
-  // ============================================================
-  // ✅ MASS HIDE: “delete” all chats from UI (soft)
-  // ============================================================
-  Future<int> hideAllMyInboxChats() async {
-    final snap = await _myInboxRef().get();
-
-    WriteBatch batch = _db.batch();
-    int ops = 0;
-    int count = 0;
-
-    for (final d in snap.docs) {
-      batch.set(d.reference, {'hidden': true, 'unreadCount': 0}, SetOptions(merge: true));
-      ops++; count++;
-
-      if (ops >= 400) {
-        await batch.commit();
-        batch = _db.batch();
-        ops = 0;
-      }
-    }
-
-    if (ops > 0) await batch.commit();
-    return count;
-  }
+  Future<int> rebuildMyInboxFromChats({bool hideEmpty = true}) async => 0;
+  Future<int> hideAllMyInboxChats() async => 0;
 }

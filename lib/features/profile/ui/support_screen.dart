@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
 
 class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
-  static const String supportEmail = 'support@repose.app'; // άλλαξέ το
+  static const String supportEmail = 'support@ergasia.gr';
 
   @override
   Widget build(BuildContext context) {

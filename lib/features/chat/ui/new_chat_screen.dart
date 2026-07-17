@@ -1,8 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/features/chat/data/chat_repo.dart';
-import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
+import 'package:ergasiagr/features/chat/data/chat_repo.dart';
+import 'package:ergasiagr/core/utils/presence_color.dart';
+import 'package:ergasiagr/features/chat/ui/chat_room_screen.dart';
 
 import '../../../l10n/app_localizations.dart';
 
@@ -15,7 +17,7 @@ class NewChatScreen extends StatefulWidget {
 
 class _NewChatScreenState extends State<NewChatScreen> {
   final _repo = ChatRepo();
-  final _myUid = FirebaseAuth.instance.currentUser!.uid;
+  final _myUid = LocalAuthService.instance.currentUser?.uid ?? '';
 
   final _search = TextEditingController();
   String _q = '';
@@ -52,12 +54,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
 
   String _cleanAvatar(dynamic v) {
     if (v is! String) return '';
-    final s = v.trim();
-
-    if (s.replaceAll('"', '').isEmpty) return '';
-    if (!s.startsWith('assets/')) return '';
-
-    return s;
+    final s = v.trim().replaceAll('"', '');
+    if (s.isEmpty) return '';
+    if (s.startsWith('assets/') || s.startsWith('http')) return s;
+    return '';
   }
 
   String _presenceState(Map<String, dynamic> user) {
@@ -116,27 +116,24 @@ class _NewChatScreenState extends State<NewChatScreen> {
           ),
         ),
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .orderBy(FieldPath.documentId)
-            .limit(_pageLimit)
-            .snapshots(),
+      body: StreamBuilder<LocalQuerySnapshot>(
+        stream: LocalStore.instance.queryStream('users'),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          // Stop expanding the page once Firestore returns less than asked for.
-          if (snapshot.data!.docs.length < _pageLimit) {
+          final allDocs = snapshot.data!.docs;
+          // Stop expanding the page once we get fewer than the limit
+          if (allDocs.length < _pageLimit) {
             _hasMoreLikely = false;
           } else {
             _hasMoreLikely = true;
           }
 
-          final all = snapshot.data!.docs
+          final all = allDocs
               .where((d) => d.id != _myUid)
-              .map((d) => {'uid': d.id, ...d.data()})
+              .map((d) => {'uid': d.id, ...(d.data() ?? {})})
               .toList();
 
           final filtered = all.where((u) => _matches(u, _q)).toList();
@@ -191,9 +188,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 leading: Stack(
                   children: [
                     CircleAvatar(
-                      backgroundImage: avatar.isNotEmpty
-                          ? AssetImage(avatar)
-                          : null,
+                      backgroundImage: avatar.isEmpty
+                          ? null
+                          : avatar.startsWith('http')
+                              ? CachedNetworkImageProvider(avatar)
+                              : AssetImage(avatar) as ImageProvider,
                       child: avatar.isEmpty ? const Icon(Icons.person) : null,
                     ),
                     Positioned(
@@ -238,32 +237,3 @@ class _NewChatScreenState extends State<NewChatScreen> {
   }
 }
 
-Color presenceColor(Map<String, dynamic>? userData) {
-  final p = userData?['presence'];
-
-  String state = 'offline';
-  dynamic ts;
-
-  if (p is Map) {
-    state = (p['state'] ?? 'offline').toString();
-    ts = p['lastActiveAt'];
-  } else if (p is String) {
-    state = p;
-    ts = userData?['lastActiveAt'];
-  } else {
-    state = (userData?['presenceState'] ?? 'offline').toString();
-    ts = userData?['lastActiveAt'];
-  }
-
-  DateTime? last;
-  if (ts is Timestamp) last = ts.toDate();
-
-  if (last == null) return Colors.red;
-
-  final diff = DateTime.now().difference(last);
-  if (diff.inMinutes >= 2) return Colors.red;
-
-  if (state == 'online') return Colors.green;
-  if (state == 'idle') return Colors.amber; // πιο καθαρό από yellow
-  return Colors.red;
-}

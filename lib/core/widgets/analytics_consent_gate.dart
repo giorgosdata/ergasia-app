@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/features/profile/ui/privacy_policy_screen.dart';
-import 'package:mixalis_app/services/consent/consent_service.dart';
+import 'package:ergasiagr/features/profile/ui/privacy_policy_screen.dart';
+import 'package:ergasiagr/services/consent/consent_service.dart';
 
 /// First-launch GDPR analytics consent banner.
 ///

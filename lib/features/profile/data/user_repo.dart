@@ -1,49 +1,51 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 
 class UserRepo {
-  final _db = FirebaseFirestore.instance;
-  final _auth = FirebaseAuth.instance;
-
   Future<void> updateUser(Map<String, dynamic> data) async {
-    final uid = _auth.currentUser!.uid;
-    await _db.collection('users').doc(uid).set(data, SetOptions(merge: true));
+    final uid = LocalAuthService.instance.currentUser!.uid;
+    await LocalStore.instance.set('users', uid, data, merge: true);
   }
 
-  Stream<DocumentSnapshot<Map<String, dynamic>>> userStream() {
-    final uid = _auth.currentUser!.uid;
-    return _db.collection('users').doc(uid).snapshots();
+  Stream<LocalDocSnapshot> userStream() {
+    final uid = LocalAuthService.instance.currentUser!.uid;
+    return LocalStore.instance.docStream('users', uid);
   }
 
   Future<void> updateMyProfileEverywhere({
     String? nickname,
     String? avatar,
   }) async {
-    final myUid = _auth.currentUser!.uid;
+    final myUid = LocalAuthService.instance.currentUser!.uid;
 
     final data = <String, dynamic>{};
     if (nickname != null) data['nickname'] = nickname;
     if (avatar != null) data['avatar'] = avatar;
 
-    await _db.collection('users').doc(myUid).set(data, SetOptions(merge: true));
+    await LocalStore.instance.set('users', myUid, data, merge: true);
 
-    final chats = await _db
-        .collection('chats')
-        .where('members', arrayContains: myUid)
-        .get();
-
-    final batch = _db.batch();
+    // Update chat member metadata in local store
+    final chats = await LocalStore.instance.query(
+      'chats',
+      whereField: null,
+    );
 
     for (final c in chats.docs) {
-      final ref = c.reference;
-      if (nickname != null) {
-        batch.update(ref, {'memberMeta.$myUid.nickname': nickname});
+      final chatData = c.data() ?? {};
+      final members = chatData['members'];
+      bool isMember = false;
+      if (members is List) {
+        isMember = members.contains(myUid);
       }
-      if (avatar != null) {
-        batch.update(ref, {'memberMeta.$myUid.avatar': avatar});
+      if (!isMember) continue;
+
+      final updates = <String, dynamic>{};
+      if (nickname != null) updates['memberMeta.$myUid.nickname'] = nickname;
+      if (avatar != null) updates['memberMeta.$myUid.avatar'] = avatar;
+
+      if (updates.isNotEmpty) {
+        await LocalStore.instance.update('chats', c.id, updates);
       }
     }
-
-    await batch.commit();
   }
 }

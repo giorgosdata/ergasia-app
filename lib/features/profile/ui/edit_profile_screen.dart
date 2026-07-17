@@ -1,12 +1,73 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/features/profile/data/user_repo.dart';
-import 'package:mixalis_app/l10n/app_localizations.dart';
-import 'package:mixalis_app/core/widgets/job_search_picker.dart';
-import 'package:mixalis_app/core/utils/locale_utils.dart';
-import 'package:mixalis_app/core/constants/cities.dart';
-import 'package:mixalis_app/core/constants/job_specialties.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:ergasiagr/core/constants/work_data.dart';
+import 'package:ergasiagr/features/profile/data/user_repo.dart';
 
+// ---------------------------------------------------------------------------
+// kLanguages list (kept from original)
+// ---------------------------------------------------------------------------
+const List<Map<String, String>> kLanguages = [
+  {'code': 'el', 'name': 'Greek', 'flag': '🇬🇷'},
+  {'code': 'en', 'name': 'English', 'flag': '🇬🇧'},
+  {'code': 'sq', 'name': 'Albanian', 'flag': '🇦🇱'},
+  {'code': 'ar', 'name': 'Arabic', 'flag': '🇸🇦'},
+  {'code': 'bg', 'name': 'Bulgarian', 'flag': '🇧🇬'},
+  {'code': 'fr', 'name': 'French', 'flag': '🇫🇷'},
+  {'code': 'de', 'name': 'German', 'flag': '🇩🇪'},
+  {'code': 'it', 'name': 'Italian', 'flag': '🇮🇹'},
+  {'code': 'ro', 'name': 'Romanian', 'flag': '🇷🇴'},
+  {'code': 'ru', 'name': 'Russian', 'flag': '🇷🇺'},
+  {'code': 'es', 'name': 'Spanish', 'flag': '🇪🇸'},
+  {'code': 'tr', 'name': 'Turkish', 'flag': '🇹🇷'},
+  {'code': 'uk', 'name': 'Ukrainian', 'flag': '🇺🇦'},
+  {'code': 'sy', 'name': 'Syrian Arabic', 'flag': '🇸🇾'},
+  {'code': 'fa', 'name': 'Persian', 'flag': '🇮🇷'},
+  {'code': 'ur', 'name': 'Urdu', 'flag': '🇵🇰'},
+];
+
+// ---------------------------------------------------------------------------
+// Colors
+// ---------------------------------------------------------------------------
+const _orange = Color(0xFFC8524A);
+const _purple = Color(0xFF7C3AED);
+const _bg = Color(0xFFFDF7F6);
+const _surface = Color(0xFFFFFFFF);
+const _textPrimary = Color(0xFF1C1917);
+const _textSecondary = Color(0xFF78716C);
+const _green = Color(0xFF16A34A);
+const _red = Color(0xFFDC2626);
+const _border = Color(0xFFE7E5E4);
+
+// ---------------------------------------------------------------------------
+// Months / years
+// ---------------------------------------------------------------------------
+const _months = [
+  'Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος',
+  'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος',
+  'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος',
+];
+
+List<int> get _years {
+  final list = <int>[];
+  for (int y = 2026; y >= 2000; y--) list.add(y);
+  return list;
+}
+
+// ---------------------------------------------------------------------------
+// Link types for portfolio
+// ---------------------------------------------------------------------------
+const _linkTypes = ['Website', 'GitHub', 'LinkedIn', 'Behance', 'Other'];
+
+// ---------------------------------------------------------------------------
+// Company size options
+// ---------------------------------------------------------------------------
+const _companySizes = ['1-10', '11-50', '51-200', '200+'];
+
+// ===========================================================================
+// EditProfileScreen
+// ===========================================================================
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
 
@@ -16,1420 +77,1295 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _LanguageTile extends StatelessWidget {
-  final String flag;
-  final String name;
-  final bool checked;
-  final bool disabled;
-  final ValueChanged<bool?> onChanged;
-
-  const _LanguageTile({
-    required this.flag,
-    required this.name,
-    required this.checked,
-    required this.disabled,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return CheckboxListTile(
-      value: checked,
-      onChanged: disabled ? null : onChanged,
-      title: Row(
-        children: [
-          Text(flag, style: const TextStyle(fontSize: 18)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          if (disabled && !checked)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(
-                l10n.maxShort,
-                style: const TextStyle(fontSize: 11, color: Colors.black45),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState extends State<EditProfileScreen>
+    with SingleTickerProviderStateMixin {
   final _repo = UserRepo();
-  final _formKey = GlobalKey<FormState>();
 
-  // ---- controllers ----
-  late final TextEditingController _nickname;
-  late final TextEditingController _age;
+  late final TabController _tabController;
+  late final bool _isEmployer;
 
-  late final TextEditingController _customJob;
-  late final TextEditingController _customCountry;
+  // ── Tab A state ──────────────────────────────────────────────────────────
+  final _firstNameCtrl = TextEditingController();
+  final _lastNameCtrl = TextEditingController();
+  final _jobCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _ageCtrl = TextEditingController();
+  final _countryCtrl = TextEditingController();
+  String? _gender;
+  List<String> _selectedLanguages = [];
+  List<String> _skills = [];
+  final _skillInputCtrl = TextEditingController();
 
-  String? _workCityVal;
-  String? _workCountry;
+  // ── Autocomplete focus nodes ─────────────────────────────────────────────
+  final _jobFn = FocusNode();
+  final _cityFn = FocusNode();
+  final _countryFn = FocusNode();
+  final _companyCityFn = FocusNode();
+  final _companyCountryFn = FocusNode();
 
-  late final TextEditingController _companyCtrl;
-  bool _works = false;
+  // ── Tab B state ──────────────────────────────────────────────────────────
+  final _expTitleCtrl = TextEditingController();
+  final _expCompanyCtrl = TextEditingController();
+  final _expLocationCtrl = TextEditingController();
+  final _expDescCtrl = TextEditingController();
+  String _workMode = 'Δια Ζώσης';
+  bool _isCurrent = false;
+  String? _fromMonth;
+  int? _fromYear;
+  String? _toMonth;
+  int? _toYear;
+  List<Map<String, dynamic>> _experienceList = [];
 
-  // ---- selections ----
-  String? _selectedJob; // null | one of kJobs | _other
-  String? _selectedSpecialty;
-  final _customSpecialtyC = TextEditingController();
-  String? _selectedCountry; // null | one of kCountries | _other
-  String? _selectedResidence; // null | one of kCountries | _other
-  String? _selectedCity;     // null | one of kCities
-  String? _gender; // 'male' | 'female' | 'other'
-  List<String> _languages = [];
+  // ── Tab C state ──────────────────────────────────────────────────────────
+  List<Map<String, dynamic>> _portfolioLinks = [];
 
-  // ---- status mode (ONLY ONE) ----
-  // none | private | openToWork | newInCityJobMarket | hiring
-  String _statusMode = 'none';
+  // ── Tab D state (employer only) ──────────────────────────────────────────
+  final _companyNameCtrl = TextEditingController();
+  final _companyIndustryCtrl = TextEditingController();
+  final _companyCityCtrl = TextEditingController();
+  final _companyCountryCtrl = TextEditingController();
+  final _companyWebsiteCtrl = TextEditingController();
+  final _companyPhoneCtrl = TextEditingController();
+  final _companyDescCtrl = TextEditingController();
+  String? _companySize;
 
-  // ---- business owner ----
-  bool _isBusinessOwner = false;
+  // ── helpers ─────────────────────────────────────────────────────────────
+  static String _s(dynamic v) => (v ?? '').toString().trim();
 
-  // ✅ Past Jobs: max 3
-  final List<Map<String, dynamic>> _pastJobs = [];
-
-  static const String _other = '__other__';
-
-  // ✅ Greek translations for countries
-  static const Map<String, String> kCountriesEl = {
-    'Greece': 'Ελλάδα',
-    'Germany': 'Γερμανία',
-    'United Kingdom': 'Ηνωμένο Βασίλειο',
-    'United States': 'ΗΠΑ',
-    'France': 'Γαλλία',
-    'Italy': 'Ιταλία',
-    'Spain': 'Ισπανία',
-    'Portugal': 'Πορτογαλία',
-    'Netherlands': 'Ολλανδία',
-    'Belgium': 'Βέλγιο',
-    'Switzerland': 'Ελβετία',
-    'Austria': 'Αυστρία',
-    'Sweden': 'Σουηδία',
-    'Norway': 'Νορβηγία',
-    'Denmark': 'Δανία',
-    'Finland': 'Φινλανδία',
-    'Ireland': 'Ιρλανδία',
-    'Poland': 'Πολωνία',
-    'Czechia': 'Τσεχία',
-    'Slovakia': 'Σλοβακία',
-    'Hungary': 'Ουγγαρία',
-    'Romania': 'Ρουμανία',
-    'Bulgaria': 'Βουλγαρία',
-    'Serbia': 'Σερβία',
-    'Croatia': 'Κροατία',
-    'Slovenia': 'Σλοβενία',
-    'Bosnia & Herzegovina': 'Βοσνία & Ερζεγοβίνη',
-    'North Macedonia': 'Βόρεια Μακεδονία',
-    'Albania': 'Αλβανία',
-    'Turkey': 'Τουρκία',
-    'Cyprus': 'Κύπρος',
-    'Ukraine': 'Ουκρανία',
-    'Georgia': 'Γεωργία',
-    'Israel': 'Ισραήλ',
-    'United Arab Emirates': 'Ηνωμένα Αραβικά Εμιράτα',
-    'Saudi Arabia': 'Σαουδική Αραβία',
-    'Qatar': 'Κατάρ',
-    'Egypt': 'Αίγυπτος',
-    'Morocco': 'Μαρόκο',
-    'South Africa': 'Νότια Αφρική',
-    'India': 'Ινδία',
-    'China': 'Κίνα',
-    'Japan': 'Ιαπωνία',
-    'South Korea': 'Νότια Κορέα',
-    'Thailand': 'Ταϊλάνδη',
-    'Vietnam': 'Βιετνάμ',
-    'Philippines': 'Φιλιππίνες',
-    'Indonesia': 'Ινδονησία',
-    'Malaysia': 'Μαλαισία',
-    'Singapore': 'Σιγκαπούρη',
-    'Australia': 'Αυστραλία',
-    'New Zealand': 'Νέα Ζηλανδία',
-    'Canada': 'Καναδάς',
-    'Mexico': 'Μεξικό',
-    'Brazil': 'Βραζιλία',
-    'Argentina': 'Αργεντινή',
-    'Chile': 'Χιλή',
-  };
-
-  // ✅ Countries
-  static const List<String> kCountries = [
-    'Greece',
-    'Germany',
-    'United Kingdom',
-    'United States',
-    'France',
-    'Italy',
-    'Spain',
-    'Portugal',
-    'Netherlands',
-    'Belgium',
-    'Switzerland',
-    'Austria',
-    'Sweden',
-    'Norway',
-    'Denmark',
-    'Finland',
-    'Ireland',
-    'Poland',
-    'Czechia',
-    'Slovakia',
-    'Hungary',
-    'Romania',
-    'Bulgaria',
-    'Serbia',
-    'Croatia',
-    'Slovenia',
-    'Bosnia & Herzegovina',
-    'North Macedonia',
-    'Albania',
-    'Turkey',
-    'Cyprus',
-    'Ukraine',
-    'Georgia',
-    'Israel',
-    'United Arab Emirates',
-    'Saudi Arabia',
-    'Qatar',
-    'Egypt',
-    'Morocco',
-    'South Africa',
-    'India',
-    'China',
-    'Japan',
-    'South Korea',
-    'Thailand',
-    'Vietnam',
-    'Philippines',
-    'Indonesia',
-    'Malaysia',
-    'Singapore',
-    'Australia',
-    'New Zealand',
-    'Canada',
-    'Mexico',
-    'Brazil',
-    'Argentina',
-    'Chile',
-  ];
-
-  // ✅ Jobs
-  static const List<String> kJobs = [
-    'Accountant',
-    'Actor',
-    'Architect',
-    'Athlete',
-    'Banker',
-    'Barista',
-    'Bartender',
-    'Bus Driver',
-    'Carpenter',
-    'Chef',
-    'Civil Engineer',
-    'Cloud Engineer',
-    'Construction Worker',
-    'Consultant',
-    'Cook',
-    'Customer Support',
-    'Cybersecurity Specialist',
-    'Data Analyst',
-    'Data Scientist',
-    'Delivery Rider',
-    'Dentist',
-    'DevOps Engineer',
-    'Doctor',
-    'Drone Operator',
-    'Electrician',
-    'Entrepreneur',
-    'Financial Analyst',
-    'Fitness Coach',
-    'Freelancer',
-    'Gardener',
-    'Graphic Designer',
-    'HR Specialist',
-    'Hotel Receptionist',
-    'IT Support',
-    'Journalist',
-    'Lawyer',
-    'Logistics Coordinator',
-    'Marketing Specialist',
-    'Mechanic',
-    'Mobile Developer',
-    'Musician',
-    'Network Engineer',
-    'Nurse',
-    'Painter',
-    'Personal Trainer',
-    'Pharmacist',
-    'Photographer',
-    'Physiotherapist',
-    'Plumber',
-    'Product Manager',
-    'Professor',
-    'Project Manager',
-    'Psychologist',
-    'QA Tester',
-    'Real Estate Agent',
-    'Recruiter',
-    'Sales Representative',
-    'Social Media Manager',
-    'Software Engineer',
-    'Security',
-    'Taxi Driver',
-    'Teacher',
-    'Tour Guide',
-    'Train Driver',
-    'Translator',
-    'Truck Driver',
-    'Tutor',
-    'UI/UX Designer',
-    'Veterinarian',
-    'Videographer',
-    'Waiter',
-    'Warehouse Worker',
-    'Web Developer',
-    'Welder',
-    'Writer',
-  ];
-
-  // ✅ Languages with flag
-  static const List<Map<String, String>> kLanguages = [
-    {'code': 'el', 'name': 'Greek', 'flag': '🇬🇷'},
-    {'code': 'en', 'name': 'English', 'flag': '🇬🇧'},
-    {'code': 'sq', 'name': 'Albanian', 'flag': '🇦🇱'},
-    {'code': 'ar', 'name': 'Arabic', 'flag': '🇸🇦'},
-    {'code': 'bg', 'name': 'Bulgarian', 'flag': '🇧🇬'},
-    {'code': 'fr', 'name': 'French', 'flag': '🇫🇷'},
-    {'code': 'de', 'name': 'German', 'flag': '🇩🇪'},
-    {'code': 'it', 'name': 'Italian', 'flag': '🇮🇹'},
-    {'code': 'ro', 'name': 'Romanian', 'flag': '🇷🇴'},
-    {'code': 'ru', 'name': 'Russian', 'flag': '🇷🇺'},
-    {'code': 'es', 'name': 'Spanish', 'flag': '🇪🇸'},
-    {'code': 'tr', 'name': 'Turkish', 'flag': '🇹🇷'},
-    {'code': 'uk', 'name': 'Ukrainian', 'flag': '🇺🇦'},
-    {'code': 'sy', 'name': 'Syrian Arabic', 'flag': '🇸🇾'},
-    {'code': 'fa', 'name': 'Persian', 'flag': '🇮🇷'},
-    {'code': 'ur', 'name': 'Urdu', 'flag': '🇵🇰'},
-  ];
-
-  static const int kMaxLanguages = 5;
-
-  // -------------------- helpers --------------------
-  String s(dynamic v) => (v ?? '').toString().trim();
-
-  String normKey(String v) =>
-      v.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-
-  Map<String, dynamic> asMap(dynamic v) {
-    if (v is Map) return Map<String, dynamic>.from(v);
-    return <String, dynamic>{};
-  }
-
-  List<Map<String, dynamic>> asListOfMap(dynamic v) {
+  static List<Map<String, dynamic>> _asList(dynamic v) {
     if (v is List) {
       return v
-          .map(
-            (e) =>
-                e is Map ? Map<String, dynamic>.from(e) : <String, dynamic>{},
-          )
+          .map((e) => e is Map ? Map<String, dynamic>.from(e) : <String, dynamic>{})
           .where((m) => m.isNotEmpty)
           .toList();
     }
-    return <Map<String, dynamic>>[];
+    return [];
   }
 
-  String flagForLanguage(String langName) {
-    final m = kLanguages.firstWhere(
-      (x) => (x['name'] ?? '') == langName,
-      orElse: () => const {'flag': ''},
+  // ── Avatar builder ───────────────────────────────────────────────────────
+  Widget _buildAvatar(String name, {double size = 44, Color? forceColor}) {
+    final colors = [
+      const Color(0xFFC8524A),
+      const Color(0xFF7C3AED),
+      const Color(0xFF16A34A),
+      const Color(0xFF2563EB),
+      const Color(0xFFDB2777),
+      const Color(0xFF0891B2),
+    ];
+    final color =
+        forceColor ?? colors[name.isEmpty ? 0 : name.codeUnitAt(0) % colors.length];
+    final letter = name.isEmpty ? '?' : name[0].toUpperCase();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Center(
+        child: Text(
+          letter,
+          style: GoogleFonts.sora(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: size * 0.38,
+          ),
+        ),
+      ),
     );
-    return m['flag'] ?? '';
   }
 
-  String _jobValueToSave() {
-    final base = _selectedJob == _other
-        ? _customJob.text
-        : (_selectedJob ?? '');
-    return base.trim();
-  }
-
-  String _countryValueToSave() {
-    final base = _selectedCountry == _other
-        ? _customCountry.text
-        : (_selectedCountry ?? '');
-    return base.trim();
-  }
-
-  String _specialtyToSave() {
-    if (_selectedSpecialty == null) return '';
-    if (_selectedSpecialty == _other) return _customSpecialtyC.text.trim();
-    return _selectedSpecialty!;
-  }
-
-  String _residenceValueToSave() {
-    return (_selectedResidence == _other ? '' : (_selectedResidence ?? ''))
-        .trim();
-  }
-
-  String? _validateNickname(String? v) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = (v ?? '').trim();
-    if (t.isEmpty) return l10n.errNicknameRequired;
-    if (t.length < 2) return l10n.errNicknameMin2;
-    return null;
-  }
-
-  String? _validateAge(String? v) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = (v ?? '').trim();
-    if (t.isEmpty) return l10n.errAgeRequired;
-    final n = int.tryParse(t);
-    if (n == null) return l10n.errAgeMustBeNumber;
-    if (n < 18) return l10n.errAge18plus;
-    if (n > 99) return l10n.errAgeInvalid;
-    return null;
-  }
-
-  void _loadStatusModeFrom(Map<String, dynamic> st) {
-    final privacy = (st['privacy'] ?? 'open').toString();
-    final openToWork = st['openToWork'] == true;
-    final newInCity = st['newInCityJobMarket'] == true;
-    final hiring = st['hiring'] == true;
-    final openToopportunities = st['openToOpportunities'] == true;
-
-    if (privacy == 'private') {
-      _statusMode = 'private';
-      return;
-    }
-
-    if (openToWork) {
-      _statusMode = 'openToWork';
-      return;
-    }
-    if (openToopportunities) {
-      _statusMode = 'openToOpportunities';
-      return;
-    }
-    if (newInCity) {
-      _statusMode = 'newInCityJobMarket';
-      return;
-    }
-    if (hiring) {
-      _statusMode = 'hiring';
-      return;
-    }
-    _statusMode = 'none';
-  }
-
-  Map<String, dynamic> _statusMapToSave() {
-    final privacy = (_statusMode == 'private') ? 'private' : 'open';
-    return {
-      'privacy': privacy,
-      'openToWork': _statusMode == 'openToWork',
-      'newInCityJobMarket': _statusMode == 'newInCityJobMarket',
-      'hiring': _statusMode == 'hiring',
-      'openToOpportunities': _statusMode == 'openToOpportunities',
-    };
-  }
-
-  InputDecoration _niceField(String label, {String? hint, IconData? icon}) {
+  // ── InputDecoration ──────────────────────────────────────────────────────
+  InputDecoration _field(String label, {IconData? icon, String? hint}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: icon == null ? null : Icon(icon),
+      prefixIcon: icon != null ? Icon(icon, size: 20, color: _textSecondary) : null,
       filled: true,
-      fillColor: Colors.white.withOpacity(0.95),
+      fillColor: _surface,
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      labelStyle: TextStyle(
-        color: Colors.black.withOpacity(0.65),
-        fontWeight: FontWeight.w700,
+      labelStyle: GoogleFonts.sora(
+        color: _textSecondary,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
       ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      hintStyle: GoogleFonts.sora(color: _textSecondary, fontSize: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _border),
+      ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.black.withOpacity(0.12)),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: Colors.blue.withOpacity(0.45),
-          width: 1.6,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _orange, width: 1.8),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     );
   }
 
-  // -------------------- Past jobs dialogs --------------------
-  Future<void> _addOrEditPastJob({int? index}) async {
-    final l10n = AppLocalizations.of(context)!;
-
-    final existing = index == null
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(_pastJobs[index]);
-
-    final titleCtrl = TextEditingController(text: s(existing['title']));
-    final sectorCtrl = TextEditingController(text: s(existing['sector']));
-    final cityCtrl = TextEditingController(text: s(existing['city']));
-    String? countryVal = s(existing['country']).isEmpty
-        ? null
-        : s(existing['country']);
-
-    final isElDialog = Localizations.localeOf(context).languageCode == 'el';
-    String cLabel(String c) => isElDialog ? (kCountriesEl[c] ?? c) : c;
-    final countriesSorted = [...kCountries]
-      ..sort((a, b) => cLabel(a).compareTo(cLabel(b)));
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          index == null ? l10n.pastJobAddTitle : l10n.pastJobEditTitle,
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: _niceField(
-                  l10n.pastJobFieldTitle,
-                  hint: l10n.pastJobHintTitle,
-                  icon: Icons.badge_outlined,
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: sectorCtrl,
-                decoration: _niceField(
-                  l10n.pastJobFieldSector,
-                  hint: l10n.pastJobHintSector,
-                  icon: Icons.category_outlined,
-                ),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String?>(
-                initialValue: countryVal,
-                isExpanded: true,
-                decoration: _niceField(
-                  l10n.pastJobFieldCountry,
-                  icon: Icons.public,
-                ).copyWith(isDense: true),
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(l10n.selectCountry),
-                  ),
-                  ...countriesSorted.map(
-                    (c) => DropdownMenuItem(value: c, child: Text(cLabel(c))),
-                  ),
-                ],
-                onChanged: (v) => countryVal = v,
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: cityCtrl,
-                decoration: _niceField(
-                  l10n.pastJobFieldCity,
-                  hint: l10n.pastJobHintCity,
-                  icon: Icons.location_city,
-                ),
-              ),
-            ],
+  // ── Section title ────────────────────────────────────────────────────────
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 8),
+        child: Text(
+          text,
+          style: GoogleFonts.sora(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: _textSecondary,
+            letterSpacing: 0.5,
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.save),
-          ),
-        ],
+      );
+
+  // ── Snackbar ─────────────────────────────────────────────────────────────
+  void _snack(String msg, {bool green = true}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: GoogleFonts.sora(color: Colors.white)),
+        backgroundColor: green ? _green : _red,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
-
-    if (ok != true) return;
-
-    final item = <String, dynamic>{
-      'title': titleCtrl.text.trim(),
-      'sector': sectorCtrl.text.trim(),
-      'country': (countryVal ?? '').trim(),
-      'city': cityCtrl.text.trim(),
-    };
-
-    if ((item['title'] as String).isEmpty &&
-        (item['sector'] as String).isEmpty) {
-      return;
-    }
-
-    setState(() {
-      if (index == null) {
-        if (_pastJobs.length >= 3) return;
-        _pastJobs.add(item);
-      } else {
-        _pastJobs[index] = item;
-      }
-    });
   }
 
-  // -------------------- lifecycle --------------------
+  // ── Save button ───────────────────────────────────────────────────────────
+  Widget _saveButton(String label, VoidCallback onPressed, {Color color = _orange}) =>
+      SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            elevation: 0,
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.sora(fontWeight: FontWeight.w700, fontSize: 15),
+          ),
+        ),
+      );
+
+  // ── Autocomplete field ───────────────────────────────────────────────────
+  Widget _autoField({
+    required TextEditingController ctrl,
+    required FocusNode fn,
+    required String label,
+    required IconData icon,
+    required List<String> options,
+    bool bold = false,
+  }) {
+    return RawAutocomplete<String>(
+      textEditingController: ctrl,
+      focusNode: fn,
+      optionsBuilder: (v) {
+        if (v.text.length < 2) return const [];
+        final q = v.text.toLowerCase();
+        return options.where((o) => o.toLowerCase().contains(q)).take(10);
+      },
+      optionsViewBuilder: (ctx, onSel, opts) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              itemCount: opts.length,
+              itemBuilder: (_, i) {
+                final o = opts.elementAt(i);
+                return ListTile(
+                  dense: true,
+                  title: Text(o, style: GoogleFonts.sora(fontSize: 14, color: _textPrimary)),
+                  onTap: () => onSel(o),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+      fieldViewBuilder: (ctx, tc, fn, _) => TextFormField(
+        controller: tc,
+        focusNode: fn,
+        style: GoogleFonts.sora(
+          color: _textPrimary,
+          fontWeight: bold ? FontWeight.w600 : FontWeight.normal,
+        ),
+        decoration: _field(label, icon: icon).copyWith(
+          suffixIcon: const Icon(Icons.arrow_drop_down, color: _textSecondary),
+        ),
+      ),
+    );
+  }
+
+  // =========================================================================
+  // initState
+  // =========================================================================
   @override
   void initState() {
     super.initState();
 
-    // status
-    final st = asMap(widget.userData['status']);
-    _loadStatusModeFrom(st);
+    final d = widget.userData;
+    final role = _s(d['role']);
+    _isEmployer = role == 'employer';
 
-    // business owner
-    _isBusinessOwner = widget.userData['isBusinessOwner'] == true;
-
-    // controllers
-    _nickname = TextEditingController(text: s(widget.userData['nickname']));
-    _age = TextEditingController(
-      text: widget.userData['age']?.toString() ?? '',
+    _tabController = TabController(
+      length: _isEmployer ? 4 : 3,
+      vsync: this,
     );
 
-    _customJob = TextEditingController();
-    _customCountry = TextEditingController();
-
-    // job/country selections
-    final currentSpecialty = s(widget.userData['jobSpecialty']);
-    final currentJob = s(widget.userData['job']);
-    final currentCountry = s(widget.userData['country']);
-    final currentResidence = s(widget.userData['residence']);
-
-    if (currentJob.isEmpty) {
-      _selectedJob = null;
-    } else if (kJobs.contains(currentJob)) {
-      _selectedJob = currentJob;
-    } else {
-      _selectedJob = _other;
-      _customJob.text = currentJob;
-    }
-
-    // specialty init
-    if (currentSpecialty.isNotEmpty) {
-      final specs = kJobSpecialties[currentJob] ?? [];
-      if (specs.contains(currentSpecialty)) {
-        _selectedSpecialty = currentSpecialty;
-      } else if (currentSpecialty.isNotEmpty) {
-        _selectedSpecialty = _other;
-        _customSpecialtyC.text = currentSpecialty;
-      }
-    }
-
-    if (currentCountry.isEmpty) {
-      _selectedCountry = null;
-    } else if (kCountries.contains(currentCountry)) {
-      _selectedCountry = currentCountry;
-    } else {
-      _selectedCountry = _other;
-      _customCountry.text = currentCountry;
-    }
-
-    if (currentResidence.isEmpty) {
-      _selectedResidence = null;
-    } else if (kCountries.contains(currentResidence)) {
-      _selectedResidence = currentResidence;
-    } else {
-      _selectedResidence = currentResidence;
-    }
-
-    final currentCity = s(widget.userData['city']);
-    _selectedCity = currentCity.isEmpty ? null : currentCity;
-
-    // gender / languages
-    _gender = s(widget.userData['gender']).isEmpty
-        ? null
-        : s(widget.userData['gender']);
-
-    final langs = widget.userData['languages'];
+    // Tab A
+    final firstName = _s(d['firstName']);
+    final nickname = _s(d['nickname']);
+    _firstNameCtrl.text = firstName.isNotEmpty ? firstName : nickname;
+    _lastNameCtrl.text = _s(d['surname'] ?? d['lastName']);
+    _jobCtrl.text = _s(d['job']);
+    _cityCtrl.text = _s(d['city']);
+    _ageCtrl.text = d['age']?.toString() ?? '';
+    _countryCtrl.text = _s(d['country']);
+    final gv = _s(d['gender']);
+    _gender = gv.isEmpty ? null : gv;
+    final langs = d['languages'];
     if (langs is List) {
-      _languages = langs
-          .map((e) => s(e))
-          .where((x) => x.isNotEmpty)
-          .toSet()
-          .toList();
+      _selectedLanguages = langs.map((e) => _s(e)).where((x) => x.isNotEmpty).toList();
+    }
+    final rawSkills = d['skills'];
+    if (rawSkills is List) {
+      _skills = rawSkills.map((e) => _s(e)).where((x) => x.isNotEmpty).toList();
     }
 
-    // work
-    final workMap = asMap(widget.userData['work']);
-    final wc = s(workMap['country']);
-    final workCity = s(workMap['city']);
-    final company = s(workMap['company']);
+    // Tab B
+    _experienceList = _asList(d['experience']);
 
-    _workCountry = wc.isEmpty ? null : wc;
-    _workCityVal = workCity.isEmpty ? null : workCity;
+    // Tab C
+    _portfolioLinks = _asList(d['portfolioLinks']);
 
-    _companyCtrl = TextEditingController(text: company);
-    _works = company.isNotEmpty;
-
-    // past jobs
-    final pj = asListOfMap(widget.userData['pastJobs']);
-    _pastJobs.addAll(pj.take(3));
+    // Tab D
+    _companyNameCtrl.text = _s(d['companyName']);
+    final companyData = d['company'];
+    if (companyData is Map) {
+      _companyIndustryCtrl.text = _s(companyData['industry']);
+      _companyCityCtrl.text = _s(companyData['city']);
+      _companyCountryCtrl.text = _s(companyData['country']);
+      _companyWebsiteCtrl.text = _s(companyData['website']);
+      _companyPhoneCtrl.text = _s(companyData['phone']);
+      _companyDescCtrl.text = _s(companyData['description']);
+      final sz = _s(companyData['size']);
+      _companySize = sz.isEmpty ? null : sz;
+    }
   }
 
   @override
   void dispose() {
-    _nickname.dispose();
-    _age.dispose();
-    _customJob.dispose();
-    _customSpecialtyC.dispose();
-    _customCountry.dispose();
-    _companyCtrl.dispose();
+    _tabController.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _jobCtrl.dispose();
+    _cityCtrl.dispose();
+    _ageCtrl.dispose();
+    _countryCtrl.dispose();
+    _skillInputCtrl.dispose();
+    _jobFn.dispose();
+    _cityFn.dispose();
+    _countryFn.dispose();
+    _companyCityFn.dispose();
+    _companyCountryFn.dispose();
+    _expTitleCtrl.dispose();
+    _expCompanyCtrl.dispose();
+    _expLocationCtrl.dispose();
+    _expDescCtrl.dispose();
+    _companyNameCtrl.dispose();
+    _companyIndustryCtrl.dispose();
+    _companyCityCtrl.dispose();
+    _companyCountryCtrl.dispose();
+    _companyWebsiteCtrl.dispose();
+    _companyPhoneCtrl.dispose();
+    _companyDescCtrl.dispose();
     super.dispose();
   }
 
-  // -------------------- languages picker --------------------
-  Future<void> _pickLanguages() async {
-    final l10n = AppLocalizations.of(context)!;
-    final selected = _languages.toSet();
+  // =========================================================================
+  // Tab A – Βασικά Στοιχεία
+  // =========================================================================
+  Future<void> _saveBasic() async {
+    await _repo.updateUser({
+      'firstName': _firstNameCtrl.text.trim(),
+      'nickname': _firstNameCtrl.text.trim(),
+      'surname': _lastNameCtrl.text.trim(),
+      'job': _jobCtrl.text.trim(),
+      'city': _cityCtrl.text.trim(),
+      'age': int.tryParse(_ageCtrl.text.trim()),
+      'gender': _gender,
+      'country': _countryCtrl.text.trim(),
+      'languages': _selectedLanguages,
+      'skills': _skills,
+    });
+    _snack('Αποθηκεύτηκε ✓');
+  }
 
-    final screenH = MediaQuery.of(context).size.height;
-    await showModalBottomSheet(
+  void _showLanguagePicker() {
+    showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
+      backgroundColor: _bg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      constraints: BoxConstraints(maxHeight: screenH * 0.85),
       builder: (ctx) {
-        final locale = Localizations.localeOf(context).languageCode;
-        final langsSorted = [...kLanguages]
-          ..sort((a, b) => LocaleUtils.language(a['name'] ?? '', locale)
-              .compareTo(LocaleUtils.language(b['name'] ?? '', locale)));
-
-        return SafeArea(
-          top: false,
-          child: StatefulBuilder(
-            builder: (ctx, setLocal) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.black26,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+        final selected = _selectedLanguages.toSet();
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: _border,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.languagesPickerTitle(
-                              selected.length,
-                              kMaxLanguages,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            setState(
-                              () => _languages = selected.toList()..sort(),
-                            );
-                            Navigator.pop(ctx);
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Επιλογή Γλωσσών',
+                    style: GoogleFonts.sora(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: _textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: kLanguages.map((lang) {
+                        final name = lang['name'] ?? '';
+                        final flag = lang['flag'] ?? '';
+                        final isChecked = selected.contains(name);
+                        return CheckboxListTile(
+                          value: isChecked,
+                          activeColor: _orange,
+                          onChanged: (v) {
+                            setLocal(() {
+                              if (v == true) {
+                                selected.add(name);
+                              } else {
+                                selected.remove(name);
+                              }
+                            });
                           },
-                          child: Text(l10n.ok),
+                          title: Row(
+                            children: [
+                              Text(flag, style: const TextStyle(fontSize: 18)),
+                              const SizedBox(width: 8),
+                              Text(
+                                name,
+                                style: GoogleFonts.sora(fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() => _selectedLanguages = selected.toList());
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _orange,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
-                          for (final lang in langsSorted)
-                            _LanguageTile(
-                              flag: lang['flag'] ?? '',
-                              name: LocaleUtils.language(lang['name'] ?? '', locale),
-                              checked: selected.contains(lang['name']),
-                              disabled:
-                                  !selected.contains(lang['name']) &&
-                                  selected.length >= kMaxLanguages,
-                              onChanged: (v) {
-                                final name = lang['name'] ?? '';
-                                setLocal(() {
-                                  if (v == true) {
-                                    if (selected.length >= kMaxLanguages) {
-                                      return;
-                                    }
-                                    selected.add(name);
-                                  } else {
-                                    selected.remove(name);
-                                  }
-                                });
-                              },
-                            ),
-                        ],
                       ),
+                      child: Text('OK', style: GoogleFonts.sora(fontWeight: FontWeight.w700)),
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  // -------------------- save --------------------
-  Future<void> _save() async {
-    final l10n = AppLocalizations.of(context)!;
+  Widget _buildTabA() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Profile photo placeholder
+          Center(
+            child: GestureDetector(
+              onTap: () => _snack('Σύντομα διαθέσιμο', green: false),
+              child: Stack(
+                children: [
+                  _buildAvatar(
+                    _firstNameCtrl.text.isEmpty ? '?' : _firstNameCtrl.text,
+                    size: 88,
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: _orange,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
 
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+          _sectionTitle('ΒΑΣΙΚΑ ΣΤΟΙΧΕΙΑ'),
+          TextFormField(
+            controller: _firstNameCtrl,
+            decoration: _field('Όνομα *', icon: Icons.person_outline),
+            style: GoogleFonts.sora(fontWeight: FontWeight.w600, color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _lastNameCtrl,
+            decoration: _field('Επώνυμο *', icon: Icons.person_outline),
+            style: GoogleFonts.sora(fontWeight: FontWeight.w600, color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          _autoField(
+            ctrl: _jobCtrl,
+            fn: _jobFn,
+            label: 'Επάγγελμα / Κλάδος *',
+            icon: Icons.work_outline,
+            options: kJobs,
+            bold: true,
+          ),
+          const SizedBox(height: 12),
+          _autoField(
+            ctrl: _cityCtrl,
+            fn: _cityFn,
+            label: 'Πόλη',
+            icon: Icons.location_city_outlined,
+            options: kCitiesFlat,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _ageCtrl,
+            keyboardType: TextInputType.number,
+            decoration: _field('Ηλικία', icon: Icons.cake_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
 
-    final nickname = _nickname.text.trim();
-    final age = int.tryParse(_age.text.trim());
+          // Gender dropdown
+          DropdownButtonFormField<String>(
+            value: _gender,
+            isExpanded: true,
+            decoration: _field('Φύλο', icon: Icons.wc),
+            style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+            dropdownColor: _surface,
+            items: const [
+              DropdownMenuItem(value: 'male', child: Text('Άνδρας')),
+              DropdownMenuItem(value: 'female', child: Text('Γυναίκα')),
+              DropdownMenuItem(value: 'other', child: Text('Άλλο')),
+            ],
+            onChanged: (v) => setState(() => _gender = v),
+          ),
+          const SizedBox(height: 12),
 
-    final jobToSave = _jobValueToSave();
-    final countryToSave = _countryValueToSave();
+          _autoField(
+            ctrl: _countryCtrl,
+            fn: _countryFn,
+            label: 'Χώρα',
+            icon: Icons.public,
+            options: kCountries,
+          ),
 
-    if (jobToSave.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickJob)));
-      return;
-    }
-    if (countryToSave.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickCountry)));
-      return;
-    }
-    if (_selectedResidence == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickResidence)));
-      return;
-    }
-    if (_selectedCity == null || _selectedCity!.trim().isEmpty) {
-      final _isElSave = Localizations.localeOf(context).languageCode == 'el';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_isElSave ? 'Επιλέξτε πόλη διαμονής' : 'Select city of residence'),
-      ));
-      return;
-    }
-    if (_gender == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickGender)));
-      return;
-    }
-    if (_languages.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickLanguages)));
-      return;
-    }
-    if (_works && _workCountry == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPickWorkCountry)));
-      return;
-    }
+          // Languages
+          _sectionTitle('ΓΛΩΣΣΕΣ'),
+          if (_selectedLanguages.isNotEmpty) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _selectedLanguages.map((lang) {
+                final entry = kLanguages.firstWhere(
+                  (x) => x['name'] == lang,
+                  orElse: () => {'name': lang, 'flag': ''},
+                );
+                final flag = entry['flag'] ?? '';
+                return Chip(
+                  label: Text(
+                    '$flag $lang',
+                    style: GoogleFonts.sora(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  backgroundColor: _orange.withOpacity(0.1),
+                  side: const BorderSide(color: _orange),
+                  deleteIcon: const Icon(Icons.close, size: 16, color: _orange),
+                  onDeleted: () => setState(() => _selectedLanguages.remove(lang)),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
+          ],
+          OutlinedButton.icon(
+            onPressed: _showLanguagePicker,
+            icon: const Icon(Icons.add, size: 18, color: _orange),
+            label: Text(
+              'Προσθήκη γλώσσας',
+              style: GoogleFonts.sora(color: _orange, fontWeight: FontWeight.w600),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: _orange),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
 
-    // ✅ save work only if works==true
-    final company = _works ? _companyCtrl.text.trim() : '';
-    final workCountry = _works ? (_workCountry ?? '').trim() : '';
-    final workCity = _works ? (_workCityVal ?? '') : '';
+          // Skills
+          _sectionTitle('ΔΕΞΙΟΤΗΤΕΣ'),
+          if (_skills.isNotEmpty) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _skills.map((skill) {
+                return Chip(
+                  label: Text(
+                    skill,
+                    style: GoogleFonts.sora(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  backgroundColor: _purple.withOpacity(0.08),
+                  side: const BorderSide(color: _purple),
+                  deleteIcon: const Icon(Icons.close, size: 16, color: _purple),
+                  onDeleted: () => setState(() => _skills.remove(skill)),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TextFormField(
+            controller: _skillInputCtrl,
+            decoration: _field(
+              'Προσθήκη δεξιότητας',
+              icon: Icons.add_circle_outline,
+              hint: 'π.χ. Figma, Excel… και πατήστε Enter',
+            ),
+            style: GoogleFonts.sora(color: _textPrimary),
+            onFieldSubmitted: (v) {
+              final trimmed = v.trim();
+              if (trimmed.isNotEmpty && !_skills.contains(trimmed)) {
+                setState(() => _skills.add(trimmed));
+              }
+              _skillInputCtrl.clear();
+            },
+          ),
 
-    await _repo.updateMyProfileEverywhere(nickname: nickname);
-
-    await _repo.updateUser({
-      'status': _statusMapToSave(),
-      'isBusinessOwner': _isBusinessOwner,
-      'nickname': nickname,
-      'age': age,
-      'job': jobToSave,
-      'jobKey': normKey(jobToSave),
-      'jobSpecialty': _specialtyToSave(),
-      'country': countryToSave,
-      'countryKey': normKey(countryToSave),
-      'residence': _residenceValueToSave(),
-      'city': _selectedCity ?? '',
-      'gender': _gender,
-      'languages': _languages,
-
-      // 🧹 cleanup if old field exists
-      'spokenLanguages': FieldValue.delete(),
-
-      'work': {'country': workCountry, 'city': workCity, 'company': company},
-
-      'pastJobs': _pastJobs.take(3).toList(),
-    });
-
-    if (!mounted) return;
-    Navigator.pop(context);
+          const SizedBox(height: 28),
+          _saveButton('Αποθήκευση', _saveBasic),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
   }
 
-  // -------------------- UI --------------------
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).languageCode;
-    final isEl = locale == 'el';
-    String countryLabel(String c) => isEl ? (kCountriesEl[c] ?? c) : c;
-    String cityLabel(String c) => LocaleUtils.city(c, locale);
+  // =========================================================================
+  // Tab B – Προϋπηρεσία
+  // =========================================================================
+  Future<void> _saveExperience() async {
+    if (_expTitleCtrl.text.trim().isEmpty || _expCompanyCtrl.text.trim().isEmpty) {
+      _snack('Συμπλήρωσε Τίτλο και Εταιρεία', green: false);
+      return;
+    }
+    final entry = {
+      'title': _expTitleCtrl.text.trim(),
+      'company': _expCompanyCtrl.text.trim(),
+      'location': _expLocationCtrl.text.trim(),
+      'workMode': _workMode,
+      'isCurrent': _isCurrent,
+      'fromMonth': _fromMonth,
+      'fromYear': _fromYear,
+      'toMonth': _isCurrent ? null : _toMonth,
+      'toYear': _isCurrent ? null : _toYear,
+      'description': _expDescCtrl.text.trim(),
+    };
 
-    final countriesSorted = [...kCountries]
-      ..sort((a, b) => countryLabel(a).compareTo(countryLabel(b)));
-    String jobLabel(String j) => isEl ? (LocaleUtils.job(j, 'el')) : j;
-    final jobsSorted = [...kJobs]
-      ..sort((a, b) => jobLabel(a).compareTo(jobLabel(b)));
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'experience': FieldValue.arrayUnion([entry]),
+    });
+    setState(() {
+      _experienceList.add(Map<String, dynamic>.from(entry));
+      _expTitleCtrl.clear();
+      _expCompanyCtrl.clear();
+      _expLocationCtrl.clear();
+      _expDescCtrl.clear();
+      _workMode = 'Δια Ζώσης';
+      _isCurrent = false;
+      _fromMonth = null;
+      _fromYear = null;
+      _toMonth = null;
+      _toYear = null;
+    });
+    _snack('Αποθηκεύτηκε ✓');
+  }
 
-    final genderItems = <(String, String)>[
-      ('male', l10n.genderMale),
-      ('female', l10n.genderFemale),
-      ('other', l10n.genderOther),
-    ];
+  Future<void> _deleteExperience(int index) async {
+    final entry = _experienceList[index];
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'experience': FieldValue.arrayRemove([entry]),
+    });
+    setState(() => _experienceList.removeAt(index));
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.editProfileTitle),
-        actions: [TextButton(onPressed: _save, child: Text(l10n.saveUpper))],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
+  Widget _buildTabB() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle('ΝΕΑ ΕΓΓΡΑΦΗ'),
+
+          TextFormField(
+            controller: _expTitleCtrl,
+            decoration: _field('Τίτλος Επαγγέλματος *', icon: Icons.badge_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _expCompanyCtrl,
+            decoration: _field('Εταιρεία *', icon: Icons.business_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _expLocationCtrl,
+            decoration: _field('Τοποθεσία', icon: Icons.location_on_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+          const SizedBox(height: 16),
+
+          // Work mode chips
+          Text(
+            'Τρόπος εργασίας',
+            style: GoogleFonts.sora(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: _textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: ['Δια Ζώσης', 'Υβριδική', 'Εξ Αποστάσεως'].map((mode) {
+              final selected = _workMode == mode;
+              return ChoiceChip(
+                label: Text(
+                  mode,
+                  style: GoogleFonts.sora(
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : _textPrimary,
+                    fontSize: 13,
+                  ),
+                ),
+                selected: selected,
+                selectedColor: _orange,
+                backgroundColor: _surface,
+                side: BorderSide(color: selected ? _orange : _border),
+                onSelected: (_) => setState(() => _workMode = mode),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+
+          // Currently working switch
+          Container(
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _border),
+            ),
+            child: SwitchListTile(
+              value: _isCurrent,
+              activeColor: _orange,
+              onChanged: (v) => setState(() => _isCurrent = v),
+              title: Text(
+                'Εργάζομαι εδώ ακόμα',
+                style: GoogleFonts.sora(fontWeight: FontWeight.w600, color: _textPrimary),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // From date
+          Text(
+            'Από',
+            style: GoogleFonts.sora(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: _textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
             children: [
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _nickname,
-                validator: _validateNickname,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-                decoration: _niceField(
-                  'Όνομα / Όνομα χρήστη *',
-                  icon: Icons.person,
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _age,
-                keyboardType: TextInputType.number,
-                validator: _validateAge,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-                decoration: _niceField(
-                  '${l10n.age} *',
-                  icon: Icons.cake_outlined,
+              Expanded(
+                flex: 2,
+                child: DropdownButtonFormField<String>(
+                  value: _fromMonth,
+                  isExpanded: true,
+                  decoration: _field('Μήνας'),
+                  style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+                  dropdownColor: _surface,
+                  items: _months
+                      .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                      .toList(),
+                  onChanged: (v) => setState(() => _fromMonth = v),
                 ),
               ),
-
-              const SizedBox(height: 16),
-              const Divider(),
-
-              JobSearchFormField(
-                initialValue: _selectedJob,
-                items: jobsSorted,
-                labelBuilder: jobLabel,
-                decoration: _niceField(
-                  '${l10n.filterJob} *',
-                  icon: Icons.work_outline,
-                ).copyWith(isDense: true),
-                includeOther: true,
-                otherValue: _other,
-                otherLabel: l10n.customJob,
-                searchHint: isEl ? 'Αναζήτηση επαγγέλματος…' : 'Search job…',
-                onChanged: (v) => setState(() {
-                  _selectedJob = v;
-                  _selectedSpecialty = null;
-                  _customSpecialtyC.clear();
-                }),
-              ),
-              if (_selectedJob == _other) ...[
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _customJob,
-                  decoration: _niceField(
-                    l10n.customJobHint,
-                    hint: l10n.customJobHint,
-                    icon: Icons.edit,
-                  ),
-                  validator: (v) {
-                    if (_selectedJob != _other) return null;
-                    if ((v ?? '').trim().isEmpty) return l10n.customJobRequired;
-                    return null;
-                  },
-                ),
-              ],
-
-              // ── Specialty picker (only for jobs that have specialties) ──
-              if (_selectedJob != null && _selectedJob != _other && jobHasSpecialties(_selectedJob!)) ...[
-                const SizedBox(height: 10),
-                JobSearchFormField(
-                  key: ValueKey('specialty_$_selectedJob'),
-                  initialValue: _selectedSpecialty,
-                  items: kJobSpecialties[_selectedJob!]!,
-                  labelBuilder: (s) => LocaleUtils.specialty(s, locale),
-                  decoration: _niceField(
-                    isEl ? 'Ειδικότητα' : 'Specialty',
-                    icon: Icons.medical_services_outlined,
-                  ).copyWith(isDense: true),
-                  includeOther: true,
-                  otherValue: _other,
-                  otherLabel: isEl ? 'Άλλη ειδικότητα…' : 'Other specialty…',
-                  searchHint: isEl ? 'Αναζήτηση ειδικότητας…' : 'Search specialty…',
-                  onChanged: (v) => setState(() {
-                    _selectedSpecialty = v;
-                    _customSpecialtyC.clear();
-                  }),
-                ),
-                if (_selectedSpecialty == _other) ...[
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _customSpecialtyC,
-                    decoration: _niceField(
-                      isEl ? 'Γράψε την ειδικότητά σου' : 'Enter your specialty',
-                      icon: Icons.edit,
-                    ),
-                  ),
-                ],
-              ],
-
-              const SizedBox(height: 12),
-
-              JobSearchFormField(
-                initialValue: _selectedCountry,
-                items: countriesSorted,
-                labelBuilder: countryLabel,
-                decoration: _niceField(
-                  '${l10n.country} *',
-                  icon: Icons.public,
-                ).copyWith(isDense: true),
-                includeOther: true,
-                otherValue: _other,
-                otherLabel: l10n.otherDots,
-                searchHint: isEl ? 'Αναζήτηση χώρας…' : 'Search country…',
-                onChanged: (v) => setState(() => _selectedCountry = v),
-              ),
-              if (_selectedCountry == _other) ...[
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _customCountry,
-                  decoration: _niceField(
-                    l10n.customCountry,
-                    hint: l10n.customCountryHint,
-                    icon: Icons.edit,
-                  ),
-                  validator: (v) {
-                    if (_selectedCountry != _other) return null;
-                    if ((v ?? '').trim().isEmpty) {
-                      return l10n.customCountryRequired;
-                    }
-                    return null;
-                  },
-                ),
-              ],
-
-              const SizedBox(height: 12),
-
-              JobSearchFormField(
-                initialValue: _selectedResidence,
-                items: countriesSorted,
-                labelBuilder: countryLabel,
-                decoration: _niceField(
-                  isEl ? 'Χώρα διαμονής *' : 'Country of residence *',
-                  icon: Icons.home_outlined,
-                ).copyWith(isDense: true),
-                searchHint: isEl ? 'Αναζήτηση χώρας…' : 'Search country…',
-                onChanged: (v) => setState(() {
-                  _selectedResidence = v;
-                  _selectedCity = null;
-                }),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ── City picker (υποχρεωτική, φιλτραρισμένη από χώρα) ──
-              Builder(builder: (ctx) {
-                final citiesForCountry = _selectedResidence != null
-                    ? (kCitiesByCountry[_selectedResidence] ?? kCities)
-                    : kCities;
-                final sorted = [...citiesForCountry]..sort();
-                return JobSearchFormField(
-                  key: ValueKey('res_city_$_selectedResidence'),
-                  initialValue: _selectedCity,
-                  items: sorted,
-                  labelBuilder: cityLabel,
-                  decoration: _niceField(
-                    isEl ? 'Πόλη διαμονής *' : 'City of residence *',
-                    icon: Icons.location_city_outlined,
-                  ).copyWith(isDense: true),
-                  searchHint: isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
-                  onChanged: (v) => setState(() => _selectedCity = v),
-                  validator: (v) => v == null
-                      ? (isEl ? 'Επιλέξτε πόλη' : 'Select city')
-                      : null,
-                );
-              }),
-
-              const SizedBox(height: 16),
-              const Divider(),
-
-              Text(
-                '${l10n.statusPickOne} *',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  value: _fromYear,
+                  isExpanded: true,
+                  decoration: _field('Έτος'),
+                  style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+                  dropdownColor: _surface,
+                  items: _years
+                      .map((y) => DropdownMenuItem(value: y, child: Text(y.toString())))
+                      .toList(),
+                  onChanged: (v) => setState(() => _fromYear = v),
                 ),
               ),
-              const SizedBox(height: 10),
-
-              RadioListTile<String>(
-                value: 'private',
-                groupValue: _statusMode,
-                onChanged: (v) => setState(() => _statusMode = v!),
-                title: Text(l10n.statusPrivate),
-                subtitle: Text(l10n.statusPrivateSubtitle),
-              ),
-              RadioListTile<String>(
-                value: 'openToWork',
-                groupValue: _statusMode,
-                onChanged: (v) => setState(() => _statusMode = v!),
-                title: Text(l10n.statusOpenToWork),
-              ),
-              RadioListTile<String>(
-                value: 'openToOpportunities',
-                groupValue: _statusMode,
-                onChanged: (v) => setState(() => _statusMode = v!),
-                title: Text(l10n.statusOpenToOpportunities),
-              ),
-              RadioListTile<String>(
-                value: 'newInCityJobMarket',
-                groupValue: _statusMode,
-                onChanged: (v) => setState(() => _statusMode = v!),
-                title: Text(l10n.statusNewInMarket),
-              ),
-              RadioListTile<String>(
-                value: 'hiring',
-                groupValue: _statusMode,
-                onChanged: (v) => setState(() => _statusMode = v!),
-                title: Text(l10n.statusHiring),
-              ),
-
-              const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: _isBusinessOwner
-                      ? const Color(0xFFFFF8E1)
-                      : Colors.white.withOpacity(0.95),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _isBusinessOwner
-                        ? const Color(0xFFFFB300)
-                        : Colors.black.withOpacity(0.12),
-                    width: _isBusinessOwner ? 1.8 : 1.0,
-                  ),
-                ),
-                child: SwitchListTile(
-                  value: _isBusinessOwner,
-                  onChanged: (v) => setState(() => _isBusinessOwner = v),
-                  title: const Text(
-                    '👑 Έχω επιχείρηση',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text(
-                    'Εμφανίζεται ως badge στο προφίλ σου',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-              const Divider(),
-
-              DropdownButtonFormField<String?>(
-                initialValue: _gender,
-                isExpanded: true,
-                decoration: _niceField(
-                  '${l10n.gender} *',
-                  icon: Icons.wc,
-                ).copyWith(isDense: true),
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(l10n.selectGender),
-                  ),
-                  ...genderItems.map(
-                    (g) => DropdownMenuItem<String?>(
-                      value: g.$1,
-                      child: Text(g.$2),
-                    ),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _gender = v),
-              ),
-              const SizedBox(height: 10),
-
-              InkWell(
-                onTap: _pickLanguages,
-                borderRadius: BorderRadius.circular(12),
-                child: InputDecorator(
-                  decoration: _niceField(
-                    '${l10n.spokenLanguages} *',
-                    icon: Icons.language,
-                  ).copyWith(isDense: true),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _languages.isEmpty
-                              ? l10n.selectLanguages
-                              : (_languages..sort())
-                                    .map((l) {
-                                      final f = flagForLanguage(l);
-                                      final n = LocaleUtils.language(l, isEl ? 'el' : 'en');
-                                      return f.isNotEmpty ? '$f $n' : n;
-                                    })
-                                    .join(', '),
-                          maxLines: 5,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.arrow_drop_down),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-              const Divider(),
-
-              Text(
-                l10n.workSection,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Text(
-                isEl ? 'Εργάζεστε αυτή τη στιγμή;' : 'Are you currently working?',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  OutlinedButton(
-                    onPressed: () => setState(() => _works = true),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: _works ? Colors.green : null,
-                      foregroundColor: _works ? Colors.white : Colors.green,
-                      side: const BorderSide(color: Colors.green),
-                      minimumSize: const Size(80, 36),
-                    ),
-                    child: Text(isEl ? '✔ Ναι' : '✔ Yes'),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: () => setState(() {
-                      _works = false;
-                      _companyCtrl.clear();
-                      _workCityVal = null;
-                      _workCountry = null;
-                    }),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: !_works ? Colors.red : null,
-                      foregroundColor: !_works ? Colors.white : Colors.red,
-                      side: const BorderSide(color: Colors.red),
-                      minimumSize: const Size(80, 36),
-                    ),
-                    child: Text(isEl ? '✖ Όχι' : '✖ No'),
-                  ),
-                ],
-              ),
-              if (!_works) ...[
-                const SizedBox(height: 8),
-                Text(
-                  isEl ? '— Δεν εργάζεστε αυτή τη στιγμή' : '— Not currently working',
-                  style: const TextStyle(color: Colors.black54, fontSize: 13),
-                ),
-              ],
-
-              // ✅ SHOW WORK FIELDS ONLY IF WORKS == TRUE
-              if (_works) ...[
-                TextFormField(
-                  controller: _companyCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: _niceField(
-                    isEl ? 'Εταιρία' : 'Company',
-                    hint: 'π.χ. Google, IKEA…',
-                    icon: Icons.business,
-                  ),
-                  validator: (v) {
-                    if (!_works) return null;
-                    if ((v ?? '').trim().isEmpty) {
-                      return l10n.errCompanyRequired;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 10),
-
-                JobSearchFormField(
-                  initialValue: _workCountry,
-                  items: countriesSorted,
-                  labelBuilder: countryLabel,
-                  decoration: _niceField(
-                    l10n.workCountryOptional,
-                    icon: Icons.public,
-                  ).copyWith(isDense: true),
-                  searchHint: isEl ? 'Αναζήτηση χώρας…' : 'Search country…',
-                  onChanged: (v) => setState(() {
-                    _workCountry = v;
-                    _workCityVal = null;
-                  }),
-                ),
-                const SizedBox(height: 10),
-
-                Builder(builder: (ctx) {
-                  final workCities = _workCountry != null
-                      ? (kCitiesByCountry[_workCountry] ?? kCities)
-                      : kCities;
-                  return JobSearchFormField(
-                    key: ValueKey('work_city_$_workCountry'),
-                    initialValue: _workCityVal,
-                    items: [...workCities]..sort(),
-                    labelBuilder: (c) => c,
-                    decoration: _niceField(
-                      l10n.workCityOptional,
-                      icon: Icons.location_city,
-                    ).copyWith(isDense: true),
-                    searchHint: isEl ? 'Αναζήτηση πόλης…' : 'Search city…',
-                    onChanged: (v) => setState(() => _workCityVal = v),
-                    validator: (v) {
-                      if (!_works) return null;
-                      if ((v ?? '').trim().isEmpty) {
-                        return l10n.errWorkCityRequired;
-                      }
-                      return null;
-                    },
-                  );
-                }),
-                const SizedBox(height: 10),
-              ],
-
-              const SizedBox(height: 16),
-              const Divider(),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.pastJobsTitle,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _pastJobs.length >= 3
-                        ? null
-                        : () => _addOrEditPastJob(),
-                    child: Text(l10n.pastJobsAddCount(_pastJobs.length)),
-                  ),
-                ],
-              ),
-
-              if (_pastJobs.isEmpty)
-                Text(
-                  l10n.pastJobsEmpty,
-                  style: TextStyle(color: Colors.black.withOpacity(0.6)),
-                )
-              else
-                Column(
-                  children: [
-                    for (int i = 0; i < _pastJobs.length; i++)
-                      Container(
-                        margin: const EdgeInsets.only(top: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.black.withOpacity(0.12),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                [
-                                  if (s(_pastJobs[i]['title']).isNotEmpty)
-                                    s(_pastJobs[i]['title']),
-                                  if (s(_pastJobs[i]['sector']).isNotEmpty)
-                                    '(${s(_pastJobs[i]['sector'])})',
-                                  if (s(_pastJobs[i]['city']).isNotEmpty)
-                                    '• ${s(_pastJobs[i]['city'])}',
-                                  if (s(_pastJobs[i]['country']).isNotEmpty)
-                                    '• ${s(_pastJobs[i]['country'])}',
-                                ].join(' '),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.edit),
-                              onPressed: () => _addOrEditPastJob(index: i),
-                              tooltip: l10n.edit,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () =>
-                                  setState(() => _pastJobs.removeAt(i)),
-                              tooltip: l10n.delete,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-
-              const SizedBox(height: 20),
-              ElevatedButton(onPressed: _save, child: Text(l10n.save)),
             ],
           ),
+
+          // To date (hidden if current)
+          if (!_isCurrent) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Έως',
+              style: GoogleFonts.sora(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<String>(
+                    value: _toMonth,
+                    isExpanded: true,
+                    decoration: _field('Μήνας'),
+                    style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+                    dropdownColor: _surface,
+                    items: _months
+                        .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                        .toList(),
+                    onChanged: (v) => setState(() => _toMonth = v),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    value: _toYear,
+                    isExpanded: true,
+                    decoration: _field('Έτος'),
+                    style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+                    dropdownColor: _surface,
+                    items: _years
+                        .map((y) => DropdownMenuItem(value: y, child: Text(y.toString())))
+                        .toList(),
+                    onChanged: (v) => setState(() => _toYear = v),
+                  ),
+                ),
+              ],
+            ),
+          ],
+
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _expDescCtrl,
+            maxLines: 4,
+            decoration: _field('Περιγραφή', icon: Icons.description_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+
+          const SizedBox(height: 20),
+          _saveButton('Αποθήκευση Εργασίας →', _saveExperience),
+
+          // Existing experience list
+          if (_experienceList.isNotEmpty) ...[
+            _sectionTitle('ΕΜΠΕΙΡΙΑ'),
+            ..._experienceList.asMap().entries.map((entry) {
+              final i = entry.key;
+              final exp = entry.value;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _border),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _s(exp['title']),
+                            style: GoogleFonts.sora(
+                              fontWeight: FontWeight.w700,
+                              color: _textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _s(exp['company']),
+                            style: GoogleFonts.sora(
+                              fontSize: 13,
+                              color: _textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, color: _red, size: 20),
+                      onPressed: () => _deleteExperience(i),
+                      tooltip: 'Διαγραφή',
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // Tab C – Βιογραφικό & Portfolio
+  // =========================================================================
+  Future<void> _addPortfolioLink(String type, String url) async {
+    if (url.trim().isEmpty) return;
+    final entry = {'type': type, 'url': url.trim()};
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'portfolioLinks': FieldValue.arrayUnion([entry]),
+    });
+    setState(() => _portfolioLinks.add(Map<String, dynamic>.from(entry)));
+    _snack('Αποθηκεύτηκε ✓');
+  }
+
+  Future<void> _deletePortfolioLink(int index) async {
+    final entry = _portfolioLinks[index];
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'portfolioLinks': FieldValue.arrayRemove([entry]),
+    });
+    setState(() => _portfolioLinks.removeAt(index));
+  }
+
+  void _showAddLinkDialog() {
+    String selectedType = _linkTypes.first;
+    final urlCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return AlertDialog(
+              backgroundColor: _bg,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text(
+                'Προσθήκη Link',
+                style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: _textPrimary),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: selectedType,
+                    isExpanded: true,
+                    decoration: _field('Τύπος'),
+                    style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+                    dropdownColor: _surface,
+                    items: _linkTypes
+                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                        .toList(),
+                    onChanged: (v) => setLocal(() => selectedType = v ?? selectedType),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: urlCtrl,
+                    decoration: _field('URL', icon: Icons.link, hint: 'https://…'),
+                    style: GoogleFonts.sora(color: _textPrimary),
+                    keyboardType: TextInputType.url,
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    'Ακύρωση',
+                    style: GoogleFonts.sora(color: _textSecondary),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _addPortfolioLink(selectedType, urlCtrl.text);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _orange,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text(
+                    'Αποθήκευση',
+                    style: GoogleFonts.sora(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTabC() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // CV upload card
+          GestureDetector(
+            onTap: () => _snack('Σύντομα διαθέσιμο', green: false),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+              decoration: BoxDecoration(
+                color: _surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _border, width: 2),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.cloud_upload_outlined, size: 48, color: _orange),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Ανέβασε το CV σου',
+                    style: GoogleFonts.sora(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: _textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'PDF/DOC έως 5MB',
+                    style: GoogleFonts.sora(fontSize: 13, color: _textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Portfolio links
+          _sectionTitle('PORTFOLIO LINKS'),
+          if (_portfolioLinks.isEmpty) ...[
+            Text(
+              'Δεν έχεις προσθέσει links ακόμα.',
+              style: GoogleFonts.sora(fontSize: 14, color: _textSecondary),
+            ),
+            const SizedBox(height: 12),
+          ] else ...[
+            ..._portfolioLinks.asMap().entries.map((entry) {
+              final i = entry.key;
+              final link = entry.value;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _border),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.language, color: _orange, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _s(link['type']),
+                            style: GoogleFonts.sora(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: _textPrimary,
+                            ),
+                          ),
+                          Text(
+                            _s(link['url']),
+                            style: GoogleFonts.sora(fontSize: 12, color: _textSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, color: _red, size: 20),
+                      onPressed: () => _deletePortfolioLink(i),
+                      tooltip: 'Διαγραφή',
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          TextButton.icon(
+            onPressed: _showAddLinkDialog,
+            icon: const Icon(Icons.add, color: _orange),
+            label: Text(
+              'Προσθήκη link +',
+              style: GoogleFonts.sora(color: _orange, fontWeight: FontWeight.w700),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // Tab D – Στοιχεία Εταιρίας (employer only)
+  // =========================================================================
+  Future<void> _saveCompany() async {
+    await _repo.updateUser({
+      'companyName': _companyNameCtrl.text.trim(),
+      'company': {
+        'industry': _companyIndustryCtrl.text.trim(),
+        'city': _companyCityCtrl.text.trim(),
+        'country': _companyCountryCtrl.text.trim(),
+        'website': _companyWebsiteCtrl.text.trim(),
+        'phone': _companyPhoneCtrl.text.trim(),
+        'size': _companySize,
+        'description': _companyDescCtrl.text.trim(),
+      },
+    });
+    _snack('Αποθηκεύτηκε ✓');
+  }
+
+  Widget _buildTabD() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Logo placeholder
+          Center(
+            child: GestureDetector(
+              onTap: () => _snack('Σύντομα διαθέσιμο', green: false),
+              child: Stack(
+                children: [
+                  _buildAvatar(
+                    _companyNameCtrl.text.isEmpty ? '?' : _companyNameCtrl.text,
+                    size: 88,
+                    forceColor: _purple,
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: _purple,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          _sectionTitle('ΣΤΟΙΧΕΙΑ ΕΤΑΙΡΙΑΣ'),
+          TextFormField(
+            controller: _companyNameCtrl,
+            decoration: _field('Επωνυμία *', icon: Icons.business_outlined),
+            style: GoogleFonts.sora(fontWeight: FontWeight.w600, color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _companyIndustryCtrl,
+            decoration: _field('Κλάδος', icon: Icons.category_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+          const SizedBox(height: 12),
+          _autoField(
+            ctrl: _companyCityCtrl,
+            fn: _companyCityFn,
+            label: 'Πόλη',
+            icon: Icons.location_city_outlined,
+            options: kCitiesFlat,
+          ),
+          const SizedBox(height: 12),
+          _autoField(
+            ctrl: _companyCountryCtrl,
+            fn: _companyCountryFn,
+            label: 'Χώρα',
+            icon: Icons.public,
+            options: kCountries,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _companyWebsiteCtrl,
+            decoration: _field('Website', icon: Icons.language, hint: 'https://…'),
+            style: GoogleFonts.sora(color: _textPrimary),
+            keyboardType: TextInputType.url,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _companyPhoneCtrl,
+            decoration: _field('Τηλέφωνο', icon: Icons.phone_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<String>(
+            value: _companySize,
+            isExpanded: true,
+            decoration: _field('Μέγεθος εταιρίας', icon: Icons.people_outline),
+            style: GoogleFonts.sora(color: _textPrimary, fontSize: 14),
+            dropdownColor: _surface,
+            items: _companySizes
+                .map((s) => DropdownMenuItem(value: s, child: Text('$s εργαζόμενοι')))
+                .toList(),
+            onChanged: (v) => setState(() => _companySize = v),
+          ),
+          const SizedBox(height: 12),
+
+          TextFormField(
+            controller: _companyDescCtrl,
+            maxLines: 4,
+            decoration: _field('Περιγραφή', icon: Icons.description_outlined),
+            style: GoogleFonts.sora(color: _textPrimary),
+          ),
+
+          const SizedBox(height: 28),
+          _saveButton('Αποθήκευση', _saveCompany, color: _purple),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // build
+  // =========================================================================
+  @override
+  Widget build(BuildContext context) {
+    final tabs = <Tab>[
+      const Tab(text: 'Βασικά'),
+      const Tab(text: 'Προϋπηρεσία'),
+      const Tab(text: 'Portfolio'),
+      if (_isEmployer) const Tab(text: 'Εταιρία'),
+    ];
+
+    final tabViews = <Widget>[
+      _buildTabA(),
+      _buildTabB(),
+      _buildTabC(),
+      if (_isEmployer) _buildTabD(),
+    ];
+
+    return DefaultTabController(
+      length: _isEmployer ? 4 : 3,
+      child: Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _surface,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: _textPrimary),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            'Επεξεργασία Προφίλ',
+            style: GoogleFonts.sora(
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: _textPrimary,
+            ),
+          ),
+          bottom: TabBar(
+            controller: _tabController,
+            tabs: tabs,
+            labelColor: _orange,
+            unselectedLabelColor: _textSecondary,
+            indicatorColor: _orange,
+            indicatorWeight: 2.5,
+            labelStyle: GoogleFonts.sora(fontWeight: FontWeight.w700, fontSize: 13),
+            unselectedLabelStyle:
+                GoogleFonts.sora(fontWeight: FontWeight.w500, fontSize: 13),
+            isScrollable: _isEmployer,
+          ),
+        ),
+        body: TabBarView(
+          controller: _tabController,
+          children: tabViews,
         ),
       ),
     );

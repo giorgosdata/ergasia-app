@@ -2,12 +2,10 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    id("com.google.gms.google-services")
-    // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 // ✅ Load keystore properties (android/key.properties)
@@ -20,7 +18,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     useLibrary("org.apache.http.legacy")
 
-    namespace = "com.repose.app"
+    namespace = "com.ergasia.ergasiagr"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -38,11 +36,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.repose.app"
+        applicationId = "com.ergasia.ergasiagr"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true
     }
 
     // ✅ Release signing (upload key)
@@ -68,13 +67,12 @@ android {
                 signingConfig = signingConfigs.getByName("debug")
             }
 
-            // optional
-            // isMinifyEnabled = true
-            // isShrinkResources = true
-            // proguardFiles(
-            //     getDefaultProguardFile("proguard-android-optimize.txt"),
-            //     "proguard-rules.pro"
-            // )
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
         debug {
             // keep default debug signing

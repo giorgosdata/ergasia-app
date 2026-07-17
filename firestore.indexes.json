@@ -1,14 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "users",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "followUpSent", "order": "ASCENDING" },
-        { "fieldPath": "followUpAt", "order": "ASCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "job_posts",
       "queryScope": "COLLECTION",
       "fields": [
@@ -93,6 +85,22 @@
         { "fieldPath": "hidden", "order": "ASCENDING" },
         { "fieldPath": "hasMessages", "order": "ASCENDING" },
         { "fieldPath": "lastMessageAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "applications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "employerUid", "order": "ASCENDING" },
+        { "fieldPath": "appliedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "applications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "applicantUid", "order": "ASCENDING" },
+        { "fieldPath": "appliedAt", "order": "DESCENDING" }
       ]
     }
   ],

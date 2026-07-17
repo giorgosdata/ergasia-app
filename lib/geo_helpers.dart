@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 Map<String, dynamic> buildLoc({
   required double lat,
   required double lng,
@@ -12,7 +10,7 @@ Map<String, dynamic> buildLoc({
     'lat': lat,
     'lng': lng,
     'geohash': gh,
-    if (includeUpdatedAt) 'updatedAt': FieldValue.serverTimestamp(),
+    if (includeUpdatedAt) 'updatedAt': DateTime.now().toIso8601String(),
   };
 }
 

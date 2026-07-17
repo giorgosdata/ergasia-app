@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 /// Looping 1-hour countdown based on [createdAt].
 /// Automatically resets every hour.
 class JobTimerWidget extends StatefulWidget {
-  final Timestamp createdAt;
+  final DateTime createdAt;
   final TextStyle? style;
 
   const JobTimerWidget({super.key, required this.createdAt, this.style});
@@ -29,7 +28,7 @@ class _JobTimerWidgetState extends State<JobTimerWidget> {
 
   int _calc() {
     final elapsed =
-        DateTime.now().difference(widget.createdAt.toDate()).inSeconds;
+        DateTime.now().difference(widget.createdAt).inSeconds;
     return 3600 - (elapsed % 3600);
   }
 

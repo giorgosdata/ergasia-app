@@ -1,12 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 
 class LocationService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
   static const _lastUpdatePrefsKey = 'lastLocUpdateMs';
 
   // ============================================================
@@ -34,16 +31,16 @@ class LocationService {
   // ✅ Main updater (throttled + safe prefs)
   // ============================================================
   Future<void> updateMyLocation({
-    int minSecondsBetweenUpdates = 90, // ✅ throttle
-    LocationAccuracy accuracy = LocationAccuracy.medium, // ✅ safer default
+    int minSecondsBetweenUpdates = 90,
+    LocationAccuracy accuracy = LocationAccuracy.medium,
   }) async {
-    final uid = _auth.currentUser?.uid;
+    final uid = LocalAuthService.instance.currentUser?.uid;
     if (uid == null) return;
 
     final ok = await _ensurePermission();
     if (!ok) return;
 
-    // ✅ Throttle so we don't spam writes
+    // Throttle so we don't spam writes
     final prefs = await SharedPreferences.getInstance();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final lastMs = prefs.getInt(_lastUpdatePrefsKey) ?? 0;
@@ -52,7 +49,7 @@ class LocationService {
       return;
     }
 
-    // ✅ Prefer last known first (fast), fallback to current position
+    // Prefer last known first (fast), fallback to current position
     Position? pos = await Geolocator.getLastKnownPosition();
     pos ??= await Geolocator.getCurrentPosition(desiredAccuracy: accuracy);
 
@@ -61,28 +58,28 @@ class LocationService {
 
     final geohash = _encodeGeohash(lat, lng, precision: 9);
 
-    // ✅ Read once to avoid overwriting prefs every time
-    final userRef = _db.collection('users').doc(uid);
-    final userSnap = await userRef.get();
+    // Read once to avoid overwriting prefs every time
+    final userSnap = await LocalStore.instance.get('users', uid);
     final data = userSnap.data() ?? <String, dynamic>{};
 
     final hasPrefs = (data['prefs'] is Map);
+    final now = DateTime.now().toIso8601String();
 
     final payload = <String, dynamic>{
       'loc': {
         'lat': lat,
         'lng': lng,
         'geohash': geohash,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': now,
       },
       'location': {
         'lat': lat,
         'lng': lng,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': now,
       },
     };
 
-    // ✅ Set default prefs only if missing
+    // Set default prefs only if missing
     if (!hasPrefs) {
       payload['prefs'] = {
         'jobPush': true,
@@ -90,38 +87,34 @@ class LocationService {
       };
     }
 
-    await userRef.set(payload, SetOptions(merge: true));
+    await LocalStore.instance.set('users', uid, payload, merge: true);
 
     await prefs.setInt(_lastUpdatePrefsKey, nowMs);
   }
 
   // ============================================================
   // ✅ Direct write — for callers that already have a fresh fix
-  // (e.g. the map screen, which obtains the position itself for
-  // rendering). Without this the user's loc.geohash is only ever
-  // written once at AppScaffold init; if permission is granted
-  // later, the user never becomes queryable by other users' maps.
-  // No throttle, no permission re-check — caller is responsible.
   // ============================================================
   Future<void> writePosition(double lat, double lng) async {
-    final uid = _auth.currentUser?.uid;
+    final uid = LocalAuthService.instance.currentUser?.uid;
     if (uid == null) return;
 
     final geohash = _encodeGeohash(lat, lng, precision: 9);
+    final now = DateTime.now().toIso8601String();
 
-    await _db.collection('users').doc(uid).set({
+    await LocalStore.instance.set('users', uid, {
       'loc': {
         'lat': lat,
         'lng': lng,
         'geohash': geohash,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': now,
       },
       'location': {
         'lat': lat,
         'lng': lng,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': now,
       },
-    }, SetOptions(merge: true));
+    }, merge: true);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_lastUpdatePrefsKey,

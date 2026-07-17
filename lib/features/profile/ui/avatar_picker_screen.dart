@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mixalis_app/core/constants/avatars.dart';
-import 'package:mixalis_app/features/profile/data/user_repo.dart';
+import 'package:ergasiagr/core/constants/avatars.dart';
+import 'package:ergasiagr/features/profile/data/user_repo.dart';
 
 class AvatarPickerScreen extends StatelessWidget {
   const AvatarPickerScreen({super.key, this.mandatory = false});

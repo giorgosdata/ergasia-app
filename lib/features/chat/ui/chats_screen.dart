@@ -1,20 +1,36 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ergasiagr/app/theme.dart';
+import 'package:ergasiagr/core/widgets/empty_state.dart';
+import 'package:ergasiagr/core/widgets/skeleton_loader.dart';
+import 'package:ergasiagr/services/local/local_auth_service.dart';
+import 'package:ergasiagr/services/local/local_store.dart';
 import 'package:intl/intl.dart';
 
-import 'package:mixalis_app/features/chat/data/chat_repo.dart';
-import 'package:mixalis_app/features/chat/ui/chat_room_screen.dart';
-import 'package:mixalis_app/features/chat/ui/new_chat_screen.dart';
-import 'package:mixalis_app/features/profile/ui/settings_screen.dart';
+import 'package:ergasiagr/features/chat/data/chat_repo.dart';
+import 'package:ergasiagr/features/chat/ui/chat_room_screen.dart';
+import 'package:ergasiagr/features/chat/ui/new_chat_screen.dart';
+import 'package:ergasiagr/features/profile/ui/settings_screen.dart';
 
 // ✅ l10n
-import 'package:mixalis_app/l10n/app_localizations.dart';
+import 'package:ergasiagr/l10n/app_localizations.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 Map<String, dynamic> asMap(dynamic v) {
   if (v is Map) return Map<String, dynamic>.from(v);
   return <String, dynamic>{};
+}
+
+Widget _buildAvatar(String name, {double size = 44, Color? forceColor}) {
+  final colors = [AppColors.primary, AppColors.employerPrimary, AppColors.green, AppColors.blue, const Color(0xFFDB2777), const Color(0xFF0891B2)];
+  final color = forceColor ?? colors[name.isEmpty ? 0 : name.codeUnitAt(0) % colors.length];
+  final letter = name.isEmpty ? '?' : name[0].toUpperCase();
+  return Container(
+    width: size, height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    child: Center(child: Text(letter, style: GoogleFonts.sora(color: Colors.white, fontWeight: FontWeight.bold, fontSize: size * 0.38))),
+  );
 }
 
 class ChatsScreen extends StatefulWidget {
@@ -27,6 +43,20 @@ class ChatsScreen extends StatefulWidget {
 class _ChatsScreenState extends State<ChatsScreen> {
   final ChatRepo _repo = ChatRepo();
   int _refreshKey = 0;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    FirebaseMessaging.instance.requestPermission();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirmDeleteChat(
       BuildContext context,
@@ -57,7 +87,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
 
     if (choice == 'me') {
-      await _repo.deleteChatForMe(chatId);
+      try {
+        await _repo.deleteChatForMe(chatId);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Σφάλμα κατά τη διαγραφή')),
+          );
+        }
+      }
       return;
     }
 
@@ -81,7 +119,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
 
       if (sure == true) {
-        await _repo.deleteChatForAll(chatId);
+        try {
+          await _repo.deleteChatForAll(chatId);
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Σφάλμα κατά τη διαγραφή')),
+            );
+          }
+        }
       }
     }
   }
@@ -95,7 +141,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final myUid = FirebaseAuth.instance.currentUser!.uid;
+    final myUid = LocalAuthService.instance.currentUser?.uid ?? '';
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final navHeight = kBottomNavigationBarHeight; // 56
@@ -103,10 +149,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
     final fabLift = bottomReserved + 12;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.bg,
       body: Stack(
         children: [
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          StreamBuilder<LocalQuerySnapshot>(
         key: ValueKey(_refreshKey),
         stream: _repo.myInbox(),
         builder: (context, snapshot) {
@@ -114,20 +160,33 @@ class _ChatsScreenState extends State<ChatsScreen> {
             return Center(child: Text('${l10n.error}: ${snapshot.error}'));
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            final topReserved = MediaQuery.of(context).padding.top + 108;
+            return ListView.separated(
+              padding: EdgeInsets.fromLTRB(12, topReserved + 8, 12, 24),
+              itemCount: 4,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (_, __) => const ChatItemSkeleton(),
+            );
           }
 
           final docs = snapshot.data?.docs ?? [];
 
           // Filter: not hidden, has real messages (lastMessageAt must exist)
           final chats = docs
-              .where((d) => (d.data()['hidden'] != true))
-              .where((d) => (d.data()['lastMessageAt'] != null))
+              .where((d) => (d.data()?['hidden'] != true))
+              .where((d) => (d.data()?['lastMessageAt'] != null))
               .toList();
 
-          final topReserved = MediaQuery.of(context).padding.top + 56;
+          final topReserved = MediaQuery.of(context).padding.top + 108;
 
-          if (chats.isEmpty) {
+          final filteredChats = _searchQuery.isEmpty
+              ? chats
+              : chats.where((d) {
+                  final nickname = (d.data()?['otherNickname'] ?? '').toString().toLowerCase();
+                  return nickname.contains(_searchQuery);
+                }).toList();
+
+          if (filteredChats.isEmpty) {
             return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
@@ -135,8 +194,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 padding: EdgeInsets.only(top: topReserved + 8, bottom: fabLift + 24),
                 children: [
                   SizedBox(
-                    height: 200,
-                    child: Center(child: Text(l10n.noChatsYet)),
+                    height: 300,
+                    child: EmptyState(
+                      emoji: _searchQuery.isNotEmpty ? '🔍' : '💬',
+                      title: _searchQuery.isNotEmpty
+                          ? 'Δεν βρέθηκε συνομιλία'
+                          : 'Δεν έχεις συνομιλίες',
+                      subtitle: _searchQuery.isNotEmpty
+                          ? 'Δοκίμασε διαφορετική αναζήτηση'
+                          : 'Βρες έναν χρήστη και στείλε το πρώτο μήνυμα',
+                    ),
                   ),
                 ],
               ),
@@ -147,15 +214,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
             onRefresh: _refresh,
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.only(
-                top: topReserved + 8,
-                bottom: fabLift + 24,
-              ),
-              itemCount: chats.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              padding: EdgeInsets.fromLTRB(12, topReserved + 8, 12, fabLift + 24),
+              itemCount: filteredChats.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
-                final doc = chats[i];
-                final data = doc.data();
+                final doc = filteredChats[i];
+                final data = doc.data() ?? {};
 
                 // IMPORTANT: realChatId fallback
                 final realChatId = (data['chatId'] ?? doc.id).toString();
@@ -173,18 +237,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
                 String timeText = '';
                 final ts = data['lastMessageAt'];
-                if (ts is Timestamp) {
-                  timeText = DateFormat('HH:mm').format(ts.toDate().toLocal());
+                if (ts is String) {
+                  final dt = DateTime.tryParse(ts);
+                  if (dt != null) {
+                    timeText = DateFormat('HH:mm').format(dt.toLocal());
+                  }
+                } else if (ts is int) {
+                  timeText = DateFormat('HH:mm').format(
+                      DateTime.fromMillisecondsSinceEpoch(ts).toLocal());
                 }
 
-                // Read other-user meta from the inbox doc itself (denormalized
-                // by Cloud Functions onInboxCreated / onUserMetaChanged in
-                // functions/index.js). The previous implementation opened
-                // one users/{otherUid}.snapshots() listener PER chat row —
-                // a 50-chat user would hold 50 live listeners on top of
-                // every other thing the app does. This trade-off drops the
-                // realtime presence dot from the list (presence is still
-                // shown inside the chat room itself).
                 {
                   final isDeleted = data['otherDeleted'] == true;
                   final isEl =
@@ -206,71 +268,157 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     }
                   }
 
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor:
-                          isDeleted ? Colors.grey.shade300 : null,
-                      backgroundImage: avatarProvider,
-                      child: avatarProvider == null
-                          ? Icon(
-                              isDeleted ? Icons.person_off : Icons.person,
-                              color: isDeleted ? Colors.grey.shade600 : null,
-                            )
-                          : null,
-                    ),
-                      title: Row(
+                  final avatarWidget = avatarProvider != null
+                      ? CircleAvatar(radius: 22, backgroundImage: avatarProvider)
+                      : _buildAvatar(title, size: 44);
+
+                  return Dismissible(
+                    key: ValueKey(realChatId),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade400,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Icon(Icons.delete_outline, color: Colors.white, size: 24),
+                          SizedBox(height: 2),
+                          Text(
+                            'Απόκρυψη',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          if (timeText.isNotEmpty)
-                            Text(timeText, style: const TextStyle(fontSize: 12)),
                         ],
                       ),
-                      subtitle: lastMessage.isNotEmpty ? Text(
-                        lastMessage,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ) : null,
-                      trailing: unreadInt > 0
-                          ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          unreadInt.toString(),
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                      )
-                          : null,
-
-                      // ✅ FIX: ΠΡΩΤΑ μπαίνουμε στο chat. Μετά κάνουμε markSeen "σιωπηλά".
-                      onTap: () async {
-                        if (!context.mounted) return;
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ChatRoomScreen(chatId: realChatId),
+                    ),
+                    confirmDismiss: (_) async {
+                      try {
+                        await _repo.deleteChatForMe(realChatId);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Σφάλμα κατά τη διαγραφή')),
+                          );
+                        }
+                        return false; // don't dismiss if it failed
+                      }
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('Η συνομιλία αποκρύφθηκε'),
+                            action: SnackBarAction(
+                              label: 'Αναίρεση',
+                              onPressed: () async {
+                                await _repo.unhideChat(realChatId);
+                              },
+                            ),
+                            duration: const Duration(seconds: 4),
                           ),
                         );
-
-                        // fire-and-forget (δεν αφήνουμε permission-denied να χαλάσει UI)
-                        try {
-                          await _repo.markSeen(realChatId);
-                        } catch (_) {}
-                      },
-
-                      onLongPress: () async {
-                        await _confirmDeleteChat(context, realChatId);
-                      },
-                    );
+                      }
+                      return true;
+                    },
+                    child: GestureDetector(
+                    onTap: () async {
+                      if (!context.mounted) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatRoomScreen(chatId: realChatId, otherName: title),
+                        ),
+                      );
+                      try {
+                        await _repo.markSeen(realChatId);
+                      } catch (_) {}
+                    },
+                    onLongPress: () async {
+                      await _confirmDeleteChat(context, realChatId);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border, width: 1.5),
+                      ),
+                      child: Row(
+                        children: [
+                          avatarWidget,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.sora(
+                                          fontSize: 14,
+                                          fontWeight: unreadInt > 0 ? FontWeight.w700 : FontWeight.w600,
+                                          color: AppColors.text,
+                                        ),
+                                      ),
+                                    ),
+                                    if (timeText.isNotEmpty)
+                                      Text(
+                                        timeText,
+                                        style: GoogleFonts.dmSans(
+                                          fontSize: 11,
+                                          color: AppColors.sub,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                if (lastMessage.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    lastMessage,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 12,
+                                      color: unreadInt > 0 ? AppColors.text : AppColors.sub,
+                                      fontWeight: unreadInt > 0 ? FontWeight.w600 : FontWeight.normal,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (unreadInt > 0) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                unreadInt.toString(),
+                                style: GoogleFonts.sora(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    ), // GestureDetector
+                  ); // Dismissible
                 }
               },
             ),
@@ -286,22 +434,62 @@ class _ChatsScreenState extends State<ChatsScreen> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      l10n.chat,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          l10n.chat,
+                          style: GoogleFonts.sora(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.settings_outlined, color: AppColors.text),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                          ),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.settings_outlined, color: Colors.white),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _searchCtrl,
+                      onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+                      style: GoogleFonts.dmSans(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Αναζήτηση συνομιλίας...',
+                        hintStyle: GoogleFonts.dmSans(fontSize: 14, color: AppColors.sub),
+                        prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.sub),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                        ),
                       ),
                     ),
                   ],
@@ -314,6 +502,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 110),
         child: FloatingActionButton(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
           onPressed: () {
             Navigator.push(
               context,
@@ -327,20 +517,3 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 }
 
-Color presenceColor(Map<String, dynamic>? userData) {
-  final presence = asMap(userData?['presence']);
-  final state = (presence['state'] ?? 'offline').toString();
-
-  final ts = presence['lastActiveAt'];
-  DateTime? last;
-  if (ts is Timestamp) last = ts.toDate();
-
-  if (last == null) return Colors.red;
-
-  final diff = DateTime.now().difference(last);
-  if (diff.inMinutes >= 2) return Colors.red;
-
-  if (state == 'online') return Colors.green;
-  if (state == 'idle') return Colors.amber;
-  return Colors.red;
-}

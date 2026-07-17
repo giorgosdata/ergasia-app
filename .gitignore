@@ -48,3 +48,4 @@ android/app/upload-keystore.jks
 # Firebase service account keys — NEVER commit
 *-firebase-adminsdk-*.json
 serviceAccount*.json
+.claude/
